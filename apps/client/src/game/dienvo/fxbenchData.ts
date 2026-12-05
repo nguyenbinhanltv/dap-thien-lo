@@ -2,6 +2,7 @@
 // runner FX/renderer (test SSR của vỏ chạy trong node). fxbench.ts xuất lại mọi thứ ở đây.
 import type { FxQuality } from '@dtl/shared';
 import type { LongUyenStyleKey } from '../../render/weapons/longUyen/sword';
+import { flagSevere, fmtPct, type FxFlag } from './fxMeterData';
 
 /** Chế độ Soi của chiêu: phát FX thẳng (bàn thử FX) hay trận mô phỏng (đường `lab` cũ, DV2-0c). */
 export type FxBenchMode = 'fx' | 'sim';
@@ -51,17 +52,60 @@ export interface FxRunRow {
   kiem: number;
   /** Thời gian làm nóng shader (ms), 0 nếu đã nóng. */
   warmMs: number;
+  /** DV2-3c, đo theo thời gian (fxMeter.ts): % điểm chói ≥ 235 / ≥ 250 đỉnh của ô sân, giây của mẫu chói nhất. */
+  l235: number;
+  l250: number;
+  at: number;
+  /** Pool `KF`: ô `KF.planes` bận đỉnh, job bận đỉnh, số lần bị từ chối chỗ trong lần phát. */
+  busy: number;
+  jobs: number;
+  drops: number;
+  /** Tam giác đỉnh, draw call ngay trước khi phát (phần của FX = `draw` − `draw0`). */
+  tris: number;
+  draw0: number;
+  /** Số mẫu điểm ảnh đã đọc (0 = không đọc được). */
+  samples: number;
+  /** Ảnh thu nhỏ (data URL JPEG) ở khoảnh khắc chói nhất. */
+  thumb: string;
+  flags: FxFlag[];
 }
 
-/** Tóm tắt bảng Chạy hết: đạt khi mọi timeline phát được và không lỗi console. */
-export function runVerdict(rows: readonly FxRunRow[]): { ok: boolean; total: number; played: number; errors: number } {
+/**
+ * Tóm tắt bảng Chạy hết: đạt khi mọi timeline phát được và không lỗi console. DV2-3c: `measured` = dòng đọc được điểm ảnh, `flagged` = dòng có cờ nặng
+ * (chói, pool bị bỏ, vượt draw, không đọc được), `warned` = chỉ cờ nóng ≥ 235. Cờ là phát hiện để xem, không làm hỏng `ok`.
+ */
+export function runVerdict(rows: readonly FxRunRow[]): { ok: boolean; total: number; played: number; errors: number; measured: number; flagged: number; warned: number } {
   const played = rows.filter((r) => r.played).length;
   const errors = rows.reduce((n, r) => n + r.errors.length, 0);
-  return { ok: rows.length > 0 && played === rows.length && errors === 0, total: rows.length, played, errors };
+  const measured = rows.filter((r) => r.samples > 0).length;
+  const flagged = rows.filter((r) => r.flags.some(flagSevere)).length;
+  const warned = rows.filter((r) => r.flags.length > 0 && !r.flags.some(flagSevere)).length;
+  return { ok: rows.length > 0 && played === rows.length && errors === 0, total: rows.length, played, errors, measured, flagged, warned };
 }
 
-/** Bảng markdown của Chạy hết (dán vào PR/ghi chú). */
-export function runMarkdown(rows: readonly FxRunRow[]): string {
-  const head = '| timeline | chiêu | phát | lỗi | draw | lưới | hạt | kiem | nóng ms |\n| --- | --- | --- | --- | --- | --- | --- | --- | --- |';
-  return [head, ...rows.map((r) => `| ${r.id} | ${r.owner}:${r.skill} | ${r.played ? 'có' : 'KHÔNG'} | ${r.errors.length} | ${r.draw} | ${r.mesh} | ${r.particles} | ${r.kiem} | ${Math.round(r.warmMs)} |`)].join('\n');
+/** Trạng thái một dòng (ấn của bảng như concept 6): đạt / cảnh báo (chỉ cờ nóng) / hỏng (không phát, lỗi console, cờ nặng). */
+export function rowStatus(r: FxRunRow): 'ok' | 'warn' | 'fail' {
+  if (!r.played || r.errors.length || r.flags.some(flagSevere)) return 'fail';
+  return r.flags.length ? 'warn' : 'ok';
+}
+
+/** Tên cờ ngắn trong bảng markdown (bảng dán vào PR/ghi chú; UI dùng i18n `dienvo.fxm.flag_*`). */
+const FLAG_MD: Record<FxFlag, string> = { glare: 'chói', hot: 'nóng', drop: 'bỏ ô', draw: 'draw', noread: 'không đọc' };
+
+/**
+ * Bảng markdown của Chạy hết (dán vào PR/ghi chú). `img(r)` = đường ảnh thu nhỏ của dòng (báo cáo `pnpm shots dienvo` lưu ảnh ra file); bỏ trống thì không
+ * có cột ảnh (data URL quá dài cho clipboard).
+ */
+export function runMarkdown(rows: readonly FxRunRow[], img?: (r: FxRunRow) => string): string {
+  const cols = ['timeline', 'chiêu', ...(img ? ['ảnh chói nhất'] : []), 'phát', 'lỗi', '≥235 đỉnh', '≥250 đỉnh', 'lúc s', 'pool ô/job/bỏ', 'draw mốc→đỉnh', 'tam giác', 'cờ', 'lưới', 'hạt', 'kiem', 'nóng ms'];
+  const head = `| ${cols.join(' | ')} |\n|${cols.map(() => ' --- |').join('')}`;
+  const body = rows.map((r) => {
+    const src = img ? img(r) : '';
+    const pic = img ? [src ? `![](${src})` : '–'] : [];
+    const lum = r.samples ? [fmtPct(r.l235), fmtPct(r.l250), r.at.toFixed(2)] : ['–', '–', '–'];
+    const flags = r.flags.map((f) => FLAG_MD[f]).join(', ') || '–';
+    const cells = [r.id, `${r.owner}:${r.skill}`, ...pic, r.played ? 'có' : 'KHÔNG', r.errors.length, ...lum, `${r.busy}/${r.jobs}/${r.drops}`, `${r.draw0}→${r.draw}`, r.tris, flags, r.mesh, r.particles, r.kiem, Math.round(r.warmMs)];
+    return `| ${cells.join(' | ')} |`;
+  });
+  return [head, ...body].join('\n');
 }

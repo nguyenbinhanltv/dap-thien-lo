@@ -2,7 +2,9 @@ import { useEffect, useState } from 'react';
 import { t } from '@dtl/content';
 import type { DienVoCtx } from '../../../game/dienvo/mount';
 import type { DvFxBench } from '../../../game/dienvo/fxbench';
-import { DV_FX_LAYOUTS, DV_FX_QUALITIES, FX_DIST_RANGE, FX_STATE_RANGE, runMarkdown, runVerdict, type FxView } from '../../../game/dienvo/fxbenchData';
+import { DV_FX_LAYOUTS, DV_FX_QUALITIES, FX_DIST_RANGE, FX_STATE_RANGE, rowStatus, runMarkdown, runVerdict, type FxView } from '../../../game/dienvo/fxbenchData';
+import { FX_DRAW_BUDGET, GLARE_LIMIT, fmtPct } from '../../../game/dienvo/fxMeterData';
+import { FlagChips, FxMeterBlock, FxStrikeBlock } from './FxMeterPanel';
 import { LONG_UYEN_STYLE_KEYS } from '../../../render/weapons/longUyen/sword';
 import { BrushButton } from '../../u2/tm';
 import { KnobRow } from './controls';
@@ -62,7 +64,7 @@ function RunTable({ fx }: { fx: DvFxBench }) {
   return (
     <div className="dv-fx-run" data-testid="dienvo-fx-report" data-ok={v.ok}>
       <p className="dv-hint" role="status">
-        {t('dienvo.fx.run_sum', { played: v.played, total: v.total, errors: v.errors })}
+        {t('dienvo.fx.run_sum', { played: v.played, total: v.total, errors: v.errors })} · {t('dienvo.fxm.run_sum', { measured: v.measured, flagged: v.flagged, warned: v.warned })}
         <BrushButton size="s" variant="ink" onClick={copy} data-testid="dienvo-fx-copy">
           {copied ? t('dienvo.fx.copied') : t('dienvo.fx.copy')}
         </BrushButton>
@@ -72,28 +74,44 @@ function RunTable({ fx }: { fx: DvFxBench }) {
           <thead>
             <tr>
               <th>{t('dienvo.fx.col_id')}</th>
-              <th>{t('dienvo.fx.col_played')}</th>
-              <th>{t('dienvo.fx.col_err')}</th>
+              <th>{t('dienvo.fxm.col_thumb')}</th>
+              <th>{t('dienvo.fxm.col_lum')}</th>
+              <th>{t('dienvo.fxm.col_kf')}</th>
               <th>{t('dienvo.fx.col_draw')}</th>
-              <th>{t('dienvo.fx.col_pool')}</th>
-              <th>{t('dienvo.fx.col_warm')}</th>
+              <th>{t('dienvo.fxm.col_flags')}</th>
             </tr>
           </thead>
           <tbody>
-            {rows.map((r) => (
-              <tr key={`${r.owner}:${r.id}`} data-ok={r.played && !r.errors.length} title={r.errors.join('\n') || undefined}>
-                <td>
-                  <code>{r.id}</code>
-                </td>
-                <td>{r.played ? '✓' : '✗'}</td>
-                <td>{r.errors.length}</td>
-                <td>{r.draw}</td>
-                <td>
-                  {r.mesh}/{r.particles}/{r.kiem}
-                </td>
-                <td>{r.warmMs ? Math.round(r.warmMs) : '·'}</td>
-              </tr>
-            ))}
+            {rows.map((r) => {
+              const st = rowStatus(r);
+              const tip = [
+                t('dienvo.fxm.row_tip', { played: r.played ? '✓' : '✗', errors: r.errors.length, mesh: r.mesh, particles: r.particles, kiem: r.kiem, warm: Math.round(r.warmMs), tris: r.tris.toLocaleString('vi-VN'), at: r.at.toFixed(2) }),
+                ...r.errors,
+              ].join('\n');
+              return (
+                <tr key={`${r.owner}:${r.id}`} data-ok={st !== 'fail'} data-status={st} title={tip}>
+                  <td>
+                    <code>{r.id}</code>
+                  </td>
+                  <td className="dv-fxm-tcell">{r.thumb ? <img className="dv-fxm-tthumb" src={r.thumb} alt="" /> : '·'}</td>
+                  <td>{r.samples ? `${fmtPct(r.l235)} / ${fmtPct(r.l250)}` : '–'}</td>
+                  <td>
+                    {r.busy}/{r.jobs}/{r.drops}
+                  </td>
+                  <td>
+                    {r.draw0}→{r.draw}
+                  </td>
+                  <td className="dv-fxm-fcell">
+                    {!r.played || r.errors.length ? (
+                      <span className="dv-fxm-flag" data-tone="bad">
+                        {r.played ? t('dienvo.fxm.flag_err', { n: r.errors.length }) : t('dienvo.fxm.flag_noplay')}
+                      </span>
+                    ) : null}
+                    <FlagChips flags={r.flags} />
+                  </td>
+                </tr>
+              );
+            })}
           </tbody>
         </table>
       </div>
@@ -105,7 +123,12 @@ function RunTable({ fx }: { fx: DvFxBench }) {
 export function FxBenchPanel({ ctx }: { ctx: DienVoCtx }) {
   const fx = ctx.fx;
   if (!fx) return null;
-  return <FxBenchBody ctx={ctx} fx={fx} />;
+  return (
+    <>
+      <FxBenchBody ctx={ctx} fx={fx} />
+      <FxStrikeBlock ctx={ctx} fx={fx} />
+    </>
+  );
 }
 
 function FxBenchBody({ ctx, fx }: { ctx: DienVoCtx; fx: DvFxBench }) {
@@ -158,12 +181,14 @@ function FxBenchBody({ ctx, fx }: { ctx: DienVoCtx; fx: DvFxBench }) {
           {t('dienvo.fx.peak', { draw: fx.peak.draw, mesh: fx.peak.mesh, particles: fx.peak.particles, kiem: fx.peak.kiem })}
         </p>
       )}
+      <FxMeterBlock ctx={ctx} fx={fx} on={on} />
       <div className="dv-row">
-        <BrushButton size="s" variant="ink" disabled={fx.running} onClick={() => void fx.runAll(ctx.lib)} data-testid="dienvo-fx-runall">
+        <BrushButton size="s" variant="ink" disabled={fx.running || fx.measuring} onClick={() => void fx.runAll(ctx.lib)} data-testid="dienvo-fx-runall">
           {fx.running ? t('dienvo.fx.running', { n: fx.report.length }) : t('dienvo.fx.run_all')}
         </BrushButton>
       </div>
       <RunTable fx={fx} />
+      <p className="dv-hint">{t('dienvo.fxm.run_note', { white: fmtPct(GLARE_LIMIT.white), hot: fmtPct(GLARE_LIMIT.hot), draw: FX_DRAW_BUDGET })}</p>
     </section>
   );
 }

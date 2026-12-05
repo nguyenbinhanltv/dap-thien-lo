@@ -26,7 +26,11 @@ import { fxQuality, setFxQuality } from '../fx/fxSettings';
 import { AOE_KIEM } from '../idle/stagePresenter';
 import { timelineIdsOf } from './layers';
 import type { DvLibrary } from './library';
-import type { DvTrack, DvTrackRow } from './viewer';
+import type { DvTrack, DvTrackRow, DvViewer } from './viewer';
+import type { DvFxMeter } from './fxMeter';
+import { fxFlags, type FxFlag, type FxMeasure } from './fxMeterData';
+import type { AtkKind } from './monAttack';
+import type { StrikeResult } from './monStrike';
 import { eventRows } from './fxEditData';
 import { dummyGeometry, dummyMaterial } from './woodDummy';
 
@@ -226,6 +230,14 @@ export class DvFxBench {
   /** Bảng Chạy hết gần nhất. */
   report: FxRunRow[] = [];
   running = false;
+  /** DV2-3c: bộ đọc điểm ảnh/pool (mount gắn sau khi có ô sân), Thư viện (cho `sweep`), Soi (đòn quái ở mô-đun Chiêu). */
+  meter: DvFxMeter | null = null;
+  lib: Pick<DvLibrary, 'skill'> | null = null;
+  viewer: DvViewer | null = null;
+  /** Đang đo một lần phát (`measure`/`measureStrike`): không tự lặp. */
+  measuring = false;
+  /** Lần đo gần nhất (timeline hoặc đòn quái). */
+  lastMeasure: FxMeasureRun | null = null;
   /** Đoạn lặp xem trước (DV2-3b, quanh sự kiện chọn): hết `b` thì phát lại và tua nhanh tới `a`; null = phát cả timeline. */
   span: { a: number; b: number } | null = null;
   readonly runner: FxRunner;
@@ -546,9 +558,9 @@ export class DvFxBench {
     pk.kiem = Math.max(pk.kiem, kiemLive());
     const p = this.plan;
     const sp = this.span;
-    if (p && sp && !this.running) {
+    if (p && sp && !this.running && !this.measuring) {
       if (this.elapsed >= sp.b) this.fireAt(sp.a);
-    } else if (p && this.loop && !this.running && this.elapsed >= p.dur + FX_LOOP_GAP) this.fire();
+    } else if (p && this.loop && !this.running && !this.measuring && this.elapsed >= p.dur + FX_LOOP_GAP) this.fire();
   }
 
   /**
@@ -647,6 +659,7 @@ export class DvFxBench {
       for (const it of list) {
         this.deps.takeErrors();
         let played = false;
+        let m: FxMeasure | null = null;
         const w0 = this.lastWarm;
         try {
           if (open !== `${it.owner}:${it.skill}`) {
@@ -657,13 +670,19 @@ export class DvFxBench {
           }
           // luôn phát lại đúng timeline của dòng (chọn lại cùng chiêu thì Soi không dựng lại); đã nóng thì không làm nóng lại
           if (!(await this.play(it.id))) throw new Error(`không có timeline ${it.id}`);
-          await this.until(() => !!this.plan && this.elapsed >= this.plan.dur, (this.plan?.dur ?? 3) * 1000 + 8000);
+          // DV2-3c: đo theo thời gian suốt lần phát (chói, pool KF, draw/tam giác, ảnh ở khoảnh khắc chói nhất)
+          const end = this.meter?.begin(() => this.elapsed, { thumb: true });
+          try {
+            await this.until(() => !!this.plan && this.elapsed >= this.plan.dur, (this.plan?.dur ?? 3) * 1000 + 8000);
+          } finally {
+            m = end?.() ?? null;
+          }
           played = this.playedEvents() > 0;
         } catch (e) {
           log.error('không phát được', it.id, e);
         }
         const warmMs = this.lastWarm && this.lastWarm !== w0 && this.lastWarm.id === it.id ? this.lastWarm.ms : 0;
-        rows.push({ id: it.id, skill: it.skill, owner: it.owner, played, errors: this.deps.takeErrors(), draw: this.peak.draw, mesh: this.peak.mesh, particles: this.peak.particles, kiem: this.peak.kiem, warmMs });
+        rows.push({ id: it.id, skill: it.skill, owner: it.owner, played, errors: this.deps.takeErrors(), draw: this.peak.draw, mesh: this.peak.mesh, particles: this.peak.particles, kiem: this.peak.kiem, warmMs, ...measureCols(m, !!this.meter) });
         this.report = [...rows];
         this.emit();
       }
@@ -674,6 +693,67 @@ export class DvFxBench {
       this.emit();
     }
     return rows;
+  }
+
+  /** Chạy hết với Thư viện của phòng tập (`__dienvo.fx.sweep({ quick })`); rỗng nếu chưa gắn Thư viện. */
+  sweep(o: { quick?: boolean; ids?: readonly string[] } = {}): Promise<FxRunRow[]> {
+    return this.lib ? this.runAll(this.lib, o) : Promise.resolve([]);
+  }
+
+  /**
+   * DV2-3c: phát timeline `id` (mặc định timeline đang chọn) MỘT lần ở Phát FX và đo theo thời gian tới khi sự kiện cuối tắt: % điểm chói ≥ 235/≥ 250 của ô sân,
+   * pool `KF`, draw/tam giác (đỉnh từng khung), ảnh thu nhỏ ở mẫu chói nhất. null khi không phát được, đang Chạy hết hoặc chưa có bộ đọc.
+   */
+  async measure(id = this.tlId, o: { everyMs?: number; thumb?: boolean } = {}): Promise<FxMeasureRun | null> {
+    const meter = this.meter;
+    if (!meter || this.running || this.measuring) return null;
+    this.measuring = true;
+    this.emit();
+    try {
+      if (!(await this.play(id))) return null;
+      const end = meter.begin(() => this.elapsed, o);
+      let r: FxMeasure;
+      try {
+        await this.until(() => !!this.plan && this.elapsed >= this.plan.dur, (this.plan?.dur ?? 3) * 1000 + 8000);
+      } finally {
+        r = end();
+      }
+      this.lastMeasure = { id, kind: 'fx', ...r, flags: fxFlags(r.peak, r.samples.length), strike: null };
+      return this.lastMeasure;
+    } finally {
+      this.measuring = false;
+      this.emit();
+    }
+  }
+
+  /**
+   * DV2-3c: đòn quái ở mô-đun Chiêu. Quái/Ải Chủ đang soi tung đòn `kind` lên hình nộm qua đúng nút "Đánh" của mô-đun Quái (monStrike.ts: vạch báo `vfx.hazard`
+   * của sân khấu chơi tay + viền nét đứt vùng sát thương THẬT dò bằng mô phỏng), đo như `measure` tới khi đòn xong. null khi Soi không có quái.
+   */
+  async measureStrike(kind?: AtkKind, o: { timeout?: number } = {}): Promise<FxMeasureRun | null> {
+    const v = this.viewer;
+    const s = v?.monStrike;
+    const meter = this.meter;
+    if (!v || !s || !meter || this.running || this.measuring) return null;
+    this.measuring = true;
+    this.emit();
+    try {
+      if (!(await v.fireStrike(kind))) return null;
+      const end = meter.begin(() => s.t, {});
+      let r: FxMeasure;
+      const t0 = performance.now();
+      try {
+        while (s.running && performance.now() - t0 < (o.timeout ?? 8000)) await new Promise((res) => window.setTimeout(res, 50));
+      } finally {
+        r = end();
+      }
+      const res = s.result && s.result.dmg >= 0 ? { ...s.result } : null;
+      this.lastMeasure = { id: `${v.monBench?.id ?? '?'}:${s.kind}`, kind: 'strike', ...r, flags: fxFlags(r.peak, r.samples.length), strike: res };
+      return this.lastMeasure;
+    } finally {
+      this.measuring = false;
+      this.emit();
+    }
   }
 
   /** Chờ điều kiện (theo khung thật), tối đa `ms`. */
@@ -726,6 +806,27 @@ function applyQuality(q: FxQuality): void {
   } catch {
     /* chặn bộ nhớ */
   }
+}
+
+/** Một lần đo của bàn thử: timeline (`fx`) hoặc đòn quái (`strike`, kèm kết quả nút Đánh). */
+export type FxMeasureRun = FxMeasure & { id: string; kind: 'fx' | 'strike'; flags: FxFlag[]; strike: StrikeResult | null };
+
+/** Cột đo của một dòng Chạy hết (DV2-3c); không có bộ đọc thì để trống (không cờ "không đọc được"). */
+function measureCols(m: FxMeasure | null, hasMeter: boolean): Pick<FxRunRow, 'l235' | 'l250' | 'at' | 'busy' | 'jobs' | 'drops' | 'tris' | 'draw0' | 'samples' | 'thumb' | 'flags'> {
+  const p = m?.peak;
+  return {
+    l235: p?.l235 ?? 0,
+    l250: p?.l250 ?? 0,
+    at: p?.at ?? 0,
+    busy: p?.busy ?? 0,
+    jobs: p?.jobs ?? 0,
+    drops: p?.drops ?? 0,
+    tris: p?.tris ?? 0,
+    draw0: p?.draw0 ?? 0,
+    samples: m?.samples.length ?? 0,
+    thumb: m?.thumb ?? '',
+    flags: m ? fxFlags(m.peak, m.samples.length) : hasMeter ? ['noread'] : [],
+  };
 }
 
 /** Tổng instance đang vẽ của bộ VFX Kiếm tu (0 nếu chưa dựng). */

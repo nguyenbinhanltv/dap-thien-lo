@@ -8,6 +8,8 @@
 // Bàn thử FX (DV2-3a): Phát FX lên bia, ảnh mốc trúng + % điểm chói, Chạy hết mọi timeline Kiếm tu + Lâm Thồn (bảng trong report).
 // Sự kiện FX (DV2-3b): chọn sự kiện → đổi Cường độ → ảnh khác → Ctrl+Z về gốc → lặp đoạn → lưu thử (ghi một dòng rồi trả file y nguyên).
 // Phòng di chuyển (DV2-2c): cả bộ kịch bản lái tự động ở Chơi tay (<tag>-loco.md + bảng trong report), ảnh khung nhỏ bên hông, tờ ảnh bên hông (`--noloco 1` bỏ qua).
+// Đo FX (DV2-3c): Chạy hết có cột chói/pool/draw + ảnh chói nhất (<tag>-fx-sweep.md, <tag>-fxthumb/), nút "Đo một lần phát" (đồ thị), đòn quái ở mô-đun Chiêu
+// (vạch báo + vùng thật + đo), kiểm khớp #C80 (Lôi Đình Kiếm Ý 5 Ngân Long ở trang chơi tay, bộ đọc của phòng tập so với harness #C80; `--noc80 1` bỏ qua).
 //   pnpm shots dienvo --out <thư mục> [--renderer webgl2] [--style thuymac|goc] [--level 20] [--nocheck 1] [--nofx 1] [--noloco 1]
 // Luôn tắt tiếng (?mute=1, Chrome --mute-audio). Trình tự trong client: apps/client/src/game/dienvo/check.ts.
 import fs from 'node:fs';
@@ -19,7 +21,8 @@ import { blackVerdict, frameStats, glarePct, imgDiff, type FrameStats } from '..
 import { opt } from '../lib/env';
 import type { Scenario } from '../lib/scenario';
 import { writeJson } from '../lib/shot';
-import type { DienVoFxRow, DienVoG1, DienVoMonRow } from '../lib/window';
+import sharp from 'sharp';
+import type { DienVoFxMeasure, DienVoFxRow, DienVoG1, DienVoMonRow } from '../lib/window';
 
 /** Giữ khớp DV_ARENAS / DV_SECTIONS / ACTION_SECTIONS / DV_MODULES của client (công cụ không import mã client). */
 const REPLAY_ARENAS = ['dummy', 'stage', 'monster', 'boss', 'tower', 'pvp'];
@@ -29,6 +32,76 @@ const MODULES = ['battle', 'skill', 'char', 'monster', 'item', 'check'];
 /** Giữ khớp SOI_STEPS (check.ts) và STEP_SEC (transport.ts). */
 const SOI_KINDS = ['char', 'clip', 'skill', 'monster', 'boss', 'item'];
 const STEP_SEC = 1 / 60;
+/** Giữ khớp C80_REF / C80_TOL / GLARE_LIMIT của apps/client/src/game/dienvo/fxMeterData.ts (công cụ không import mã client). */
+const C80_REF = { webgpu: { l250: 0.439, l235: 5.54 }, webgl2: { l250: 0.412, l235: 5.7 } } as const;
+const C80_TOL = { l250: 0.1, l235: 0.8 } as const;
+const C80_OFFS = [0.2, 0.3, 0.36, 0.44, 0.52, 0.6, 0.7];
+const FLAG_MD: Record<string, string> = { glare: 'chói', hot: 'nóng', drop: 'bỏ ô', draw: 'draw', noread: 'không đọc' };
+
+interface C80Row {
+  off: number;
+  app: { l235: number; l250: number; mean: number } | null;
+  /** ảnh chụp trang (có HUD DOM, đúng cách #C80) */
+  shot: { l235: number; l250: number; mean: number };
+  /** ảnh chụp cùng khung chỉ còn canvas (ẩn HUD DOM): cái bộ đọc thấy */
+  bare: { l235: number; l250: number; mean: number };
+}
+interface C80Result {
+  renderer: string;
+  ref: { l250: number; l235: number };
+  app: { l250: number; l235: number; at250: number; at235: number };
+  shot: { l250: number; l235: number };
+  rows: C80Row[];
+  path: string;
+  /** khớp số #C80 trong sai số (cảnh báo khi lệch) */
+  ok: boolean;
+  /** bộ đọc khớp ảnh chụp của cùng khung ở mọi mốc (hỏng khi lệch) */
+  okShot: boolean;
+  dShot: { l250: number; l235: number };
+}
+
+/** % điểm luma ≥ 235 / ≥ 250 của ảnh chụp (luma Rec.709 trên RGB 8 bit, đúng công thức harness #C80 `loidinh.mjs`). */
+async function lumaPct(png: Buffer): Promise<{ l235: number; l250: number; mean: number }> {
+  const { data, info } = await sharp(png).removeAlpha().raw().toBuffer({ resolveWithObject: true });
+  let sum = 0;
+  let hot = 0;
+  let white = 0;
+  for (let i = 0; i + 2 < data.length; i += info.channels) {
+    const l = 0.2126 * data[i]! + 0.7152 * data[i + 1]! + 0.0722 * data[i + 2]!;
+    sum += l;
+    if (l >= 235) hot++;
+    if (l >= 250) white++;
+  }
+  const n = info.width * info.height;
+  return { l235: (hot * 100) / n, l250: (white * 100) / n, mean: sum / n };
+}
+
+const pct2 = (v: number): string => v.toFixed(2);
+
+/** Bảng "Chạy tất cả chiêu" bản đủ: ảnh thu nhỏ ra file (data URL → jpg), markdown kèm ảnh. Trả bảng; xóa `thumb` khỏi dòng (report.json gọn). */
+function writeSweep(out: string, tag: string, rows: DienVoFxRow[]): string {
+  const dir = `${tag}-fxthumb`;
+  fs.mkdirSync(path.join(out, dir), { recursive: true });
+  const cols = ['timeline', 'chiêu', 'ảnh chói nhất', 'phát', 'lỗi', '≥235 đỉnh %', '≥250 đỉnh %', 'lúc s', 'pool ô/job/bỏ', 'draw mốc→đỉnh', 'tam giác', 'cờ'];
+  const lines = [`| ${cols.join(' | ')} |`, `|${cols.map(() => ' --- |').join('')}`];
+  for (const x of rows) {
+    let img = '–';
+    const b64 = x.thumb.startsWith('data:image/') ? x.thumb.split(',')[1] : '';
+    if (b64) {
+      const f = `${dir}/${x.id}.jpg`;
+      fs.writeFileSync(path.join(out, f), Buffer.from(b64, 'base64'));
+      img = `![](${f})`;
+    }
+    x.thumb = img === '–' ? '' : img.slice(4, -1);
+    const lum = x.samples ? [pct2(x.l235), pct2(x.l250), x.at.toFixed(2)] : ['–', '–', '–'];
+    const flags = x.flags.map((f) => FLAG_MD[f] ?? f).join(', ') || '–';
+    lines.push(`| ${[x.id, `${x.owner}:${x.skill}`, img, x.played ? 'có' : 'KHÔNG', x.errors.length, ...lum, `${x.busy}/${x.jobs}/${x.drops}`, `${x.draw0}→${x.draw}`, x.tris, flags].join(' | ')} |`);
+  }
+  const md = lines.join('\n');
+  fs.writeFileSync(path.join(out, `${tag}-fx-sweep.md`), `# Chạy tất cả chiêu (${tag})\n\n${md}\n`);
+  return md;
+}
+
 /** Mô-đun có cây ở Thư viện mà chọn mục không dựng lại trận (Trận: chọn cảnh = đổi đấu trường, đã đo ở bước đấu trường). Giữ khớp LIB_CHECK_MODULES. */
 const LIB_MODULES = ['skill', 'char', 'monster', 'item'];
 
@@ -56,6 +129,7 @@ export default {
     const runCheck = opt('--nocheck', '0') !== '1';
     const runFx = opt('--nofx', '0') !== '1';
     const runLoco = opt('--noloco', '0') !== '1';
+    const runC80 = opt('--noc80', '0') !== '1';
     const ctx = await r.browser.newContext({ viewport: { width: 1280, height: 720 } });
     const pg = await ctx.newPage();
     const all = watchErrors(pg, { into: r.errors });
@@ -902,6 +976,10 @@ export default {
       save: string;
     } | null = null;
     const fxShots: { id: string; t: number; file: string; glare: number; draw: number }[] = [];
+    let fxSweepMd = '';
+    let fxMeasure: Omit<DienVoFxMeasure, 'samples' | 'thumb'> & { n: number } | null = null;
+    let fxStrike: Omit<DienVoFxMeasure, 'samples' | 'thumb'> & { n: number } | null = null;
+    let c80: C80Result | null = null;
     if (runFx) {
       const from = all.length;
       await pg.evaluate(async () => {
@@ -979,6 +1057,76 @@ export default {
       console.log(`  fx Chạy hết: ${fxRows.length - bad.length}/${fxRows.length} đạt, ${Math.round((Date.now() - t0) / 1000)} s`);
       await tid(pg, 'dienvo-fx-report').scrollIntoViewIfNeeded();
       await shoot('fx:runall', from);
+      // DV2-3c: bảng đủ kèm ảnh chói nhất; mọi dòng phải đọc được điểm ảnh (cờ chói/pool/draw là phát hiện, ghi vào bảng, không làm hỏng lần chạy)
+      for (const x of fxRows) if (!x.samples) all.push(`fx đo: không đọc được điểm ảnh khi phát ${x.id}`);
+      fxSweepMd = writeSweep(r.out, tag, fxRows);
+      const flagged = fxRows.filter((x) => x.flags.length);
+      console.log(
+        `  fx đo: ${fxRows.filter((x) => x.samples).length}/${fxRows.length} dòng đo được; cờ ${flagged.map((x) => `${x.id}[${x.flags.join(',')}]`).join(' ') || 'không'}`,
+      );
+
+      // 0f') Đo một lần phát (DV2-3c): nút ở Thanh tra → đồ thị chói theo thời gian + chip + pool/draw + ảnh chói nhất
+      {
+        const f3 = all.length;
+        await pg.evaluate(async () => {
+          const d = window.__dienvo!;
+          const s = d.fx!.catalog(d.lib, true)[0];
+          if (s) await d.fx!.openTimeline(s.skill, s.owner, s.id);
+        });
+        await tid(pg, 'dienvo-fxm-run').click();
+        await pg.waitForFunction(
+          () => {
+            const f = window.__dienvo?.fx;
+            return !!f && !f.measuring && f.lastMeasure?.kind === 'fx';
+          },
+          undefined,
+          { timeout: 60_000, polling: 250 },
+        );
+        fxMeasure = await pg.evaluate(() => {
+          const { samples, thumb: _t, ...x } = window.__dienvo!.fx!.lastMeasure!;
+          return { ...x, n: samples.length };
+        });
+        if (!fxMeasure.n) all.push(`fx đo: ${fxMeasure.id} không có mẫu (${fxMeasure.path})`);
+        await tid(pg, 'dienvo-fxm-result').scrollIntoViewIfNeeded();
+        await shoot('fx:measure', f3);
+        const pk = fxMeasure.peak;
+        console.log(
+          `  fx đo: ${fxMeasure.id} ${fxMeasure.n} mẫu (${fxMeasure.path}, ${fxMeasure.readMs.toFixed(2)} ms/lần) · ≥235 ${pct2(pk.l235)}% · ≥250 ${pct2(pk.l250)}% lúc ${pk.at.toFixed(2)} s · pool ${pk.busy}/${pk.jobs}/${pk.drops} · draw ${pk.draw0}→${pk.draw}`,
+        );
+      }
+
+      // 0f'') Đòn quái ở mô-đun Chiêu (DV2-3c): soi Ải Chủ mẫu → Đặc chiêu → "Đánh + đo": vạch báo + viền vùng thật (nút Đánh của mô-đun Quái) + số đo
+      {
+        const f4 = all.length;
+        await tid(pg, 'dienvo-mod-skill').click();
+        await tid(pg, 'dienvo-fxm-strike-pick').click();
+        await pg.waitForFunction(() => !!window.__dienvo?.viewer?.monStrike && !window.__dienvo.viewer.busy, undefined, { timeout: 90_000, polling: 250 });
+        await tid(pg, 'dienvo-fxm-strike-run').waitFor({ timeout: 10_000 });
+        const sp = tid(pg, 'dienvo-mon-atk-kind-special');
+        if ((await sp.count()) && (await sp.isEnabled())) await sp.click();
+        await tid(pg, 'dienvo-fxm-strike-run').click();
+        await pg.waitForFunction(
+          () => {
+            const f = window.__dienvo?.fx;
+            return !!f && !f.measuring && f.lastMeasure?.kind === 'strike';
+          },
+          undefined,
+          { timeout: 60_000, polling: 250 },
+        );
+        fxStrike = await pg.evaluate(() => {
+          const { samples, thumb: _t, ...x } = window.__dienvo!.fx!.lastMeasure!;
+          return { ...x, n: samples.length };
+        });
+        if (!fxStrike.n) all.push(`đòn quái (mô-đun Chiêu): ${fxStrike.id} không có mẫu`);
+        if (!fxStrike.strike || fxStrike.strike.dmg < 0 || !fxStrike.strike.zone) all.push(`đòn quái (mô-đun Chiêu): ${fxStrike.id} không có khung sát thương / vùng thật`);
+        await tid(pg, 'dienvo-fxm-strike').scrollIntoViewIfNeeded();
+        await shoot('fx:strike', f4);
+        const pk = fxStrike.peak;
+        console.log(
+          `  đòn quái (Chiêu): ${fxStrike.id} sát thương ${fxStrike.strike?.dmg ?? '–'} s · vùng r ${fxStrike.strike?.zone?.r.toFixed(2) ?? '–'} m · ${fxStrike.n} mẫu · ≥235 ${pct2(pk.l235)}% · ≥250 ${pct2(pk.l250)}% · draw ${pk.draw0}→${pk.draw}`,
+        );
+        // ở lại mô-đun Chiêu (bước Sự kiện FX dưới cần Thanh tra Chiêu; openTimeline tự đưa Soi về chiêu)
+      }
 
       // 0g) Sự kiện FX (DV2-3b): timeline mẫu (mesh có `alpha`) → chọn sự kiện bằng track → ảnh A, A' (cùng khung: nhiễu) → đổi Cường độ → ảnh B phải
       // khác A rõ hơn nhiễu → Ctrl+Z thật về đúng gốc → Xem trước đoạn (lặp quanh sự kiện) phát được → lưu thử: ghi thật một giá trị → `git diff`
@@ -1187,6 +1335,107 @@ export default {
       await tid(pg, 'dienvo-mod-battle').click();
     }
 
+    // 3c) Kiểm khớp #C80 (DV2-3c): đúng điều kiện harness `polish/c80/tool/loidinh.mjs` (trang chơi tay, Kiếm tu cấp 60, Ải ai_nk_1 tầng 1, seed 7, Ngân Long,
+    // 1280×720, dừng vòng vẽ + bước tay 60 Hz, Lôi Đình Nhất Kiếm Kiếm Ý 5 lên điểm lệch 4 m ngang / 1 m về phía camera), nhưng % chói đọc bằng BỘ ĐỌC CỦA PHÒNG
+    // TẬP (game/dienvo/fxMeter.ts nạp qua Vite dev, đủ điểm ảnh, cả canvas) ở đúng khung đó; kèm số tính từ ảnh chụp trang (cách #C80) để đối chiếu.
+    // HỎNG khi bộ đọc lệch ảnh chụp của CHÍNH khung đó quá sai số (C80_TOL: kiểm dụng cụ đo). Lệch số #C80 (POLISH_LOG) chỉ CẢNH BÁO: số #C80 là đầu ra FX
+    // của một thời điểm, chỉnh Lôi Đình/kiemFx sau này hợp lệ làm số đổi. Mã chạy trong trang viết dạng chuỗi (tsx không chèn `__name`).
+    if (runC80) {
+      const c80ctx = await r.browser.newContext({ viewport: { width: 1280, height: 720 } });
+      const name = `dvc80${Date.now() % 100000}`;
+      await c80ctx.addInitScript((n) => {
+        localStorage.setItem('dtl.quality', 'high');
+        localStorage.setItem('dtl.qualityLock', '1');
+        localStorage.setItem('dtl.seen.sect.' + n, '1');
+      }, name);
+      const cp = await c80ctx.newPage();
+      const c80err = watchErrors(cp, { into: r.errors, tag: 'c80' });
+      const u = gameUrl(
+        r.clientPort,
+        { idle: 'mock', play: 'action', path: 'kiem_tu', level: 60, stage: 'ai_nk_1', tier: 1, style: 'thuymac', seed: 7, swordStyle: 'donghua', auto: name },
+        { renderer: r.renderer },
+      );
+      await cp.goto(u, { waitUntil: 'load', timeout: 300_000 });
+      await cp.waitForFunction(
+        `(() => { const g = window.__game; const A = window.__action; return !!(g && A && A.state().steps >= 20 && g.skillFx && g.ents?.players?.get(g.sid)?.model?.rig); })()`,
+        undefined,
+        { timeout: 300_000, polling: 500 },
+      );
+      await cp.evaluate(`(async () => {
+        const g = window.__game;
+        const A = window.__action;
+        A.setAuto(false);
+        g.renderer.setAnimationLoop(null);
+        let T = performance.now();
+        performance.now = () => T;
+        const M = await import('/src/game/dienvo/fxMeter.ts');
+        const meter = new M.DvFxMeter({ canvas: g.renderer.domElement, cell: () => null, draws: () => g.lastRender.drawCalls, tris: () => g.lastRender.triangles });
+        g.devPostRender = () => meter.post();
+        const p = g.ents.players.get(g.sid);
+        const o = p.model.root ?? p.model;
+        const pos = o.position ?? { x: 0, y: 0, z: 0 };
+        window.__c80 = { meter, pos: { x: pos.x, y: pos.y, z: pos.z }, step: (ms) => { T += ms; g.frame(); } };
+      })()`);
+      const ms = 1000 / 60;
+      await cp.evaluate(`(() => { for (let i = 0; i < 30; i++) window.__c80.step(${ms}); })()`);
+      await cp.evaluate(`(() => {
+        const g = window.__game;
+        const a = window.__c80.pos;
+        const c = g.camera.position;
+        const dx = a.x - c.x;
+        const dz = a.z - c.z;
+        const L = Math.hypot(dx, dz) || 1;
+        const tx = a.x - (dz / L) * 4 - (dx / L) * 1;
+        const tz = a.z + (dx / L) * 4 - (dz / L) * 1;
+        g.skillFx.runner.v.kiem('loi_dinh_nhat_kiem', { actor: a, tx, ty: a.y, tz, cam: { x: c.x, y: c.y, z: c.z }, seed: 7, mine: true, kiemY: 5 });
+      })()`);
+      let t = 0;
+      const crow: C80Row[] = [];
+      for (const off of C80_OFFS) {
+        const k = Math.round((off - t) * 60);
+        // bước k−1 khung, hẹn đọc, bước khung cuối (đọc ngay sau khi vẽ khung đó: đúng khung mà ảnh chụp sau đó thấy)
+        const app = (await cp.evaluate(`(async () => {
+          const H = window.__c80;
+          for (let i = 0; i < ${k} - 1; i++) H.step(${ms});
+          let done = false;
+          const pr = H.meter.read({ scale: 1, region: 'full' }).then((x) => ((done = true), x));
+          H.step(${ms});
+          // khung đầu có thể đang dựng shader (Game.frame về sớm, không vẽ): bước thêm tới khi đọc được, tối đa 10 khung
+          for (let i = 0; i < 10 && !done; i++) {
+            await new Promise((r) => setTimeout(r, 0));
+            if (!done) H.step(${ms});
+          }
+          return await pr;
+        })()`)) as { l235: number; l250: number; mean: number; path: string } | null;
+        t = off;
+        const png = await cp.screenshot({ path: path.join(r.out, `${tag}-c80-${String(Math.round(off * 1000)).padStart(4, '0')}ms.png`) });
+        // cùng khung (vòng vẽ dừng), ẩn HUD DOM: bộ đọc chỉ thấy canvas, ảnh chụp trang có thêm chữ/khung HUD đè lên
+        await cp.evaluate(`(() => { const st = document.createElement('style'); st.id = 'dvc80-bare'; st.textContent = 'body * { visibility: hidden !important; } canvas { visibility: visible !important; }'; document.head.appendChild(st); })()`);
+        const bare = await lumaPct(await cp.screenshot());
+        await cp.evaluate(`document.getElementById('dvc80-bare')?.remove()`);
+        crow.push({ off, app: app && { l235: app.l235, l250: app.l250, mean: app.mean }, shot: await lumaPct(png), bare });
+      }
+      const best = (k: 'l235' | 'l250', src: 'app' | 'shot') =>
+        crow.reduce((m, x) => {
+          const v = (src === 'app' ? x.app?.[k] : x.shot[k]) ?? 0;
+          return v > m.v ? { v, at: x.off } : m;
+        }, { v: 0, at: 0 });
+      const ref = C80_REF[tag];
+      const a250 = best('l250', 'app');
+      const a235 = best('l235', 'app');
+      const okC80 = crow.every((x) => !!x.app) && Math.abs(a250.v - ref.l250) <= C80_TOL.l250 && Math.abs(a235.v - ref.l235) <= C80_TOL.l235;
+      const dShot = crow.reduce((m, x) => (x.app ? { l250: Math.max(m.l250, Math.abs(x.app.l250 - x.bare.l250)), l235: Math.max(m.l235, Math.abs(x.app.l235 - x.bare.l235)) } : m), { l250: 0, l235: 0 });
+      const okShot = crow.every((x) => !!x.app) && dShot.l250 <= C80_TOL.l250 && dShot.l235 <= C80_TOL.l235;
+      const path0 = String(await cp.evaluate(`window.__c80.meter.path`));
+      c80 = { renderer: tag, ref, app: { l250: a250.v, l235: a235.v, at250: a250.at, at235: a235.at }, shot: { l250: best('l250', 'shot').v, l235: best('l235', 'shot').v }, rows: crow, path: path0, ok: okC80, okShot, dShot };
+      console.log(
+        `  #C80: phòng tập ≥250 ${pct2(a250.v)}% (lúc ${a250.at} s) · ≥235 ${pct2(a235.v)}% · ảnh chụp ${pct2(c80.shot.l250)} / ${pct2(c80.shot.l235)} · #C80 ${ref.l250} / ${ref.l235} → ${okC80 ? 'khớp' : 'LỆCH (cảnh báo)'} · bộ đọc vs ảnh chụp chỉ canvas lệch tối đa ${pct2(dShot.l250)} / ${pct2(dShot.l235)} → ${okShot ? 'khớp' : 'LỆCH'} (${path0}), lỗi trang ${c80err.length}`,
+      );
+      if (!okShot) all.push(`#C80: bộ đọc lệch ảnh chụp chỉ canvas cùng khung quá sai số (≥250 ${pct2(dShot.l250)}, ≥235 ${pct2(dShot.l235)} điểm %; sai số ±${C80_TOL.l250} / ±${C80_TOL.l235})`);
+      if (!okC80) console.warn(`  CẢNH BÁO #C80: lệch số POLISH_LOG quá sai số (≥250 ${pct2(a250.v)} so với ${ref.l250} ±${C80_TOL.l250}; ≥235 ${pct2(a235.v)} so với ${ref.l235} ±${C80_TOL.l235}): FX Lôi Đình/kiemFx đã đổi từ #C80?`);
+      await c80ctx.close();
+    }
+
     // 4) nút Kiểm toàn bộ của bảng (tải lại trang hai lần: ra phát lại rồi vào lại Chơi tay)
     let check: Window['__dienvoCheck'] | null = null;
     if (runCheck) {
@@ -1212,7 +1461,8 @@ export default {
       errors,
       check: check?.summary ?? null,
       mon: monRows.length,
-      fx: { shots: fxShots, rows: fxRows, edit: fxEditRes },
+      fx: { shots: fxShots, rows: fxRows, edit: fxEditRes, measure: fxMeasure, strike: fxStrike },
+      c80,
     };
     writeJson(r.out, 'report.json', report);
     const md = [
@@ -1227,18 +1477,48 @@ export default {
       '',
       ...(fxRows.length
         ? [
-            `## Bàn thử FX: Chạy hết (${fxRows.filter((x) => x.played && !x.errors.length).length}/${fxRows.length} đạt)`,
+            `## Bàn thử FX: Chạy tất cả chiêu (${fxRows.filter((x) => x.played && !x.errors.length).length}/${fxRows.length} đạt, DV2-3c: đo chói/pool/draw + ảnh chói nhất)`,
             '',
-            '| Timeline | Chủ | Phát | Lỗi | Draw đỉnh | Lưới | Hạt | Kiếm | Nóng ms |',
-            '| --- | --- | --- | --- | --- | --- | --- | --- | --- |',
-            ...fxRows.map(
-              (x) =>
-                `| ${x.id} | ${x.owner} | ${x.played ? 'có' : 'KHÔNG'} | ${x.errors.length} | ${x.draw} | ${x.mesh} | ${x.particles} | ${x.kiem} | ${Math.round(x.warmMs)} |`,
-            ),
+            fxSweepMd,
             '',
+            '| Timeline | Chủ | Lưới | Hạt | Kiếm | Nóng ms |',
+            '| --- | --- | --- | --- | --- | --- |',
+            ...fxRows.map((x) => `| ${x.id} | ${x.owner} | ${x.mesh} | ${x.particles} | ${x.kiem} | ${Math.round(x.warmMs)} |`),
+            '',
+            ...(fxMeasure
+              ? [
+                  `Đo một lần phát (${fxMeasure.id}): ${fxMeasure.n} mẫu, đọc ${fxMeasure.path} ${fxMeasure.readMs.toFixed(2)} ms/lần, ≥235 đỉnh ${pct2(fxMeasure.peak.l235)}%, ≥250 đỉnh ${pct2(fxMeasure.peak.l250)}% lúc ${fxMeasure.peak.at.toFixed(2)} s, pool ${fxMeasure.peak.busy}/${fxMeasure.peak.jobs}/${fxMeasure.peak.drops}, draw ${fxMeasure.peak.draw0}→${fxMeasure.peak.draw}, tam giác ${fxMeasure.peak.tris}.`,
+                  '',
+                ]
+              : []),
+            ...(fxStrike
+              ? [
+                  `Đòn quái ở mô-đun Chiêu (${fxStrike.id}): sát thương ${fxStrike.strike?.dmg ?? '–'} s, vùng thật r ${fxStrike.strike?.zone?.r.toFixed(2) ?? '–'} m, ${fxStrike.n} mẫu, ≥235 đỉnh ${pct2(fxStrike.peak.l235)}%, ≥250 đỉnh ${pct2(fxStrike.peak.l250)}%, draw ${fxStrike.peak.draw0}→${fxStrike.peak.draw}.`,
+                  '',
+                ]
+              : []),
             '| Ảnh mốc trúng | Mốc (s) | Chói ≥250 (%) | Draw |',
             '| --- | --- | --- | --- |',
             ...fxShots.map((x) => `| ${x.file} | ${x.t} | ${x.glare} | ${x.draw} |`),
+            '',
+          ]
+        : []),
+      ...(c80
+        ? [
+            `## Kiểm khớp #C80 (${c80.renderer}): số #C80 ${c80.ok ? 'khớp' : 'LỆCH (cảnh báo)'}, bộ đọc vs ảnh chụp chỉ canvas cùng khung ${c80.okShot ? 'khớp' : 'LỆCH'} (lệch tối đa ${pct2(c80.dShot.l250)} / ${pct2(c80.dShot.l235)}); sai số ±${C80_TOL.l250} (≥250) / ±${C80_TOL.l235} (≥235) điểm %`,
+            '',
+            '| Nguồn | ≥250 đỉnh % | ≥235 đỉnh % |',
+            '| --- | --- | --- |',
+            `| #C80 (POLISH_LOG, harness ảnh chụp) | ${c80.ref.l250} | ${c80.ref.l235} |`,
+            `| Phòng tập (fxMeter, canvas, ${c80.path}) | ${pct2(c80.app.l250)} (lúc ${c80.app.at250} s) | ${pct2(c80.app.l235)} (lúc ${c80.app.at235} s) |`,
+            `| Ảnh chụp trang lần này (cách #C80) | ${pct2(c80.shot.l250)} | ${pct2(c80.shot.l235)} |`,
+            '',
+            '| Mốc s | Phòng tập ≥235 / ≥250 / luma tb | Ảnh chụp chỉ canvas ≥235 / ≥250 / luma tb | Ảnh chụp trang (có HUD) ≥235 / ≥250 / luma tb |',
+            '| --- | --- | --- | --- |',
+            ...c80.rows.map(
+              (x) =>
+                `| ${x.off} | ${x.app ? `${pct2(x.app.l235)} / ${pct2(x.app.l250)} / ${x.app.mean.toFixed(1)}` : 'không đọc được'} | ${pct2(x.bare.l235)} / ${pct2(x.bare.l250)} / ${x.bare.mean.toFixed(1)} | ${pct2(x.shot.l235)} / ${pct2(x.shot.l250)} / ${x.shot.mean.toFixed(1)} |`,
+            ),
             '',
           ]
         : []),

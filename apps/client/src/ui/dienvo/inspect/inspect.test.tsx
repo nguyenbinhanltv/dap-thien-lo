@@ -141,6 +141,8 @@ describe('Thanh tra: nguồn núm + hoàn tác', () => {
     const clock: FrameClock = { request: (f) => ((cb = f), 1), cancel: () => (cb = null), now: () => now };
     const p = new Probe(clock);
     p.channel('frame', (dt) => dt, 'ms');
+    // kênh thưa không có số ở mô-đun này (như fx.l235 ngoài mô-đun Chiêu) không làm hỏng bước
+    p.channel('fx.l250', () => NaN, '%', { sparse: true });
     const done = probeCheck(p, 50);
     for (let i = 0; i < 10 && cb; i++) {
       now += 16;

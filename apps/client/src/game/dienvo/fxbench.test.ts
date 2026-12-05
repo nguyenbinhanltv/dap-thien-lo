@@ -17,7 +17,7 @@ vi.hoisted(() => {
 });
 
 import { FX_TIMELINE } from '@dtl/content';
-import { DV_FX_COUNTS, benchTargets, fxCatalog, fxPlan, playedTimeline, runMarkdown, runVerdict, type FxRunRow } from './fxbench';
+import { DV_FX_COUNTS, benchTargets, fxCatalog, fxPlan, playedTimeline, rowStatus, runMarkdown, runVerdict, type FxRunRow } from './fxbench';
 import { buildLibrary } from './library';
 import { fxEditSample } from './fxEditCheck';
 import { FOLLOW_MAX, skillFrame, soiPlan } from './viewer';
@@ -103,7 +103,30 @@ describe('fxCatalog', () => {
 });
 
 describe('runVerdict / runMarkdown', () => {
-  const row = (p: Partial<FxRunRow>): FxRunRow => ({ id: 'a', skill: 's', owner: 'kiem_tu', played: true, errors: [], draw: 40, mesh: 3, particles: 10, kiem: 0, warmMs: 120, ...p });
+  const row = (p: Partial<FxRunRow>): FxRunRow => ({
+    id: 'a',
+    skill: 's',
+    owner: 'kiem_tu',
+    played: true,
+    errors: [],
+    draw: 40,
+    mesh: 3,
+    particles: 10,
+    kiem: 0,
+    warmMs: 120,
+    l235: 1.2,
+    l250: 0.1,
+    at: 0.36,
+    busy: 12,
+    jobs: 20,
+    drops: 0,
+    tris: 90_000,
+    draw0: 30,
+    samples: 40,
+    thumb: '',
+    flags: [],
+    ...p,
+  });
 
   it('đạt khi mọi dòng phát được và 0 lỗi; bảng rỗng không đạt', () => {
     expect(runVerdict([row({}), row({ id: 'b' })]).ok).toBe(true);
@@ -112,10 +135,27 @@ describe('runVerdict / runMarkdown', () => {
     expect(runVerdict([]).ok).toBe(false);
   });
 
-  it('markdown: tiêu đề + một dòng mỗi timeline', () => {
-    const md = runMarkdown([row({}), row({ id: 'b', played: false })]).split('\n');
+  it('DV2-3c: đếm dòng đo được, cờ nặng / chỉ cảnh báo; cờ không làm hỏng `ok`', () => {
+    const v = runVerdict([row({}), row({ id: 'b', flags: ['glare'] }), row({ id: 'c', flags: ['hot'] }), row({ id: 'd', samples: 0, flags: ['noread'] })]);
+    expect(v).toMatchObject({ ok: true, measured: 3, flagged: 2, warned: 1 });
+    expect(rowStatus(row({}))).toBe('ok');
+    expect(rowStatus(row({ flags: ['hot'] }))).toBe('warn');
+    expect(rowStatus(row({ flags: ['drop'] }))).toBe('fail');
+    expect(rowStatus(row({ played: false }))).toBe('fail');
+  });
+
+  it('markdown: tiêu đề + một dòng mỗi timeline; cột chói/pool/draw/cờ; cột ảnh khi có đường ảnh', () => {
+    const md = runMarkdown([row({}), row({ id: 'b', played: false, flags: ['glare', 'drop'], drops: 3 })]).split('\n');
     expect(md).toHaveLength(4);
     expect(md[2]).toContain('| a |');
+    expect(md[2]).toContain('1,20 %');
+    expect(md[2]).toContain('30→40');
+    expect(md[3]).toContain('chói, bỏ ô');
+    expect(md[3]).toContain('12/20/3');
+    expect(md[0]).not.toContain('ảnh');
+    const withImg = runMarkdown([row({})], (r) => `thumb/${r.id}.jpg`).split('\n');
+    expect(withImg[0]).toContain('ảnh chói nhất');
+    expect(withImg[2]).toContain('![](thumb/a.jpg)');
   });
 });
 
