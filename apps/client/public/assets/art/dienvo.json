@@ -1,0 +1,40 @@
+{
+  "version": 1,
+  "files": {
+    "bamboo": {
+      "file": "dienvo/bamboo.a7946208de.webp",
+      "w": 278,
+      "h": 520,
+      "bytes": 47872,
+      "sourceSha256": "68a3fa6fef9510b4d76d0a1995c92cd1c88ab3c05a02e2820aa44787d6c59689"
+    },
+    "corner": {
+      "file": "dienvo/corner.71f33c2544.webp",
+      "w": 640,
+      "h": 454,
+      "bytes": 90120,
+      "sourceSha256": "789d4ccd7339519af83d2079b4a504d58947bc1f31ef912a7b6a7af9a7618dc4"
+    },
+    "mountains": {
+      "file": "dienvo/mountains.e8d25f71ab.webp",
+      "w": 1600,
+      "h": 220,
+      "bytes": 108114,
+      "sourceSha256": "c58eacf4d047ec5f3ee813b462aebbeb3cfd35e322da704f1ae0f7e50d793040"
+    },
+    "paper": {
+      "file": "dienvo/paper.1c4971e5b5.webp",
+      "w": 512,
+      "h": 512,
+      "bytes": 18990,
+      "sourceSha256": "9f0bb3dec3c5ff1e52fc7ecb2c75348780a71d5e9ae847bed0ac3e7be57ce40d"
+    },
+    "pine": {
+      "file": "dienvo/pine.a5509b10f4.webp",
+      "w": 480,
+      "h": 461,
+      "bytes": 79222,
+      "sourceSha256": "9ec03cef6ec356dc9970d00e3aab229bd93a3277965c97b558f225c9d946f63f"
+    }
+  }
+}
