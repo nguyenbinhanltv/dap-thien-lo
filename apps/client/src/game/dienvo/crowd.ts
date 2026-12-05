@@ -10,6 +10,7 @@ import type { Vat } from '../../render/crowd/vatBake';
 import { CROWD_BITE as BITE, CROWD_DEATH as DEATH, CROWD_RUN as RUN, loadCrowdKit, type CrowdKit } from '../action/crowdKit';
 import { clampCrowd, crowdRng, CrowdSteer, DV_CROWD_MAX, STEER_DEFAULT } from './crowdSteer';
 import type { DvCamHost } from './camera';
+import { addDevTick } from './ticks';
 
 export const DV_CROWD_SIZES = [0, 150, 300, 500, 1000] as const;
 export const DV_CROWD_MON = 'mon_soi_xam';
@@ -75,6 +76,7 @@ export class DvCrowd {
   private gen = 0;
   private readonly farPose: DirectorPose = { tx: 0, ty: 0, tz: 0, dist: 0, yaw: 0, pitch: 0, fov: 0 };
   private readonly listeners = new Set<() => void>();
+  private readonly offTick: () => void;
 
   constructor(
     private readonly eng: Game,
@@ -82,7 +84,7 @@ export class DvCrowd {
     private readonly target: () => { x: number; z: number },
     private readonly cam: DvCamHost,
   ) {
-    eng.devTick = (dt) => this.update(dt);
+    this.offTick = addDevTick(eng, (dt) => this.update(dt));
   }
 
   onChange(f: () => void): () => void {
@@ -171,7 +173,7 @@ export class DvCrowd {
 
   dispose(): void {
     this.gen++;
-    if (this.eng.devTick) this.eng.devTick = null;
+    this.offTick();
     if (this.far) this.cam.setOverride(null);
     this.drop();
     this.listeners.clear();

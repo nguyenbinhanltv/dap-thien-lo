@@ -6,7 +6,9 @@ import { DV_MODULES, DvShell, moduleSoon } from '../../../game/dienvo/modules';
 import { buildLibrary } from '../../../game/dienvo/library';
 import { ModuleBar } from './ModuleBar';
 import { Library } from './Library';
-import { TimelineDock } from './TimelineDock';
+import { TimelineDock, rulerTicks } from './TimelineDock';
+import { Transport } from '../../../game/dienvo/transport';
+import type { DienVoCtx } from '../../../game/dienvo/mount';
 
 const css = fs.readFileSync(new URL('./shell.css', import.meta.url), 'utf8').replace(/\r\n/g, '\n');
 const mem = () => {
@@ -34,20 +36,35 @@ describe('vỏ Diễn Võ (DV2-0a)', () => {
     expect(html).not.toContain('dienvo-col-lib');
     expect(html).toContain('aria-expanded="false"');
   });
-  it('Thư viện có cây ở mô-đun có dữ liệu, Kiểm còn "sắp có"; Thanh thời gian còn khung rỗng', () => {
+  it('Thư viện có cây ở mô-đun có dữ liệu, Kiểm còn "sắp có"', () => {
     const lib = buildLibrary();
     const html = renderToStaticMarkup(<Library mod="skill" lib={lib} pick={() => {}} />);
     expect(html).toContain('data-testid="dienvo-lib-search"');
     expect(html).toContain('data-testid="dienvo-lib-tree"');
     expect(html).toContain('data-testid="dienvo-lib-item"');
     expect(renderToStaticMarkup(<Library mod="check" lib={lib} pick={() => {}} />)).toContain('data-testid="dienvo-lib-soon"');
-    expect(renderToStaticMarkup(<TimelineDock />)).toContain(t('dienvo.dock.soon').slice(0, 10));
   });
-  it('CSS: ô sân không chặn chuột, chỉ token --u-tm-*, chữ ≥ 12 px, không bo góc', () => {
+  it('Thanh thời gian (DV2-0c): Transport đủ nút + đồng hồ; Chơi tay thu còn hàng Transport; chưa soi gì thì hiện gợi ý', () => {
+    const eng = { timeScale: 1, stepLeft: 0 } as unknown as ConstructorParameters<typeof Transport>[0];
+    const time = new Transport(eng, null);
+    const ctx = (act: boolean) => ({ time, act: act ? {} : null, viewer: null }) as unknown as DienVoCtx;
+    const html = renderToStaticMarkup(<TimelineDock ctx={ctx(false)} />);
+    for (const id of ['play', 'step', 'rate', 'clock', 'empty']) expect(html).toContain(`data-testid="dienvo-tl-${id}"`);
+    expect(html).toContain('data-clock="0.0000"');
+    const act = renderToStaticMarkup(<TimelineDock ctx={ctx(true)} />);
+    expect(act).toContain('data-compact="true"');
+    expect(act).not.toContain('dienvo-tl-empty');
+  });
+  it('vạch thước theo độ dài trục', () => {
+    expect(rulerTicks(1)).toEqual([0, 0.1, 0.2, 0.3, 0.4, 0.5, 0.6, 0.7, 0.8, 0.9, 1]);
+    expect(rulerTicks(2)).toEqual([0, 0.25, 0.5, 0.75, 1, 1.25, 1.5, 1.75, 2]);
+    expect(rulerTicks(10).length).toBe(11);
+  });
+  it('CSS: ô sân không chặn chuột, chỉ token --u-tm-*, chữ ≥ 12 px, không bo góc (trừ thanh sự kiện)', () => {
     expect(css).toMatch(/\.dienvo \{[^}]*pointer-events: none/);
     expect(css).toMatch(/\.dv-stage \{[^}]*pointer-events: none/);
     for (const v of css.match(/var\(--[a-z0-9-]+\)/g) ?? []) expect(v).toMatch(/^var\(--(u-tm-|dv-)/);
     for (const px of css.match(/font-size: (\d+)px/g) ?? []) expect(Number(px.replace(/\D/g, ''))).toBeGreaterThanOrEqual(12);
-    expect(css).not.toMatch(/border-radius\s*:/);
+    expect(css.replace(/\.dv-tl-bar-seg \{[^}]*\}/, '')).not.toMatch(/border-radius\s*:/);
   });
 });

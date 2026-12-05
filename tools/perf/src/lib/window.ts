@@ -269,6 +269,19 @@ export interface DienVoDebug {
   scene: { running: { arena: string }; error: string; actionMode: boolean };
   act: { set(k: Record<string, unknown>): void; info(): { wave: number; waves: number; alive: number; kills: number } } | null;
   meters(): { fps: number; drawCalls: number; triangles: number; backend: string };
+  /** Chế độ sân (DV2-0c, game/dienvo/field.ts). */
+  field: { mode: 'soi' | 'replay' | 'action' | 'horde' };
+  /** Soi (game/dienvo/viewer.ts); null ở Chơi tay / `?dienvo=gm`. */
+  viewer: {
+    active: boolean;
+    busy: boolean;
+    error: string;
+    note: string;
+    shown: { kind: string; id: string; owner?: string };
+    sample(k: string): Promise<{ kind: string; id: string; owner?: string }>;
+  } | null;
+  /** Thanh thời gian (game/dienvo/transport.ts). */
+  time: { clock: number; frames: number; paused: boolean };
   /** Thư viện (DV2-0b, game/dienvo/library.ts + selection.ts): chọn như bấm ở Thư viện; đối tượng đang chọn. */
   select(kind: string, id: string, owner?: string): Promise<boolean>;
   readonly selection: { kind: string; id: string; owner?: string } | null;

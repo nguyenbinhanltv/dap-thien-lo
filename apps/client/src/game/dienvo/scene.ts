@@ -148,10 +148,13 @@ export function scenarioToQuery(s: Scenario): URLSearchParams {
   return q;
 }
 
+/** Khóa URL của chế độ Soi (DV2-0c, game/dienvo/field.ts): `field=soi|replay`, `sel=<loại>:<id>`, `owner=<hướng tu>`. URL kịch bản phát lại bỏ chúng. */
+export const SOI_KEYS = ['field', 'sel', 'owner'] as const;
+
 /** URL chia sẻ kịch bản: giữ tham số không thuộc kịch bản của `href` (renderer, model, đăng nhập thử…), luôn có `dienvo=1` và `mute=1`. */
 export function shareUrl(href: string, s: Scenario): string {
   const u = new URL(href);
-  for (const k of SCENARIO_KEYS) u.searchParams.delete(k);
+  for (const k of [...SCENARIO_KEYS, ...SOI_KEYS]) u.searchParams.delete(k);
   if (!u.searchParams.has('dienvo')) u.searchParams.set('dienvo', '1');
   u.searchParams.set('mute', '1');
   for (const [k, v] of scenarioToQuery(s)) u.searchParams.set(k, v);
@@ -347,6 +350,8 @@ export class Scene {
   private readonly subs = new Set<() => void>();
   /** Lượt dựng mới nhất: kết quả của lượt cũ về muộn (kéo thanh cấp nhanh) bị bỏ. */
   private seq = 0;
+  /** Gọi trước mỗi lần dựng trận lên sân khấu (DV2-0c: rời chế độ Soi sang Phát lại để trận kịch bản không bị Soi đè). */
+  preApply: (() => void) | null = null;
 
   /** Đang ở sân khấu chơi tay (Đ3): chọn đấu trường phát lại thì tải lại trang, và ngược lại. */
   readonly actionMode: boolean;
@@ -411,6 +416,7 @@ export class Scene {
   async apply(): Promise<void> {
     const my = ++this.seq;
     const snap = { ...this.s };
+    this.preApply?.();
     try {
       if (this.runner) {
         await this.runner(snap);

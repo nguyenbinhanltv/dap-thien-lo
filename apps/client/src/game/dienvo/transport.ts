@@ -1,10 +1,19 @@
-// Điều khiển thời gian của phòng tập: tốc độ hình 100/50/25/10 %, dừng, bước 1 khung, lặp, phát lại.
+// Điều khiển thời gian của phòng tập: tốc độ hình 200/100/50/25/10 %, dừng, bước 1 khung, lặp, phát lại, đồng hồ phòng tập.
 // Dùng sẵn `eng.timeScale`/`eng.stepLeft` của vòng khung (frameLoop.runFrame): dt của sân khấu, hạt, VFX, animation đều nhân theo, nên chiêu chậm đúng từng khung.
 import type { Game } from '../engine';
 import type { IdleStage } from '../idle/stage';
 
-export const DV_RATES = [1, 0.5, 0.25, 0.1] as const;
+/** Tốc độ hình (DV2-0c: thêm 200 %; `labTimeScale` của frameLoop kẹp [0, 2]). */
+export const DV_RATES = [2, 1, 0.5, 0.25, 0.1] as const;
 export type DvRate = (typeof DV_RATES)[number];
+/** Một khung của nút Bước (giây). */
+export const STEP_SEC = 1 / 60;
+
+/** Nơi giữ cờ Lặp khi không phải `stage.loop` (chế độ Soi: Lặp = chiêu/clip lặp lại). */
+export interface LoopCtl {
+  get(): boolean;
+  set(on: boolean): void;
+}
 
 export class Transport {
   rate: DvRate = 1;
@@ -13,17 +22,24 @@ export class Transport {
   restartable = true;
   /** Phòng tập gán: dựng lại kịch bản hiện tại (mặc định: `stage.next`). */
   onRestart: (() => Promise<void>) | null = null;
+  /** Chế độ Soi gán: Lặp điều khiển chiêu/clip đang soi thay `stage.loop`. */
+  loopCtl: LoopCtl | null = null;
+  /** Đồng hồ phòng tập (giây hình đã chạy: nhân tốc độ, đứng yên khi Dừng, +1/60 mỗi Bước) và số khung đã chạy. Mount gọi `tick` mỗi khung. */
+  clock = 0;
+  frames = 0;
+  /** Số khung Bước còn chờ vòng khung chạy (đồng hồ chỉ đếm khung bước, không đếm dt rất nhỏ lúc Dừng). */
+  private stepsDue = 0;
   private readonly subs = new Set<() => void>();
 
-  /** `stage` null = sân khấu chơi tay (Đ3): không có Lặp; Phát lại đi qua `onRestart`. */
+  /** `stage` null = sân khấu chơi tay (Đ3): Lặp chỉ có khi có `loopCtl`; Phát lại đi qua `onRestart`. */
   constructor(
     private readonly eng: Game,
     private readonly stage: Pick<IdleStage, 'loop' | 'next' | 'start'> | null,
   ) {}
 
-  /** Có nút Lặp (chỉ sân khấu phát lại). */
+  /** Có nút Lặp (sân khấu phát lại, hoặc chế độ Soi). */
   get hasLoop(): boolean {
-    return this.stage !== null;
+    return this.stage !== null || this.loopCtl !== null;
   }
 
   onChange(f: () => void): () => void {
@@ -31,7 +47,7 @@ export class Transport {
     return () => void this.subs.delete(f);
   }
 
-  private emit(): void {
+  emit(): void {
     for (const f of this.subs) f();
   }
 
@@ -47,6 +63,7 @@ export class Transport {
 
   setPaused(p: boolean): void {
     this.paused = p;
+    if (!p) this.stepsDue = 0;
     this.apply();
   }
 
@@ -57,16 +74,29 @@ export class Transport {
   /** Chạy thêm `n` khung 1/60 s (tự dừng nếu đang chạy, như trình gỡ lỗi). */
   step(n = 1): void {
     if (!this.paused) this.setPaused(true);
-    this.eng.stepLeft += Math.max(1, Math.floor(n));
+    const k = Math.max(1, Math.floor(n));
+    this.eng.stepLeft += k;
+    this.stepsDue += k;
+  }
+
+  /** Mỗi khung (sau khi vòng khung đã chạy dt): cộng đồng hồ. Lúc Dừng chỉ khung Bước được tính. */
+  tick(dt: number): void {
+    if (this.paused) {
+      if (this.stepsDue <= 0) return;
+      this.stepsDue--;
+    }
+    this.clock += dt;
+    this.frames++;
   }
 
   get loop(): boolean {
-    return this.stage?.loop ?? false;
+    return this.loopCtl ? this.loopCtl.get() : (this.stage?.loop ?? false);
   }
 
   setLoop(on: boolean): void {
-    if (!this.stage) return;
-    this.stage.loop = on;
+    if (this.loopCtl) this.loopCtl.set(on);
+    else if (this.stage) this.stage.loop = on;
+    else return;
     this.emit();
   }
 
