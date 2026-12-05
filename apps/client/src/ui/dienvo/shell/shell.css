@@ -209,10 +209,12 @@
 /* ── mục gập của Thanh tra (icon + tên + mũi tên gập bên phải, như concept) ── */
 .dv-insp-mtn { right: -6px; bottom: -4px; width: 270px; height: 76px; opacity: 0.36; }
 .dv-ab { display: inline-flex; margin-left: auto; border: 1px solid color-mix(in srgb, var(--u-tm-gold) 80%, var(--u-tm-ink)); border-radius: var(--dv-r-s); overflow: hidden; }
-.dv-ab button { width: 36px; height: 24px; padding: 0; font-family: var(--u-tm-font-head); font-size: 13px; color: var(--u-tm-ink); background: none; border: 0; cursor: not-allowed; }
+.dv-ab button { width: 36px; height: 24px; padding: 0; font-family: var(--u-tm-font-head); font-size: 13px; color: var(--u-tm-ink); background: none; border: 0; cursor: pointer; }
+.dv-ab button:disabled { color: var(--u-tm-ink-dim); cursor: not-allowed; opacity: 0.6; }
 .dv-ab button[aria-pressed='true'] { color: var(--u-tm-paper); background: var(--u-tm-gold); }
 .dv-ab button + button { border-left: 1px solid color-mix(in srgb, var(--u-tm-gold) 80%, var(--u-tm-ink)); }
-.dv-ab:has(button[data-soon]) { opacity: 0.6; }
+.dv-ab button:hover:not(:disabled) { background: color-mix(in srgb, var(--u-tm-gold) 18%, transparent); }
+.dv-ab button[aria-pressed='true']:hover { background: var(--u-tm-gold); }
 .dv-secs { display: grid; border-top: 1px solid var(--u-tm-paper-line); }
 .dv-sec { border-bottom: 1px solid var(--u-tm-paper-line); }
 .dv-sec-h { display: flex; align-items: center; gap: 8px; width: 100%; padding: 7px 6px 6px; font: inherit; font-family: var(--u-tm-font-head); font-size: 14px; font-weight: 700; text-align: left; color: var(--u-tm-ink); background: none; border: 0; cursor: pointer; }

@@ -6,6 +6,7 @@ import type { DienVoCtx } from '../../../game/dienvo/mount';
 import { pickItem, type LibItem } from '../../../game/dienvo/library';
 import { dvSelection, type DvSel } from '../../../game/dienvo/selection';
 import { startCheck, useCheckBusy } from '../CheckButton';
+import { usePresets } from '../inspect/PresetPanel';
 import { copyShare } from '../share';
 import { DvIco, InkMountains, InkPine, type DvIcoName } from './Deco';
 
@@ -35,7 +36,7 @@ function BarIco({ ico, label, onClick, soon, busy, testid }: { ico: DvIcoName; l
 }
 
 /**
- * Cụm phải của thanh trên (DV2-V, theo concept): chọn Cảnh (= mục cảnh của Thư viện mô-đun Trận, áp như bấm ở Thư viện), Bộ chỉnh A/B (khóa mờ, DV2-1c),
+ * Cụm phải của thanh trên (DV2-V, theo concept): chọn Cảnh (= mục cảnh của Thư viện mô-đun Trận, áp như bấm ở Thư viện), Bộ chỉnh (áp một bộ chỉnh đã lưu của DV2-1c, như nút Áp ở mục Bộ chỉnh A/B; chưa có bộ nào thì mờ),
  * rồi các icon ấn mực Mở (palette Ctrl/⌘+K) · Lưu (chép liên kết kịch bản = Chia sẻ) · Chạy (Kiểm toàn bộ). Chỉ nối chức năng đã có.
  */
 function BarTools({ ctx }: { ctx: DienVoCtx }) {
@@ -43,6 +44,10 @@ function BarTools({ ctx }: { ctx: DienVoCtx }) {
   const [msg, setMsg] = useState('');
   useEffect(() => dvSelection.on(setSel), []);
   const { busy, total } = useCheckBusy();
+  usePresets(ctx.presets);
+  const presets = ctx.presets.list();
+  const [pick, setPick] = useState('');
+  const cur0 = presets.some((p) => p.name === pick) ? pick : '';
   const scenes: LibItem[] = FLAGS.dienvoGm ? [] : ctx.lib.battle.flatMap((g) => g.items);
   const cur = sel?.kind === 'scene' ? sel.id : '';
   const save = (): void => {
@@ -74,10 +79,24 @@ function BarTools({ ctx }: { ctx: DienVoCtx }) {
         </label>
       )}
       <i className="dv-bar-sep" aria-hidden="true" />
-      <label className="dv-bar-f" title={t('dienvo.bar.soon_of', { name: t('dienvo.bar.preset') })}>
+      <label className="dv-bar-f" title={presets.length ? t('dienvo.preset.list') : t('dienvo.preset.none')}>
         <span>{t('dienvo.bar.preset')}</span>
-        <select disabled value="A" data-soon="true" data-testid="dienvo-bar-preset">
-          <option value="A">A</option>
+        <select
+          value={cur0}
+          disabled={presets.length === 0}
+          onChange={(e) => {
+            const name = e.target.value;
+            setPick(name);
+            if (name) void ctx.presets.apply(name);
+          }}
+          data-testid="dienvo-bar-preset"
+        >
+          <option value="">{t('dienvo.bar.preset_pick')}</option>
+          {presets.map((p) => (
+            <option key={p.name} value={p.name}>
+              {p.name}
+            </option>
+          ))}
         </select>
       </label>
       <i className="dv-bar-sep" aria-hidden="true" />

@@ -86,12 +86,16 @@ describe('vỏ Diễn Võ (DV2-0a)', () => {
     expect(b).toContain('aria-hidden="true"');
     expect((a + b).replace(/id="[^"]+"|url\(#[^)]+\)/g, '')).not.toMatch(/#[0-9a-f]{3,6}\b|rgb\(/i);
   });
-  it('DV2-V: thanh trên có cụm Cảnh/Bộ chỉnh (khóa)/Mở/Lưu/Chạy khi có ctx', () => {
+  it('DV2-V: thanh trên có cụm Cảnh/Bộ chỉnh/Mở/Lưu/Chạy khi có ctx; Bộ chỉnh liệt kê bộ đã lưu, chưa có thì mờ', () => {
     const sh = new DvShell(mem(), true);
     const lib = buildLibrary();
-    const ctx = { lib, scene: {}, field: {}, viewer: null } as unknown as DienVoCtx;
+    const presets = (names: string[]) => ({ list: () => names.map((name) => ({ name })), on: () => () => undefined });
+    const ctx = { lib, scene: {}, field: {}, viewer: null, presets: presets([]) } as unknown as DienVoCtx;
     const html = renderToStaticMarkup(<ModuleBar shell={sh} actionMode={false} ctx={ctx} />);
     for (const id of ['bar-tools', 'bar-preset', 'bar-open', 'bar-save', 'bar-run']) expect(html).toContain(`data-testid="dienvo-${id}"`);
     expect(html).toMatch(/<select disabled=""[^>]*data-testid="dienvo-bar-preset"/);
+    const html2 = renderToStaticMarkup(<ModuleBar shell={sh} actionMode={false} ctx={{ ...ctx, presets: presets(['nhanh']) } as unknown as DienVoCtx} />);
+    expect(html2).not.toMatch(/<select disabled=""[^>]*data-testid="dienvo-bar-preset"/);
+    expect(html2).toContain('<option value="nhanh">nhanh</option>');
   });
 });

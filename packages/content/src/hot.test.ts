@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { DIEN_VO_LAYOUT, dienVoSpawnAt } from '@dtl/shared';
 import { FX_TIMELINE, LAB_SCENES, POSE, t } from './index';
-import { applyHotData, HOT_LAYOUT_PATH, hotKind } from './hot';
+import { applyHotData, HOT_LAYOUT_PATH, hotDataError, hotKind } from './hot';
 
 const clone = <T>(v: T): T => JSON.parse(JSON.stringify(v)) as T;
 
@@ -17,6 +17,18 @@ describe('nạp lại dữ liệu tức thì (@dtl/content/hot)', () => {
       expect(hotKind('packages/content/data/' + f), f).toBeNull();
     expect(hotKind('apps/server/src/config.ts')).toBeNull();
     expect(applyHotData('packages/content/data/loot.json', {}).ok).toBe(false);
+  });
+
+  it('hotDataError: kiểm hình dạng như applyHotData mà không vá gì (cổng JSON sống của phòng tập)', () => {
+    const tl = FX_TIMELINE.get('fx_blink')!;
+    const before = clone(tl);
+    expect(hotDataError('packages/content/data/fx/fx_blink.json', { ...before, events: [] })).toBeNull();
+    expect(hotDataError('packages/content/data/fx/fx_blink.json', { skill: 'fx_blink' })).toMatch(/events/);
+    expect(hotDataError('packages/content/data/i18n/vi.ui.json', { a: 1 })).toMatch(/i18n/);
+    expect(hotDataError('packages/content/data/lab/scenes.json', {})).toMatch(/mảng/);
+    expect(hotDataError('packages/content/data/poses/x.json', { id: 'x' })).toMatch(/keys/);
+    expect(hotDataError('packages/content/data/monsters.json', [])).toBeNull();
+    expect(clone(tl)).toEqual(before);
   });
 
   it('fx: thay nội dung timeline tại chỗ, giữ danh tính đối tượng trong FX_TIMELINE', () => {

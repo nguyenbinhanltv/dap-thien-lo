@@ -8,13 +8,16 @@ import { typingTarget, undoKey, type UndoStack } from '../../../game/dienvo/undo
 import { KnobPanel } from './KnobPanel';
 import { NotesPanel } from './NotesPanel';
 import { ProbePanel } from './ProbePanel';
+import { PresetPanel } from './PresetPanel';
+import { LivePanel } from './LivePanel';
 import { knobHub } from './source';
 import { DvIco, type DvIcoName } from '../shell/Deco';
 import './inspect.css';
 
-// Phần chung của Thanh tra ở mọi mô-đun (DV2-1b): tiêu đề đối tượng đang chọn + hoàn tác, rồi ba mục gập Núm · Số đo · Ghi chú.
+// Phần chung của Thanh tra ở mọi mô-đun (DV2-1b): tiêu đề đối tượng đang chọn + hoàn tác, (DV2-1c) dòng "Lưu vào JSON" khi đối tượng
+// đến từ JSON, rồi các mục gập Núm · Bộ chỉnh A/B (DV2-1c) · Số đo · Ghi chú.
 
-export const BLOCKS = ['knobs', 'probe', 'notes'] as const;
+export const BLOCKS = ['knobs', 'ab', 'probe', 'notes'] as const;
 export type InspBlock = (typeof BLOCKS)[number];
 const BLOCK_KEY = 'dtl.dienvo.insp.blocks';
 const DEFAULT_OPEN: InspBlock[] = ['knobs', 'probe'];
@@ -53,8 +56,9 @@ export function openBlock(b: InspBlock): void {
   if (!o.includes(b)) setOpenNow(BLOCKS.filter((x) => x === b || o.includes(x)));
 }
 
-const BLOCK_ICO: Record<InspBlock, DvIcoName> = { knobs: 'knob', probe: 'probe', notes: 'note' };
-const blockLabel = (b: InspBlock): string => (b === 'knobs' ? t('dienvo.inspect.knobs') : b === 'probe' ? t('dienvo.inspect.probe') : t('dienvo.inspect.notes'));
+const BLOCK_ICO: Record<InspBlock, DvIcoName> = { knobs: 'knob', ab: 'copy', probe: 'probe', notes: 'note' };
+const blockLabel = (b: InspBlock): string =>
+  b === 'knobs' ? t('dienvo.inspect.knobs') : b === 'ab' ? t('dienvo.inspect.ab') : b === 'probe' ? t('dienvo.inspect.probe') : t('dienvo.inspect.notes');
 
 function Block({ b, open, toggle, children }: { b: InspBlock; open: boolean; toggle(): void; children: ReactNode }) {
   return (
@@ -118,7 +122,7 @@ export function SelTitle({ ctx }: { ctx: DienVoCtx }) {
   );
 }
 
-/** Ba mục chung: Núm (nguồn núm của mô-đun) · Số đo (`ctx.probe`) · Ghi chú (theo đối tượng đang chọn). */
+/** Mục chung: Núm (nguồn núm của mô-đun) · Bộ chỉnh A/B (`ctx.presets`) · Số đo (`ctx.probe`) · Ghi chú (theo đối tượng đang chọn). */
 export function InspectBlocks({ ctx, mod }: { ctx: DienVoCtx; mod: DvModule }) {
   const open = useSyncExternalStore(onBlocks, getOpen);
   const src = useSyncExternalStore(knobHub.on, knobHub.get);
@@ -128,8 +132,12 @@ export function InspectBlocks({ ctx, mod }: { ctx: DienVoCtx; mod: DvModule }) {
   };
   return (
     <div className="dv-secs dv-ibs" role="group" aria-label={t('dienvo.inspect.blocks')}>
+      <LivePanel live={ctx.liveJson} sel={sel} />
       <Block b="knobs" open={open.includes('knobs')} toggle={() => toggle('knobs')}>
         <KnobPanel mod={mod} src={src} undo={ctx.undo} />
+      </Block>
+      <Block b="ab" open={open.includes('ab')} toggle={() => toggle('ab')}>
+        <PresetPanel ctx={ctx} onCompared={() => openBlock('probe')} />
       </Block>
       <Block b="probe" open={open.includes('probe')} toggle={() => toggle('probe')}>
         <ProbePanel probe={ctx.probe} />

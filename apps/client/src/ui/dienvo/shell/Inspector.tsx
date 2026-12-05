@@ -19,6 +19,7 @@ import { SwordGroup } from '../SwordGroup';
 import { CameraGroup, TimeGroup } from '../TimeGroup';
 import { UiGroup } from '../UiGroup';
 import { InspectBlocks, SelTitle } from '../inspect/InspectBody';
+import { usePresets } from '../inspect/PresetPanel';
 import { DvIco, InkMountains, TitleWash, type DvIcoName } from './Deco';
 
 const SEC_ICO: Record<DvSection, DvIcoName> = { scene: 'scene', play: 'user', fx: 'sword', time: 'hourglass', hud: 'grid', ui: 'list' };
@@ -89,6 +90,25 @@ function Section({ shell, k, children }: { shell: DvShell; k: DvSection; childre
 }
 
 /**
+ * Công tắc A/B ở đầu Thanh tra (DV2-V, theo concept), nối vào khe A/B của bộ chỉnh (DV2-1c, `ctx.presets`). Bấm khe là áp khe đó, như bấm khe ở
+ * mục Bộ chỉnh A/B. Khe trống thì nút mờ; lưu khe ở mục đó.
+ */
+function AbSwitch({ ctx }: { ctx: DienVoCtx }) {
+  const p = ctx.presets;
+  usePresets(p);
+  const { active } = p.ab;
+  return (
+    <span className="dv-ab" role="group" aria-label={t('dienvo.inspect.ab')} title={t('dienvo.preset.ab_hint')}>
+      {(['A', 'B'] as const).map((s) => (
+        <button key={s} type="button" aria-pressed={active === s} disabled={!p.ab[s]} onClick={() => void p.use(s)} data-testid={`dienvo-insp-ab-${s}`}>
+          {s}
+        </button>
+      ))}
+    </span>
+  );
+}
+
+/**
  * Cột phải Thanh tra. Mọi mô-đun (DV2-1b): tiêu đề đối tượng đang chọn (`dvSelection`) + Hoàn tác/Làm lại, rồi ba mục chung Núm (nguồn núm lọc
  * theo mô-đun; chưa có núm thì "sắp có") · Số đo (`ctx.probe`) · Ghi chú (theo đối tượng). Mô-đun Trận (DV2-0a) thêm trước đó: thanh trạng thái,
  * hàng công cụ (Chia sẻ kịch bản, Kiểm toàn bộ) và các mục gập = thẻ cũ (Trận · Chơi tay · Chiêu/VFX · Thời gian/Camera · HUD · Màn UI).
@@ -102,15 +122,7 @@ export function Inspector({ ctx, shell }: { ctx: DienVoCtx; shell: DvShell }) {
         <TitleWash className="dv-col-wash" seed={9} />
         <span className="dv-col-t">{t('dienvo.insp.title')}</span>
         <span className="dv-col-sub">{moduleLabel(mod)}</span>
-        {/* bộ chỉnh A/B có tên: DV2-1c → khóa mờ */}
-        <span className="dv-ab" role="group" aria-label={t('dienvo.bar.preset')} title={t('dienvo.bar.soon_of', { name: t('dienvo.bar.preset') })}>
-          <button type="button" disabled data-soon="true" aria-pressed="true">
-            A
-          </button>
-          <button type="button" disabled data-soon="true" aria-pressed="false">
-            B
-          </button>
-        </span>
+        <AbSwitch ctx={ctx} />
       </h3>
       <div className="dv-col-body">
         <SelTitle ctx={ctx} />
