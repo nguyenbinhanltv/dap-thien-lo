@@ -28,6 +28,25 @@
 .dv-tools { align-items: center; }
 .dv-check { display: flex; flex-direction: column; gap: 2px; flex-basis: 100%; padding: 4px 6px; border-left: 2px solid var(--u-tm-jade); }
 .dv-check[data-ok='false'] { border-left-color: var(--u-tm-gold-deep); }
+.dv-check-full { display: inline-flex; align-items: center; gap: 4px; font-size: 12px; color: var(--u-tm-ink-dim); }
+/* Kiểm hàng loạt (DV2-6a, concept dv2-6-check): ô tóm tắt đạt/cảnh báo/hỏng + một hàng mỗi nhóm, ấn trạng thái ngọc/kim/mực */
+.dv-batch { display: grid; gap: 4px; padding: 4px 2px; border-bottom: 1px solid var(--u-tm-paper-line); }
+.dv-batch-sum { display: grid; grid-template-columns: repeat(3, 1fr); gap: 4px; }
+.dv-batch-tile { display: grid; justify-items: center; padding: 2px 0; border: 1px solid var(--u-tm-paper-line); }
+.dv-batch-tile b { font-size: 20px; font-variant-numeric: tabular-nums; line-height: 1.1; }
+.dv-batch-tile small { font-size: 12px; color: var(--u-tm-ink-dim); }
+.dv-batch-tile[data-status='pass'] b { color: var(--u-tm-jade); }
+.dv-batch-tile[data-status='warn'] b { color: var(--u-tm-gold-deep); }
+.dv-batch-list { display: grid; gap: 2px; margin: 0; padding: 0; list-style: none; }
+.dv-batch-row { display: grid; grid-template-columns: 1fr auto; gap: 0 6px; padding: 2px 4px; font-size: 12px; border-left: 2px solid var(--u-tm-paper-line); }
+.dv-batch-row[data-status='pass'] { border-left-color: var(--u-tm-jade); }
+.dv-batch-row[data-status='warn'] { border-left-color: var(--u-tm-gold); background: color-mix(in srgb, var(--u-tm-gold) 5%, transparent); }
+.dv-batch-row[data-status='fail'] { border-left-color: var(--u-tm-ink); background: color-mix(in srgb, var(--u-tm-gold) 10%, transparent); }
+.dv-batch-name { font-weight: 600; }
+.dv-batch-st { color: var(--u-tm-ink-dim); }
+.dv-batch-row[data-status='pass'] .dv-batch-st { color: var(--u-tm-jade); }
+.dv-batch-row[data-status='warn'] .dv-batch-st, .dv-batch-row[data-status='fail'] .dv-batch-st { color: var(--u-tm-gold-deep); font-weight: 600; }
+.dv-batch-note { grid-column: 1 / -1; color: var(--u-tm-ink-dim); }
 /* Đ3: lối tắt Màn UI */
 .dv-links { list-style: none; margin: 4px 0; padding: 0; display: grid; gap: 3px; }
 .dv-links li { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }

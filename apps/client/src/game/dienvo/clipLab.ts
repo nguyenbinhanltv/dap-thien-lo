@@ -624,9 +624,9 @@ export const CHECK_CLIP = 'attack';
 
 /**
  * Bước "Clip ba model" của Kiểm toàn bộ: Soi clip mẫu, hiện cả ba model, chờ nạp (tối đa ~20 s), tua tới mốc trúng đầu → mọi model đứng đúng
- * mốc đó (± 1 khung 1/30 s). Trả lý do hỏng ('' = qua).
+ * mốc đó (± 1 khung 1/30 s). Bản đủ (`full`, DV2-6a) thêm `labFeetCheck`. Trả lý do hỏng ('' = qua).
  */
-export async function labCheck(lab: ClipLab, o: { select(clip: string): Promise<void>; sleep(ms: number): Promise<void> }): Promise<string> {
+export async function labCheck(lab: ClipLab, o: { select(clip: string): Promise<void>; sleep(ms: number): Promise<void>; full?: boolean }): Promise<string> {
   await o.select(CHECK_CLIP);
   lab.setShow('all');
   for (let i = 0; i < 80 && !lab.state().models.every((m) => m.ready && m.hasA); i++) await o.sleep(250);
@@ -638,5 +638,23 @@ export async function labCheck(lab: ClipLab, o: { select(clip: string): Promise<
   if (t < 0) return 'no-hit';
   await o.sleep(300);
   const off = lab.state().models.filter((m) => Math.abs(m.tA - t) > 1 / 30 + 1e-6);
-  return off.length ? `seek:${off.map((m) => `${m.g}=${m.tA.toFixed(3)}`).join(',')}` : '';
+  if (off.length) return `seek:${off.map((m) => `${m.g}=${m.tA.toFixed(3)}`).join(',')}`;
+  return o.full ? labFeetCheck(lab, o) : '';
+}
+
+/** Clip chạy của bản đủ (DV2-6a): mốc chạm đất suy từ xương chân phải có ở cả ba model. */
+export const FEET_CLIP = 'run';
+/** Số mốc chạm đất (suy) tối thiểu mỗi model trên một vòng clip chạy. */
+export const FEET_MIN = 2;
+
+/** Bản đủ của bước clip: Soi clip chạy, chờ cả ba model, mỗi model có ≥ `FEET_MIN` mốc chạm đất suy từ xương chân. Trả lý do hỏng ('' = qua). */
+export async function labFeetCheck(lab: ClipLab, o: { select(clip: string): Promise<void>; sleep(ms: number): Promise<void> }): Promise<string> {
+  await o.select(FEET_CLIP);
+  lab.setShow('all');
+  for (let i = 0; i < 80 && !lab.state().models.every((m) => m.ready && m.hasA); i++) await o.sleep(250);
+  const feet = (): { g: string; n: number }[] => lab.marks().map((m) => ({ g: m.g, n: m.a.filter((x) => x.kind === 'foot' && x.src === 'infer').length }));
+  // mốc suy từ xương chân tính khi model đã nạp (một khung sau): chờ thêm tới khi đủ, tối đa ~3 s
+  for (let i = 0; i < 12 && feet().some((f) => f.n < FEET_MIN); i++) await o.sleep(250);
+  const f = feet();
+  return f.length !== LAB_MODELS.length || f.some((x) => x.n < FEET_MIN) ? `feet:${f.map((x) => `${x.g}=${x.n}`).join(',')}` : '';
 }

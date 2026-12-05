@@ -15,11 +15,11 @@ const key = (k: string, mods: Partial<{ alt: boolean; ctrl: boolean; meta: boole
 });
 
 describe('vỏ Diễn Võ: mô-đun và mục', () => {
-  it('đủ sáu mô-đun; Thanh tra riêng ở Trận và Vật phẩm, Thư viện mọi mô-đun trừ Kiểm; "sắp có" chỉ Kiểm; mục = sáu thẻ cũ', () => {
+  it('đủ sáu mô-đun; Thanh tra riêng ở Trận, Vật phẩm và Kiểm (DV2-6a), Thư viện mọi mô-đun trừ Kiểm; không còn "sắp có"; mục = sáu thẻ cũ', () => {
     expect(DV_MODULES).toEqual(['battle', 'skill', 'char', 'monster', 'item', 'check']);
-    expect(DV_MODULES.filter(moduleReady)).toEqual(['battle', 'item']);
+    expect(DV_MODULES.filter(moduleReady)).toEqual(['battle', 'item', 'check']);
     expect(DV_MODULES.filter(libReady)).toEqual(['battle', 'skill', 'char', 'monster', 'item']);
-    expect(DV_MODULES.filter(moduleSoon)).toEqual(['check']);
+    expect(DV_MODULES.filter(moduleSoon)).toEqual([]);
     expect(DV_SECTIONS).toEqual(['scene', 'play', 'fx', 'time', 'hud', 'ui', 'cam', 'log']);
   });
 });

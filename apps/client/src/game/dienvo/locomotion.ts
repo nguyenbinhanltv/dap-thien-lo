@@ -371,6 +371,19 @@ export function locoCheck(r: LocoRun | null): string {
   return '';
 }
 
+/**
+ * Bản đủ của bước phòng di chuyển (DV2-6a): cả bộ kịch bản (`runAll`). Hỏng khi không chạy được, thiếu kịch bản so với `want`, hoặc mô phỏng không bước;
+ * kịch bản có khung mà trôi chân không ra số (không có khung đứng ổn định) chỉ là cảnh báo `gait` (đếm số kịch bản).
+ */
+export function locoAllCheck(r: LocoRun | null, want: number): { why: string; gait: number } {
+  if (!r) return { why: 'run', gait: 0 };
+  if (r.per.length < want) return { why: `scripts:${r.per.length}/${want}`, gait: 0 };
+  if (r.steps < 30 * want) return { why: 'steps', gait: 0 };
+  const empty = r.per.filter((p) => !(p.digest.frames > 0));
+  if (empty.length) return { why: `frames:${empty.map((p) => p.id).join(',')}`, gait: 0 };
+  return { why: '', gait: r.per.filter((p) => !Number.isFinite(p.digest.slipR) && !Number.isFinite(p.digest.slipL)).length };
+}
+
 export class DvLoco {
   busy = false;
   progress: LocoProgress | null = null;

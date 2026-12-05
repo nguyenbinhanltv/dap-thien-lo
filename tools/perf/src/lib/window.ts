@@ -621,8 +621,18 @@ export interface DienVoMonRow {
 
 /** `window.__dienvoCheck`: kết quả nút "Kiểm toàn bộ" của phòng tập (game/dienvo/check.ts). */
 export interface DienVoCheckDebug {
-  results: { step: string; ok: boolean; why: string[]; sample: { errors: string[]; drawCalls: number; triangles: number } }[];
-  summary: { total: number; passed: number; errors: number; failed: { step: string; why: string[] }[] };
+  results: { step: string; ok: boolean; why: string[]; warn?: string[]; sample: { errors: string[]; drawCalls: number; triangles: number } }[];
+  summary: {
+    total: number;
+    passed: number;
+    errors: number;
+    failed: { step: string; why: string[] }[];
+    /** DV2-6a: bước qua có cảnh báo, trạng thái nhóm hàng loạt, bản đủ/ngắn, phạm vi. */
+    warned: number;
+    groups: { group: string; status: 'pass' | 'warn' | 'fail' | 'none'; warn: string[] }[];
+    full: boolean;
+    scope: 'all' | 'batch';
+  };
 }
 
 declare global {

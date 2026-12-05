@@ -76,6 +76,47 @@ describe('Transport', () => {
     expect(on).toBe(false);
     expect(t.loop).toBe(false);
   });
+  it('đồng hồ shader (NodeFrame): Dừng đứng yên, Bước cộng đúng một khung, bỏ Dừng chạy tiếp từ đó, dispose gỡ móc', () => {
+    let now = 0;
+    // NodeFrame giả: mỗi update cộng giờ thật `now` đã trôi như three r178
+    const frame = {
+      time: 5,
+      deltaTime: 0,
+      last: 0,
+      update(): void {
+        this.deltaTime = now - this.last;
+        this.last = now;
+        this.time += this.deltaTime;
+      },
+    };
+    const orig = frame.update;
+    const eng = { timeScale: 1, stepLeft: 0, renderer: { _nodes: { nodeFrame: frame } } } as unknown as Game;
+    const t = new Transport(eng, null);
+    now = 1;
+    frame.update();
+    expect(frame.time).toBe(6);
+    t.setPaused(true);
+    now = 3;
+    frame.update();
+    expect(frame.time).toBe(6);
+    expect(frame.deltaTime).toBe(0);
+    t.step();
+    t.tick(STEP_SEC);
+    now = 4;
+    frame.update();
+    expect(frame.time).toBeCloseTo(6 + STEP_SEC, 9);
+    t.setPaused(false);
+    now = 4.5;
+    frame.update();
+    expect(frame.time).toBeCloseTo(6.5 + STEP_SEC, 9);
+    t.dispose();
+    expect(frame.update).toBe(orig);
+  });
+  it('không có renderer / NodeFrame (test, renderer chưa init): Dừng vẫn chạy bình thường', () => {
+    const { t } = mk();
+    expect(() => t.setPaused(true)).not.toThrow();
+    expect(() => t.dispose()).not.toThrow();
+  });
   it('báo thay đổi cho người nghe', () => {
     const { t } = mk();
     let n = 0;

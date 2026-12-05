@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { CHECK_KEY, LIB_CHECK_MODULES, SOI_STEPS, checkSteps, loadRun, runCheck, saveRun, stepLabel, stepName, summarize, verdict, type CheckDeps, type CheckSample } from './check';
+import { BATCH_GROUPS, CHECK_KEY, GROUP_STEPS, LIB_CHECK_MODULES, SOI_STEPS, batchOut, checkSteps, groupStates, loadRun, parseWarn, resultStatus, runCheck, saveRun, stepLabel, stepName, summarize, verdict, warnList, type CheckDeps, type CheckSample } from './check';
 import { DV_ARENAS, type DvArena } from './scene';
 import { DV_SECTIONS } from './modules';
 import { STEP_SEC } from './transport';
@@ -261,5 +261,85 @@ describe('Kiểm toàn bộ: bộ chạy', () => {
     const out = await runCheck(deps(true, [], [['cũ'], [], ['boom']]), { next: iAct, results: [] }, undefined, s);
     expect(out![0]!.ok).toBe(true);
     expect(out![1]!.why).toEqual(['errors']);
+  });
+
+  it('bước Vật phẩm (DV2-6a) chạy sau Sự kiện FX, trước Chơi tay; thiếu thì qua', async () => {
+    const names = checkSteps().map(stepName);
+    expect(names.indexOf('item')).toBe(names.indexOf('fxedit') + 1);
+    expect(names.indexOf('item')).toBeLessThan(names.indexOf('arena:action'));
+    const s = mem();
+    await runCheck(deps(false, []), { next: 0, results: [] }, undefined, s);
+    expect(loadRun(s)!.results.find((x) => x.step === 'item')!.ok).toBe(true);
+  });
+
+  it('bản đủ: cờ `full` của lượt tới mọi bước hàng loạt, giữ qua lần tải lại; cảnh báo vào kết quả', async () => {
+    const s = mem();
+    const got: Record<string, boolean> = {};
+    const d = deps(false, []);
+    d.fx = async (full) => {
+      got.fx = full;
+      return { ok: true, warn: ['glare:2'] };
+    };
+    d.mon = async (full) => {
+      got.mon = full;
+      return { ok: true, warn: ['skew:1', 'over:3'] };
+    };
+    d.anim = async (full) => ((got.anim = full), true);
+    d.item = async (full) => ((got.item = full), true);
+    expect(await runCheck(d, { next: 0, results: [], full: true }, undefined, s)).toBeNull();
+    expect(got).toEqual({ anim: true, mon: true, fx: true, item: true });
+    const saved = loadRun(s)!;
+    expect(saved.full).toBe(true);
+    expect(saved.results.find((x) => x.step === 'fx')!.warn).toEqual(['glare:2']);
+    // sau khi tải lại vào Chơi tay: phòng di chuyển nhận bản đủ
+    const d2 = deps(true, []);
+    d2.loco = async (full) => ((got.loco = full), { ok: true, warn: ['gait:1'] });
+    const out = (await runCheck(d2, saved, undefined, s))!;
+    expect(got.loco).toBe(true);
+    const sum = summarize(out, { full: true });
+    expect(sum.full).toBe(true);
+    expect(sum.warned).toBe(3);
+    expect(sum.groups.find((g) => g.group === 'skill')).toEqual({ group: 'skill', status: 'warn', warn: ['glare:2'] });
+    expect(sum.groups.find((g) => g.group === 'mon')!.warn).toEqual(['skew:1', 'over:3']);
+    expect(sum.groups.find((g) => g.group === 'loco')!.status).toBe('warn');
+    expect(sum.groups.find((g) => g.group === 'item')!.status).toBe('pass');
+  });
+
+  it('chỉ hàng loạt: đúng các bước của nhóm + Chơi tay để vào sân có ActionSim', async () => {
+    const names = checkSteps('batch').map(stepName);
+    expect(names).toEqual(['item', 'anim', 'layers', 'mon', 'fx', 'fxedit', 'arena:action', 'loco']);
+    for (const g of BATCH_GROUPS) for (const st of GROUP_STEPS[g]) expect(names).toContain(st);
+    const s = mem();
+    const log: string[] = [];
+    expect(await runCheck(deps(false, log), { next: 0, results: [], scope: 'batch' }, undefined, s)).toBeNull();
+    expect(log).toEqual(['anim', 'layers', 'mon', 'set:action']);
+    expect(loadRun(s)!.next).toBe(names.indexOf('arena:action'));
+    expect(loadRun(s)!.scope).toBe('batch');
+  });
+});
+
+describe('Kiểm toàn bộ: nhóm hàng loạt + cảnh báo (DV2-6a)', () => {
+  it('mã cảnh báo', () => {
+    expect(parseWarn('glare:2')).toEqual({ code: 'glare', n: 2 });
+    expect(parseWarn('over')).toEqual({ code: 'over', n: 1 });
+    expect(parseWarn('nope:1')).toBeNull();
+    expect(warnList({ hot: 1, glare: 2, skew: 0 })).toEqual(['glare:2', 'hot:1']);
+    expect(batchOut(true)).toEqual({ ok: true, warn: [] });
+    expect(batchOut({ ok: false, warn: ['x'] })).toEqual({ ok: false, warn: ['x'] });
+  });
+  it('trạng thái bước và nhóm: hỏng > cảnh báo > đạt; nhóm chưa chạy = none; cảnh báo cộng dồn theo mã', () => {
+    const a = verdict({ kind: 'anim' }, OK);
+    const l = verdict({ kind: 'layers' }, OK, ['gait:1']);
+    const fx = verdict({ kind: 'fx' }, OK, ['glare:1']);
+    const fe = verdict({ kind: 'fxedit' }, OK, ['glare:2', 'hot:1']);
+    const mon = verdict({ kind: 'mon' }, { ...OK, panelOk: false }, ['skew:1']);
+    expect([a, l, mon].map(resultStatus)).toEqual(['pass', 'warn', 'fail']);
+    expect(verdict({ kind: 'fx' }, OK, []).warn).toBeUndefined();
+    const g = Object.fromEntries(groupStates([a, l, fx, fe, mon]).map((x) => [x.group, x]));
+    expect(g.clip!.status).toBe('warn');
+    expect(g.skill!.warn).toEqual(['glare:3', 'hot:1']);
+    expect(g.mon!.status).toBe('fail');
+    expect(g.loco!.status).toBe('none');
+    expect(g.item!.steps).toEqual([]);
   });
 });

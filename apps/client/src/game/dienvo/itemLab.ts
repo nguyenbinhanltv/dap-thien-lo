@@ -221,6 +221,47 @@ export function forgeSim(bp: IdleBlueprintDef, bpLv: number, level: number, n: n
 
 export const bpOf = (id: string): IdleBlueprintDef | undefined => IDLE_BLUEPRINTS.find((b) => b.id === id);
 
+// ---- bước "Vật phẩm" của Kiểm toàn bộ (DV2-6a) ----
+
+/**
+ * Số in ra bởi `pnpm idle:balance` cho CÙNG build (5/12/2026), cột LC · DPS · EHP (đổi công thức/dữ liệu cân bằng thì chạy lại và cập nhật):
+ *   pnpm idle:balance --paths=kiem_tu --stage=ai_nk_3 --tiers=1 --level=24 --q=2 --plus=0 --bp=1 --n=1   → 13439   1468  19688
+ *   pnpm idle:balance --paths=tuyet_thuc --stage=ai_nk_3 --tiers=1 --level=36 --q=3 --plus=2 --bp=2 --n=1 → 77706   6204 155721
+ */
+export const ITEM_CHECK_REF: readonly { m: TryModel; lc: number; dps: number; ehp: number }[] = [
+  { m: { path: 'kiem_tu', level: 24, follow: false, q: 2, plus: 0, bpLv: 1 }, lc: 13439, dps: 1468, ehp: 19688 },
+  { m: { path: 'tuyet_thuc', level: 36, follow: false, q: 3, plus: 2, bpLv: 2 }, lc: 77706, dps: 6204, ehp: 155721 },
+];
+
+/**
+ * Bước Vật phẩm của Kiểm toàn bộ (thuần, không cần sân): Mặc thử build tham chiếu → LC/DPS/EHP khớp `idle:balance`; vũ khí q4 cùng khí giai vào Kiếm tu
+ * cấp 24 → Công kích/DPS/LC tăng; So DPS hạt 1 → trước = DPS tham chiếu, sau lớn hơn; Luyện Bảo `dp_weapon_r3` N lần hai lượt cùng hạt → trùng nhau, tổng N.
+ * Bản ngắn: build Kiếm tu, N = 1000; bản đủ: cả hai build, N = 10000. Trả mã hỏng ('' = qua).
+ */
+export function itemCheck(full: boolean): string {
+  const refs = full ? ITEM_CHECK_REF : ITEM_CHECK_REF.slice(0, 1);
+  for (const r of refs) {
+    const { before, after } = tryBuilds(r.m, modelGear(r.m)[0]!);
+    const p = tryPower(before, after);
+    const got = (k: string): number => Math.round(p.find((x) => x.key === k)?.before ?? NaN);
+    if (got('lc') !== r.lc || got('dps') !== r.dps || got('ehp') !== r.ehp) return `ref:${r.m.path}`;
+  }
+  const m = ITEM_CHECK_REF[0]!.m;
+  const up: GearItem = { slot: 'weapon', q: 4, ilvl: m.level, bp: 1 };
+  const t = tryBuilds(m, up);
+  const ups = [...tryStats(t.before, t.after), ...tryPower(t.before, t.after)].filter((x) => ['atk', 'dps', 'lc'].includes(x.key));
+  if (ups.length !== 3 || ups.some((x) => trend(x) !== 'up')) return 'tryon';
+  const d = duelPair(m, up, 1);
+  if (Math.round(d.before.dps) !== ITEM_CHECK_REF[0]!.dps || !(d.after.dps > d.before.dps)) return 'duel';
+  const bp = bpOf('dp_weapon_r3');
+  if (!bp) return 'forge:bp';
+  const n = full ? 10000 : 1000;
+  const a = forgeSim(bp, 1, m.level, n, 7);
+  const b = forgeSim(bp, 1, m.level, n, 7);
+  if (a.counts.reduce((s, x) => s + x, 0) !== n || a.counts.join() !== b.counts.join()) return 'forge';
+  return '';
+}
+
 // ---- trạng thái xem của Mặc thử / So DPS / Luyện Bảo / ô xem trước ----
 
 export interface LabView {

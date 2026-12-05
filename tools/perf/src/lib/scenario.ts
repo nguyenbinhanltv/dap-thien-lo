@@ -31,6 +31,8 @@ export interface Scenario {
   env?: Record<string, string>;
   /** Không cần server/trình duyệt (vd. `--dry`): trả true thì khung thoát luôn. */
   dry?(): boolean;
+  /** Chạy trước khi dựng server dev (vd. đặt biến môi trường mặc định cho lần chạy). */
+  prepare?(): void;
   run(r: Run): Promise<void>;
 }
 
@@ -39,6 +41,7 @@ const DEFAULT_PORTS = [2675, 5175] as const;
 
 export async function runScenario(sc: Scenario): Promise<void> {
   if (sc.dry?.()) return;
+  sc.prepare?.();
   const tag = `shots:${sc.name}`;
   const out = outDir(`shots-${sc.name}`);
   fs.mkdirSync(out, { recursive: true });

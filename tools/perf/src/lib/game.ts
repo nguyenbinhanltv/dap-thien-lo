@@ -3,6 +3,7 @@
 import type { Browser, BrowserContext, Page } from 'playwright';
 import { PLACES } from '@dtl/content/places';
 import { gameUrl, watchErrors } from './browser';
+import { gotoMs } from './env';
 import { sleep } from './devserver';
 import type { GameInfo, HazardLog, MonView } from './window';
 import { at } from '@dtl/shared';
@@ -69,6 +70,7 @@ export async function openGame(browser: Browser, o: OpenOpts): Promise<GamePage>
   const errors = watchErrors(page, { tag: name, warnings: o.warnings, into: o.errors });
   await page.goto(gameUrl(o.clientPort, { debug: 1, auto: name, ...o.query }, { renderer: o.renderer, extra: o.extra }), {
     waitUntil: 'load',
+    timeout: gotoMs(),
   });
   await waitInGame(page);
   await skipCutscene(page);
