@@ -515,13 +515,15 @@ export class DvLoco {
       await act.restart();
     }
     const log = new GaitLog();
+    // móc cue có sẵn (nhật ký sự kiện trận DV2-6b) vẫn nhận cue trong lúc chạy kịch bản, trả lại khi xong
+    const prevCues = act.stage.devCues;
     return new Promise<GaitLog>((resolve, reject) => {
       const end = (): void => {
         this.dropTick?.();
         this.dropTick = null;
         this.job = null;
         act.drive = null;
-        act.stage.devCues = null;
+        act.stage.devCues = prevCues;
         actionStore.setStick(null);
       };
       this.job = {
@@ -545,7 +547,12 @@ export class DvLoco {
       };
       this.progress = { id: script.id, frame: 0, total: scriptFrames(script), phase: 'settle' };
       act.drive = this.drive;
-      act.stage.devCues = this.cues;
+      act.stage.devCues = prevCues
+        ? (c, src) => {
+            this.cues(c, src);
+            prevCues(c, src);
+          }
+        : this.cues;
       actionStore.setStick(null);
       this.dropTick = addDevTick(this.d.eng, this.tick);
       time.step(1);

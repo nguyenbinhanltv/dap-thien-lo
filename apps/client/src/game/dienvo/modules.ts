@@ -20,12 +20,12 @@ export const moduleSoon = (m: DvModule): boolean => !moduleReady(m) && !libReady
 export const moduleLabel = (k: DvModule): string =>
   k === 'battle' ? t('dienvo.mod.battle') : k === 'skill' ? t('dienvo.mod.skill') : k === 'char' ? t('dienvo.mod.char') : k === 'monster' ? t('dienvo.mod.monster') : k === 'item' ? t('dienvo.mod.item') : t('dienvo.mod.check');
 
-/** Mục gập của Thanh tra ở mô-đun Trận (= thẻ cũ): Trận · Chơi tay · Chiêu/VFX · Thời gian/Camera · HUD · Màn UI. */
-export const DV_SECTIONS = ['scene', 'play', 'fx', 'time', 'hud', 'ui'] as const;
+/** Mục gập của Thanh tra ở mô-đun Trận (= thẻ cũ): Trận · Chơi tay · Chiêu/VFX · Thời gian/Camera · HUD · Màn UI · Camera game · Nhật ký trận (DV2-6b). */
+export const DV_SECTIONS = ['scene', 'play', 'fx', 'time', 'hud', 'ui', 'cam', 'log'] as const;
 export type DvSection = (typeof DV_SECTIONS)[number];
 
 export const sectionLabel = (k: DvSection): string =>
-  k === 'scene' ? t('dienvo.sec.scene') : k === 'play' ? t('dienvo.sec.play') : k === 'fx' ? t('dienvo.sec.fx') : k === 'time' ? t('dienvo.sec.time') : k === 'hud' ? t('dienvo.sec.hud') : t('dienvo.sec.ui');
+  k === 'scene' ? t('dienvo.sec.scene') : k === 'play' ? t('dienvo.sec.play') : k === 'fx' ? t('dienvo.sec.fx') : k === 'time' ? t('dienvo.sec.time') : k === 'hud' ? t('dienvo.sec.hud') : k === 'cam' ? t('dienvo.sec.cam') : k === 'log' ? t('dienvo.sec.log') : t('dienvo.sec.ui');
 
 /** Cột thu gọn được: Thư viện (phím 1), Thanh tra (2), Thanh thời gian (3). */
 export const DV_COLS = ['lib', 'insp', 'dock'] as const;

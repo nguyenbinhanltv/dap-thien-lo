@@ -27,4 +27,8 @@ export const TUNE_SOURCES: Readonly<Record<string, TuneSource>> = {
   'vfx.kiem': { file: 'apps/client/src/render/vfx/kiemFx.ts', name: 'KIEM_TUNE' },
   // khung boss: camera lùi xa cho Ải Chủ / tinh anh cao (chơi tay, Biển Quái, Phát lại)
   'cam.bossFrame': { file: 'apps/client/src/game/camera/bossFrame.ts', name: 'BOSS_FRAME' },
+  // DV2-6b phòng camera: khoảng cách / góc / FOV gốc của camera Chơi tay, Biển Quái, Phát lại
+  'cam.action': { file: 'apps/client/src/game/action/followCam.ts', name: 'CAM_ACTION' },
+  'cam.horde': { file: 'apps/client/src/game/action/followCam.ts', name: 'CAM_HORDE' },
+  'cam.replay': { file: 'apps/client/src/game/idle/director.ts', name: 'CAM_REPLAY' },
 };

@@ -14,7 +14,7 @@ import { coveredSafe, frameFor, frameForInset, PAGE_COLUMN_PX } from './stageFra
 import { tallTopOf } from '../camera/bossFrame';
 import { cameraPosition, Director, DIRECTOR_DEFAULT, fitOverview, type DirectorPose, type IdleCamMode, type SafeArea, type Subject } from './director';
 import type { IdleRun } from './mock';
-import { ReplayPlayer, gapElapsed, type ReplaySpeed } from './replay';
+import { ReplayPlayer, gapElapsed, type Cue, type ReplaySpeed } from './replay';
 import { getStageInset, setStageProbe, subscribeStageInset, type StageInset } from '../../ui/idle/stageProbe';
 import { idleMusic } from '../audio/idleMusic';
 import { CASTER_PATHS } from './mechFx';
@@ -308,6 +308,42 @@ export class IdleStage implements StageDriver {
     if (!getIdleSettings().cutin) return 'off';
     const skill = [...(this.run.cfg.ultIds ?? [])][0] ?? this.run.build.ult?.skill ?? this.run.build.skills[0]?.id;
     return this.pres.devCutin(skill);
+  }
+
+  /** CHỈ phòng tập (nhật ký sự kiện trận, DV2-6b): trận đang phát (đổi = dựng lại nhật ký). */
+  get devRun(): IdleRun {
+    return this.run;
+  }
+
+  /** Đặt cờ đứng yên thi pháp của hướng pháp cho trình phát `p` (như `update` làm mỗi khung). */
+  private stayOf(p: ReplayPlayer): void {
+    const pr = this.pres;
+    for (const i of [pr.meIdx, pr.oppIdx]) if (i >= 0) p.setStay(i, CASTER_PATHS.has(pr.pathOf(i) ?? ''));
+  }
+
+  /**
+   * CHỈ phòng tập (DV2-6b): mọi cue của trận đang phát kèm giây phát lại lúc nó bắn, chạy một trình phát RIÊNG không hình (bước 1/60 s, như
+   * `devSeek`), nên mốc trùng đúng chỗ `devSeek` tua tới. Không đụng trận đang hiện. `max` = trần số cue.
+   */
+  devCueTimes(max = 20000): { t: number; cue: Cue }[] {
+    const p = new ReplayPlayer(this.run.result.events, this.run.cfg);
+    this.stayOf(p);
+    const out: { t: number; cue: Cue }[] = [];
+    for (let n = 0; !p.ended && n < 200000 && out.length < max; n++) for (const c of p.advance(1 / 60)) out.push({ t: p.time, cue: c });
+    return out;
+  }
+
+  /**
+   * CHỈ phòng tập (DV2-6b): dựng lại trận đang phát từ đầu rồi tua KHÔNG HÌNH (bỏ cue: không VFX, số, khựng, âm) tới giây phát lại `t`; trả giây đã tới.
+   * Thực thể (chỗ đứng, máu, sống/chết, đợt) theo trình phát nên khung kế đúng thời điểm; hiệu ứng đang dở của đoạn bỏ qua không có.
+   */
+  devSeek(t: number): number {
+    this.start(this.run, this.queue);
+    const p = this.player;
+    this.stayOf(p);
+    for (let n = 0; p.time < t - 1e-6 && !p.ended && n < 200000; n++) p.advance(1 / 60);
+    this.pres.dropHeld();
+    return p.time;
   }
 
   /** Hướng tu của người chơi theo sid hiển thị (mình / Phân Ảnh đối thủ); undefined với quái. */

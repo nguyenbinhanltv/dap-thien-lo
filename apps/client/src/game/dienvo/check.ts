@@ -34,7 +34,7 @@ export const STEP_TOL = 0.002;
 export const LIB_CHECK_MODULES: readonly DvModule[] = ['skill', 'char', 'monster', 'item'];
 
 /** Mục kiểm ở đấu trường Chơi tay (mục còn lại đã kiểm ở sân khấu phát lại; Chơi tay có ruột khác ở Chơi tay, Thời gian/Camera, HUD). */
-export const ACTION_SECTIONS: readonly DvSection[] = ['play', 'time', 'hud'];
+export const ACTION_SECTIONS: readonly DvSection[] = ['play', 'time', 'hud', 'log'];
 
 /**
  * Trình tự: Soi mỗi loại đối tượng → Thanh thời gian (Dừng → Bước) → các đấu trường phát lại → mọi mục → Thư viện từng mô-đun
