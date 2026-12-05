@@ -23,6 +23,7 @@ import { ItemsInspector } from '../items/ItemsInspector';
 import { usePresets } from '../inspect/PresetPanel';
 import { ClipPanel } from '../inspect/ClipPanel';
 import { DvIco, InkMountains, TitleWash, type DvIcoName } from './Deco';
+import { InkArt } from './DecoArt';
 
 const SEC_ICO: Record<DvSection, DvIcoName> = { scene: 'scene', play: 'user', fx: 'sword', time: 'hourglass', hud: 'grid', ui: 'list' };
 
@@ -120,7 +121,7 @@ export function Inspector({ ctx, shell }: { ctx: DienVoCtx; shell: DvShell }) {
   const mod = shell.mod;
   return (
     <aside className="dv-insp dv-col" aria-label={t('dienvo.insp.title')} data-testid="dienvo-insp">
-      <InkMountains className="dv-deco dv-insp-mtn" seed={47} />
+      <InkArt id="corner" artClass="dv-insp-corner-art" fallback={<InkMountains className="dv-deco dv-insp-mtn" seed={47} />} />
       <h3 className="dv-col-h">
         <TitleWash className="dv-col-wash" seed={9} />
         <span className="dv-col-t">{t('dienvo.insp.title')}</span>
