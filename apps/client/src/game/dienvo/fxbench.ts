@@ -185,6 +185,7 @@ const _q = new THREE.Quaternion();
 const _s = new THREE.Vector3(1, 1, 1);
 const _p = new THREE.Vector3();
 const UP = new THREE.Vector3(0, 1, 0);
+const _zero = new THREE.Matrix4().makeScale(0, 0, 0);
 
 /** Bọc `eng.fxKiem` (Map sid → Kiếm Ấn/Kiếm Ý lúc cast): khi ghim thì mọi tra cứu trả giá trị ghim (đường `kiemOf` của engine đọc `fxKiem.get`). */
 class PinnedKiem extends Map<string, { marks: number; kiemY: number }> {
@@ -282,7 +283,8 @@ export class DvFxBench {
     this.dummies = new THREE.InstancedMesh(dummyGeometry(), dummyMaterial(), MAX_DUMMIES);
     this.dummies.name = 'dv-fx-dummies';
     this.dummies.castShadow = true;
-    this.dummies.count = 0;
+    this.dummies.count = MAX_DUMMIES;
+    for (let i = 0; i < MAX_DUMMIES; i++) this.dummies.setMatrixAt(i, _zero);
     this.dummies.visible = false;
     this.dummies.frustumCulled = false;
     eng.scene.add(this.dummies);
@@ -437,7 +439,9 @@ export class DvFxBench {
       _q.setFromAxisAngle(UP, Math.atan2(a.x - pt.x, a.z - pt.z));
       this.dummies.setMatrixAt(i, _m.compose(_p, _q, _s));
     }
-    this.dummies.count = pts.length;
+    // số instance giữ cố định = MAX_DUMMIES: InstanceNode (WebGPU/WebGL2) cấp bộ đệm ma trận theo `count` LÚC DỰNG vật liệu, đổi `count` sau đó thì
+    // instance thứ 2 trở đi đọc ngoài bộ đệm (chỉ thấy một bia). Bia không dùng: ma trận tỉ lệ 0 (đỉnh suy biến, không vẽ điểm ảnh nào).
+    for (let i = pts.length; i < MAX_DUMMIES; i++) this.dummies.setMatrixAt(i, _zero);
     this.dummies.instanceMatrix.needsUpdate = true;
     // mục tiêu chính: hình nộm hàng đầu ở giữa
     const first = pts.slice(0, Math.min(PER_RANK, pts.length));
