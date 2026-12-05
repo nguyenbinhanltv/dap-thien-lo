@@ -6,7 +6,7 @@ import { UndoStack } from '../../../game/dienvo/undo';
 import { Probe, type FrameClock } from '../../../game/dienvo/probe';
 import { KnobRow } from './controls';
 import { KnobPanel } from './KnobPanel';
-import { ProbePanel } from './ProbePanel';
+import { ProbePanel, yRange } from './ProbePanel';
 import { NOTE_PREFIX, loadNote, saveNote } from './NotesPanel';
 import { PALETTE, decimalsOf, fmtVal, hexOf, knobMatch, palOf, parseNum, scrubValue, snap, stepOf } from './num';
 import { knobUndoCheck, nudge, probeCheck } from './selfCheck';
@@ -209,6 +209,10 @@ describe('Thanh tra: điều khiển (render)', () => {
     expect(h).toContain('data-testid="dienvo-probe-sum"');
     expect(h.match(/data-testid="dienvo-probe-chart"/g)?.length).toBe(2);
     expect(h.match(/<polyline/g)?.length).toBe(4);
+    // trục dọc min → max (nới 10%), dãy phẳng nới ±1
+    expect(yRange([8, 10])).toEqual([7.8, 10.2]);
+    expect(yRange([5, 5])).toEqual([4, 6]);
+    expect(yRange([])).toEqual([0, 1]);
   });
   it('ghi chú: lưu theo khóa, rỗng thì xóa, kho ném lỗi không vỡ', () => {
     const m = new Map<string, string>();

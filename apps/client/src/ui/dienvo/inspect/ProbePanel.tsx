@@ -8,22 +8,35 @@ const PTS = 120;
 const W = 300;
 const H = 44;
 
-function line(xs: readonly number[], top: number): string {
+function line(xs: readonly number[], lo: number, hi: number): string {
   if (!xs.length) return '';
   const dx = xs.length > 1 ? W / (xs.length - 1) : 0;
-  return xs.map((v, i) => `${(i * dx).toFixed(1)},${(H - 2 - (Math.max(0, v) / top) * (H - 4)).toFixed(1)}`).join(' ');
+  return xs.map((v, i) => `${(i * dx).toFixed(1)},${(H - 2 - ((v - lo) / (hi - lo)) * (H - 4)).toFixed(1)}`).join(' ');
 }
 
-/** Đồ thị nhỏ A/B của một kênh (SVG, chỉ vẽ lại khi lần chạy đổi). A nét mực, B nét ngọc; trục dọc 0 → max của cả hai lần. */
+/** Khoảng trục dọc của cả hai lần chạy (min → max, nới 10% hai đầu; dãy phẳng thì nới ±1) để thấy rõ dao động nhỏ. */
+export function yRange(xs: readonly number[]): [number, number] {
+  if (!xs.length) return [0, 1];
+  let lo = Infinity;
+  let hi = -Infinity;
+  for (const v of xs) {
+    lo = Math.min(lo, v);
+    hi = Math.max(hi, v);
+  }
+  const pad = hi - lo > 1e-6 ? (hi - lo) * 0.1 : 1;
+  return [lo - pad, hi + pad];
+}
+
+/** Đồ thị nhỏ A/B của một kênh (SVG, chỉ vẽ lại khi lần chạy đổi). A nét mực, B nét ngọc; trục dọc chung min → max của cả hai lần. */
 export function ProbeChart({ name, a, b }: { name: string; a: ProbeRun | null; b: ProbeRun | null }) {
   const pa = useMemo(() => (a?.data[name] ? downsample(a.data[name]!, PTS) : []), [a, name]);
   const pb = useMemo(() => (b?.data[name] ? downsample(b.data[name]!, PTS) : []), [b, name]);
-  const top = Math.max(1e-6, ...pa, ...pb);
+  const [lo, hi] = yRange([...pa, ...pb]);
   return (
     <svg className="dv-pr-chart" viewBox={`0 0 ${W} ${H}`} preserveAspectRatio="none" role="img" aria-label={t('dienvo.inspect.probe_chart', { name })} data-testid="dienvo-probe-chart">
       <line className="dv-pr-axis" x1="0" y1={H - 2} x2={W} y2={H - 2} />
-      {pa.length > 0 && <polyline className="dv-pr-a" points={line(pa, top)} />}
-      {pb.length > 0 && <polyline className="dv-pr-b" points={line(pb, top)} />}
+      {pa.length > 0 && <polyline className="dv-pr-a" points={line(pa, lo, hi)} />}
+      {pb.length > 0 && <polyline className="dv-pr-b" points={line(pb, lo, hi)} />}
     </svg>
   );
 }
@@ -114,7 +127,9 @@ export function ProbePanel({ probe }: { probe: Probe }) {
             <div key={s.name} className="dv-pr-row">
               <span className="dv-pr-name">
                 {s.name}
-                <small>≤ {fmtNum(Math.max(s.a?.max ?? 0, s.b?.max ?? 0))}</small>
+                <small>
+                  {fmtNum(Math.min(s.a?.min ?? Infinity, s.b?.min ?? Infinity))}–{fmtNum(Math.max(s.a?.max ?? 0, s.b?.max ?? 0))}
+                </small>
               </span>
               <ProbeChart name={s.name} a={probe.a} b={probe.b} />
             </div>
