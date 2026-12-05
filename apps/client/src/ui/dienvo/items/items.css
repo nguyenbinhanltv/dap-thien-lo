@@ -1,0 +1,64 @@
+/* Mô-đun Vật phẩm của Diễn Võ Trường (DV2-5a): tấm giấy phủ ô sân, lưới icon trang bị + thẻ món đồ. Chỉ token --u-tm-*; không border-radius; chữ ≥ 12 px. */
+
+/* tấm giữa: cùng ô lưới với sân (thanh thời gian ẩn ở mô-đun này), nền giấy che canvas phía sau */
+.dv-items { grid-area: stage; display: flex; flex-direction: column; min-width: 0; min-height: 0; overflow: hidden; background: var(--u-tm-paper); box-shadow: inset 0 0 0 1px var(--u-tm-paper-line); }
+.dv-it-bar { flex-shrink: 0; border-bottom: 1px solid var(--u-tm-paper-line); }
+.dv-it-h { border-bottom: 0; }
+.dv-it-tools { display: flex; flex-wrap: wrap; gap: 4px 12px; padding: 0 10px 6px; }
+.dv-it-grp { display: inline-flex; flex-wrap: wrap; gap: 2px; }
+.dv-it-chip { padding: 1px 7px; font: inherit; font-size: 12px; color: var(--u-tm-ink-dim); background: none; border: 1px solid var(--u-tm-paper-line); cursor: pointer; white-space: nowrap; }
+.dv-it-chip:hover { color: var(--u-tm-ink); border-color: var(--u-tm-wash); }
+.dv-it-chip[aria-pressed='true'] { color: var(--u-tm-ink); font-weight: 600; background: color-mix(in srgb, var(--u-tm-gold) 22%, var(--u-tm-paper)); border-color: var(--u-tm-gold); }
+.dv-it-chip small { font-size: 12px; font-weight: 400; color: var(--u-tm-ink-dim); font-variant-numeric: tabular-nums; }
+
+.dv-it-body { flex: 1; min-height: 0; display: grid; grid-template-columns: minmax(0, 1fr) 280px; }
+
+/* lưới: nhóm theo ô trang bị (hàng = cảnh giới, cột = phẩm chất), nhóm xếp tràn dòng */
+.dv-it-grid { min-height: 0; overflow: auto; display: flex; flex-wrap: wrap; align-content: flex-start; gap: 10px 14px; padding: 8px 10px 12px; }
+.dv-items[data-bg='dark'] .dv-it-grid { background: var(--u-tm-ink); color: var(--u-tm-paper); }
+.dv-it-slot { display: grid; gap: 3px; }
+.dv-it-slot-h { margin: 0; padding-bottom: 2px; font-size: 13px; font-weight: 600; letter-spacing: 0.04em; border-bottom: 1px solid var(--u-tm-gold); }
+.dv-it-tab { display: grid; align-items: center; gap: 2px; }
+.dv-it-qh, .dv-it-rh { font-size: 12px; color: var(--u-tm-ink-dim); white-space: nowrap; }
+.dv-it-qh { text-align: center; overflow: hidden; text-overflow: ellipsis; }
+.dv-it-rh { padding-right: 6px; }
+.dv-items[data-bg='dark'] .dv-it-qh, .dv-items[data-bg='dark'] .dv-it-rh { color: var(--u-tm-wash); }
+.dv-it-cell { position: relative; display: grid; place-items: center; padding: 4px; background: none; border: 1px solid transparent; cursor: pointer; }
+.dv-it-cell:hover { border-color: var(--u-tm-wash); }
+.dv-it-cell[aria-pressed='true'] { border-color: var(--u-tm-gold); box-shadow: 0 0 0 1px var(--u-tm-gold-deep); background: color-mix(in srgb, var(--u-tm-gold) 16%, transparent); }
+.dv-it-cell.is-none { cursor: default; }
+/* rơi về ấn dự phòng: viền đứt kim + ấn chữ nhỏ ở góc; thiếu icon: viền đứt mực + dấu ✕ */
+.dv-it-cell[data-st='seal'] { border-style: dashed; border-color: var(--u-tm-gold-deep); }
+.dv-it-cell[data-st='missing'] { border-style: dashed; border-color: var(--u-tm-ink); }
+.dv-it-mk { position: absolute; right: 0; bottom: 0; padding: 0 2px; font-size: 12px; font-style: normal; line-height: 1.2; color: var(--u-tm-paper); background: var(--u-tm-gold-deep); pointer-events: none; }
+.dv-it-mk.is-miss { background: var(--u-tm-ink); }
+
+/* thẻ món đồ: ItemCard thật trong tờ giấy khí cụ + bảng chỉ số chỉ đọc + bậc bộ */
+.dv-it-card { min-height: 0; overflow-y: auto; display: grid; align-content: start; gap: 8px; padding: 8px 10px 12px; border-left: 1px solid var(--u-tm-paper-line); }
+.dv-it-id { font-size: 12px; color: var(--u-tm-ink-dim); overflow-wrap: anywhere; }
+.dv-it-stats { width: 100%; border-collapse: collapse; font-size: 12px; font-variant-numeric: tabular-nums; }
+.dv-it-stats caption { padding-bottom: 2px; font-weight: 600; text-align: left; }
+.dv-it-stats th, .dv-it-stats td { padding: 1px 3px; border-bottom: 1px solid var(--u-tm-paper-line); }
+.dv-it-stats th { font-weight: 400; text-align: left; color: var(--u-tm-ink-dim); }
+.dv-it-stats td { text-align: right; }
+.dv-it-stats tr[data-zero='true'] td { color: var(--u-tm-wash); }
+.dv-it-set h4 { margin: 0 0 3px; font-size: 13px; border-bottom: 1px solid var(--u-tm-gold); }
+.dv-it-set ul { display: grid; gap: 2px; margin: 0; padding: 0; list-style: none; font-size: 12px; }
+.dv-it-set li { padding-left: 6px; color: var(--u-tm-ink-dim); border-left: 2px solid var(--u-tm-paper-line); }
+.dv-it-set li[data-on='true'] { color: var(--u-tm-ink); border-left-color: var(--u-tm-jade); }
+.dv-it-set li b { color: var(--u-tm-gold-deep); }
+
+/* Thanh tra: kết quả rèn theo hạt giống + tỉ lệ từng phẩm */
+.dv-it-roll { display: flex; align-items: center; gap: 6px; font-size: 12px; }
+.dv-it-odds { width: 100%; border-collapse: collapse; font-size: 12px; font-variant-numeric: tabular-nums; }
+.dv-it-odds caption { padding-bottom: 2px; text-align: left; color: var(--u-tm-ink-dim); }
+.dv-it-odds th { width: 70px; font-weight: 400; text-align: left; white-space: nowrap; }
+.dv-it-odds td:last-child { width: 46px; text-align: right; }
+.dv-it-odds td i { display: block; height: 6px; background: var(--u-tm-wash); }
+.dv-it-odds tr[data-on='true'] th { font-weight: 600; }
+.dv-it-odds tr[data-on='true'] td i { background: var(--u-tm-jade); }
+
+/* màn hẹp: lưới quá chật — chỉ giữ Thanh tra (ngăn kéo đáy) */
+@media (max-width: 700px) {
+  .dv-items { display: none; }
+}

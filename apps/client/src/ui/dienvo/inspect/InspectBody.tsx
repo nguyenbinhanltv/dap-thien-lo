@@ -121,9 +121,12 @@ export function InspectBlocks({ ctx, mod }: { ctx: DienVoCtx; mod: DvModule }) {
   };
   return (
     <div className="dv-secs dv-ibs" role="group" aria-label={t('dienvo.inspect.blocks')}>
-      <Block b="knobs" open={open.includes('knobs')} toggle={() => toggle('knobs')}>
-        <KnobPanel mod={mod} src={src} undo={ctx.undo} />
-      </Block>
+      {/* Vật phẩm (DV2-5a) không có núm hình: điều khiển của thẻ món đồ là trạng thái xem, nằm ở trên */}
+      {mod !== 'item' && (
+        <Block b="knobs" open={open.includes('knobs')} toggle={() => toggle('knobs')}>
+          <KnobPanel mod={mod} src={src} undo={ctx.undo} />
+        </Block>
+      )}
       <Block b="probe" open={open.includes('probe')} toggle={() => toggle('probe')}>
         <ProbePanel probe={ctx.probe} />
       </Block>

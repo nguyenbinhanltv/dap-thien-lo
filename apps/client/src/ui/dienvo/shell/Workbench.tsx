@@ -10,6 +10,7 @@ import { useShellKeys, useTimeKeys } from './keys';
 import { Library } from './Library';
 import { ModuleBar } from './ModuleBar';
 import { TimelineDock } from './TimelineDock';
+import { ItemsPanel } from '../items/ItemsPanel';
 import '../dienvo.css';
 import './shell.css';
 
@@ -29,6 +30,8 @@ export function Workbench({ ctx }: { ctx: DienVoCtx }) {
   useTimeKeys(ctx.time);
   useUndoKeys(ctx.undo);
   const { shown, cols, mod } = shell;
+  // Mô-đun Vật phẩm (DV2-5a): tấm lưới icon + thẻ món đồ phủ ô sân, không có thanh thời gian
+  const items = mod === 'item';
   return (
     <div
       className="dienvo"
@@ -36,15 +39,15 @@ export function Workbench({ ctx }: { ctx: DienVoCtx }) {
       data-mod={mod}
       data-lib={shown && cols.lib}
       data-insp={shown && cols.insp}
-      data-dock={shown && cols.dock}
+      data-dock={shown && cols.dock && !items}
       data-testid="dienvo"
       role="region"
       aria-label={t('dienvo.title')}
     >
       <ModuleBar shell={shell} actionMode={actionMode} />
       {shown && <Library mod={mod} lib={ctx.lib} pick={(it) => void pickItem(ctx, it)} />}
-      <div className="dv-stage" aria-hidden="true" />
-      {shown && <TimelineDock />}
+      {shown && items ? <ItemsPanel ctx={ctx} /> : <div className="dv-stage" aria-hidden="true" />}
+      {shown && !items && <TimelineDock />}
       {shown && <Inspector ctx={ctx} shell={shell} />}
       <Footer ctx={ctx} />
       <Palette ctx={ctx} />

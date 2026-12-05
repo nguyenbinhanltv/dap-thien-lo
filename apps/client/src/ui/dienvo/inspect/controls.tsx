@@ -194,7 +194,8 @@ export function ColorField({ value, onEdit, onCommit, label, id }: FieldProps<nu
   );
 }
 
-export function EnumField({ spec, value, onEdit, onCommit, label, id }: FieldProps<string>) {
+/** `optionLabel` (tùy chọn): nhãn hiển thị của từng lựa chọn (mặc định là chính giá trị). */
+export function EnumField({ spec, value, onEdit, onCommit, label, id, optionLabel }: FieldProps<string> & { optionLabel?: (o: string) => string }) {
   return (
     <>
       <label htmlFor={id} className="dv-k-l">
@@ -212,7 +213,7 @@ export function EnumField({ spec, value, onEdit, onCommit, label, id }: FieldPro
         >
           {(spec.options ?? [value]).map((o) => (
             <option key={o} value={o}>
-              {o}
+              {optionLabel ? optionLabel(o) : o}
             </option>
           ))}
         </select>
