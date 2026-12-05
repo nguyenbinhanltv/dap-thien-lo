@@ -1,6 +1,7 @@
 // Diễn Võ Trường (Đ4, DV2-0c): Soi mỗi loại đối tượng (mặc định khi mở), Thanh thời gian (Dừng → Bước = đúng một khung), Thư viện (DV2-0b),
 // Thanh tra (DV2-1b: đổi một núm → chấm đã đổi → Ctrl+Z về gốc, Ctrl+Y làm lại; bộ đo 1 s có tóm tắt), rồi đi qua mọi đấu trường (kể cả Chơi tay)
-// và mọi mục của Thanh tra ở mô-đun Trận (= thẻ cũ; vỏ "Xưởng" DV2-0a), mỗi bước một ảnh,
+// và mọi mục của Thanh tra ở mô-đun Trận (= thẻ cũ; vỏ "Xưởng" DV2-0a), mô-đun Vật phẩm (DV2-5a: lưới icon, ba cỡ, chọn món → thẻ, đổi phẩm),
+// mỗi bước một ảnh,
 // đo khung đen (độ sáng/độ lệch chuẩn vùng giữa), gom lỗi console theo bước, rồi bấm nút "Kiểm toàn bộ" của bảng
 // (cùng trình tự, chạy trong trình duyệt) và ghi tóm tắt. Báo cáo: <out>/report.json + report.md.
 // Thoát khác 0 khi có lỗi console, khung đen hoặc bước "Kiểm toàn bộ" hỏng.
@@ -86,7 +87,11 @@ export default {
         await tid(pg, `dienvo-mod-${m}`).click();
         // Thanh tra (DV2-1b): mọi mô-đun có tiêu đề đối tượng + mục Núm (có núm, hoặc "sắp có" khi sổ núm chưa có nhóm của mô-đun)
         await tid(pg, 'dienvo-insp-sel').waitFor({ timeout: 10_000 });
-        if ((await tid(pg, 'dienvo-ib-knobs').getAttribute('aria-expanded')) === 'true')
+        // Vật phẩm (DV2-5a): không có mục Núm; Thanh tra có điều khiển thẻ món đồ, ô sân là tấm lưới icon
+        if (m === 'item') {
+          await tid(pg, 'dienvo-items-insp').waitFor({ timeout: 10_000 });
+          await tid(pg, 'dienvo-items-grid').waitFor({ timeout: 10_000 });
+        } else if ((await tid(pg, 'dienvo-ib-knobs').getAttribute('aria-expanded')) === 'true')
           await pg.locator('[data-testid="dienvo-insp-soon"], [data-testid="dienvo-knobs"]').first().waitFor({ timeout: 10_000 });
         // Thư viện (DV2-0b): mọi mô-đun trừ Kiểm có cây; Kiểm hiện "sắp có"
         await tid(pg, m === 'check' ? 'dienvo-lib-soon' : 'dienvo-lib-tree').waitFor({ timeout: 10_000 });
@@ -287,6 +292,55 @@ export default {
       await tid(pg, 'dienvo-probe-sum').scrollIntoViewIfNeeded();
       await shoot('insp', from);
       if (demo) await pg.evaluate(() => window.__dienvo!.knobs.use(null));
+    }
+
+    // 0e) Vật phẩm (DV2-5a): tấm lưới thay sân (thanh thời gian ẩn), đếm icon (thiếu = lỗi), ba cỡ đúng px thật của UI idle, nền tối/sáng,
+    // bấm một ô → lựa chọn + viền chọn ở Thư viện + thẻ đúng món/phẩm, đổi phẩm ở Thanh tra → thẻ đổi, "rèn theo hạt giống" ra phẩm xác định.
+    {
+      const from = all.length;
+      await tid(pg, 'dienvo-mod-item').click();
+      await tid(pg, 'dienvo-items-grid').waitFor({ timeout: 10_000 });
+      if ((await tid(pg, 'dienvo').getAttribute('data-dock')) !== 'false' || (await tid(pg, 'dienvo-dock').count()) > 0) all.push('vật phẩm: thanh thời gian chưa ẩn');
+      await tid(pg, 'dienvo-items-q-all').click();
+      // chờ manifest + tấm `idle` tải xong (ô đang tải không tính là thiếu)
+      await pg.waitForFunction(() => !document.querySelector('[data-testid="dienvo-items-cell"][data-st="loading"]'), undefined, { timeout: 30_000, polling: 250 }).catch(() => undefined);
+      const cnt = tid(pg, 'dienvo-items-count');
+      const n = Object.fromEntries(await Promise.all(['total', 'ok', 'seal', 'missing'].map(async (k) => [k, Number(await cnt.getAttribute(`data-${k}`))] as const)));
+      const cells = await tid(pg, 'dienvo-items-cell').count();
+      if (n.total !== 72 || cells !== 72 * 6) all.push(`vật phẩm: ${n.total} icon / ${cells} ô (cần 72 / 432)`);
+      if (n.missing) all.push(`vật phẩm: ${n.missing} icon thiếu trong manifest`);
+      console.log(`  items: ${n.total} icon · ${n.ok} có tranh · ${n.seal} rơi về ấn · ${n.missing} thiếu · ${cells} ô`);
+      for (const [s, px] of [['s', 34], ['m', 40], ['l', 48]] as const) {
+        await tid(pg, `dienvo-items-size-${s}`).click();
+        const w = await tid(pg, 'dienvo-items-cell').first().locator('.gear-icon').evaluate((el) => Math.round(el.getBoundingClientRect().width));
+        if (w !== px) all.push(`vật phẩm: cỡ ${s} = ${w}px (cần ${px})`);
+      }
+      await tid(pg, 'dienvo-items-bg').click();
+      if ((await tid(pg, 'dienvo-items').getAttribute('data-bg')) !== 'dark') all.push('vật phẩm: nút nền không đổi sang tối');
+      await tid(pg, 'dienvo-items-bg').click();
+      const cell = pg.locator('[data-testid="dienvo-items-cell"][data-id="dp_weapon_r3"][data-q="4"]');
+      await cell.click();
+      await pg.waitForTimeout(150);
+      const sel = await pg.evaluate(() => window.__dienvo!.selection);
+      const card = tid(pg, 'dienvo-items-card');
+      const libSel = await pg.locator('[data-testid="dienvo-lib-item"][aria-selected="true"][data-key="item:dp_weapon_r3"]').count();
+      if (sel?.id !== 'dp_weapon_r3' || (await card.getAttribute('data-bp')) !== 'dp_weapon_r3' || (await card.getAttribute('data-q')) !== '4' || libSel < 1)
+        all.push(`vật phẩm: bấm ô dp_weapon_r3/q4 → lựa chọn ${sel?.id}, thẻ ${await card.getAttribute('data-bp')}/q${await card.getAttribute('data-q')}, Thư viện ${libSel}`);
+      if ((await cell.getAttribute('aria-pressed')) !== 'true') all.push('vật phẩm: ô vừa bấm không có viền chọn');
+      await pg.locator('#dv-it-q').selectOption('2');
+      if ((await card.getAttribute('data-q')) !== '2') all.push(`vật phẩm: đổi phẩm ở Thanh tra → thẻ q${await card.getAttribute('data-q')} (cần 2)`);
+      await pg.locator('#dv-it-q').selectOption('seed');
+      const q1 = await card.getAttribute('data-q');
+      await pg.locator('#dv-it-q').selectOption('seed');
+      if (q1 === null || (await card.getAttribute('data-q')) !== q1) all.push('vật phẩm: phẩm rèn theo hạt giống không xác định');
+      await pg.locator('#dv-it-set').selectOption('set_han_giao');
+      const tiers = await tid(pg, 'dienvo-items-set').locator('li').count();
+      if (tiers !== 2) all.push(`vật phẩm: bộ Hàn Giao Lân có ${tiers} bậc (sets.json: 2)`);
+      await pg.locator('#dv-it-q').selectOption('4');
+      console.log(`  items: chọn dp_weapon_r3 q4 → thẻ ok · rèn theo hạt giống q${q1} · bộ ${tiers} bậc`);
+      await shoot('items', from);
+      await pg.locator('#dv-it-set').selectOption('');
+      await tid(pg, 'dienvo-mod-battle').click();
     }
 
     // 0d) Sổ núm thật (DV2-1a): mô-đun Nhân vật có nhóm `anim.*`; đổi `anim.footPin/liftOn` ở Thanh tra → chấm đã đổi + object `FOOT_PIN`
