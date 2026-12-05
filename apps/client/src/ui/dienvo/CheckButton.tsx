@@ -8,6 +8,10 @@ import { STEP_SEC } from '../../game/dienvo/transport';
 import { soiSample } from '../../game/dienvo/viewer';
 import { moduleOfKind, pickItem } from '../../game/dienvo/library';
 import { dvSelection } from '../../game/dienvo/selection';
+import { logger } from '../../base/log';
+import { openBlock } from './inspect/InspectBody';
+import { knobUndoCheck, probeCheck } from './inspect/selfCheck';
+import { groupsFor } from './inspect/source';
 
 const sleep = (ms: number): Promise<void> => new Promise((r) => window.setTimeout(r, ms));
 
@@ -40,6 +44,31 @@ function depsOf(ctx: DienVoCtx): CheckDeps {
       const s = dvSelection.get();
       const el = document.querySelector('[data-testid="dienvo-lib-item"][aria-selected="true"]');
       return !!s && moduleOfKind(s.kind) === m && (el?.getClientRects().length ?? 0) > 0;
+    },
+    inspect: async () => {
+      // Thanh tra mô-đun Trận, mục Núm mở; sổ núm chưa có nhóm cam./stage. thì dùng tạm nguồn mẫu (không đổi gì trên sân)
+      ctx.shell.setShown(true);
+      if (!ctx.shell.cols.insp) ctx.shell.toggleCol('insp');
+      ctx.shell.setMod('battle');
+      openBlock('knobs');
+      const demo = groupsFor(ctx.knobs.get(), 'battle').length ? null : ctx.knobs.demo();
+      if (demo) ctx.knobs.use(demo);
+      try {
+        const wait = (ms: number) => new Promise<void>((r) => window.setTimeout(r, ms));
+        const src = ctx.knobs.get()!;
+        const k = await knobUndoCheck({
+          src,
+          undo: ctx.undo,
+          mod: 'battle',
+          wait,
+          dotShown: (g, key) => (document.querySelector(`[data-knob="${CSS.escape(`${g}/${key}`)}"] [data-testid="dienvo-knob-dirty"]`)?.getClientRects().length ?? 0) > 0,
+        });
+        if (!k.ok) logger('dienvo').warn(`Kiểm Thanh tra: núm ${k.knob} hỏng ${k.why.join(', ')}`);
+        const p = await probeCheck(ctx.probe, 1000);
+        return k.ok && p;
+      } finally {
+        if (demo) ctx.knobs.use(null);
+      }
     },
     meters: () => ctx.meters(),
     takeErrors,

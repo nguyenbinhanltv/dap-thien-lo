@@ -12,6 +12,7 @@
 //   vạt/tay áo trễ về phía sau khi chạy, khi dừng/quay đầu thì bay về trước rồi lắng;
 // - giới hạn mềm: tuyến tính tới `knee·max`, quá đó nén mượt (tanh) về `max` và trạng thái mất vận tốc hướng ra ngoài → không dính trần, không bật nảy.
 import * as THREE from 'three/webgpu';
+import { tunables } from '../../base/tune';
 
 export interface OverlapDef {
   /** Tên xương nhận chuyển động trễ. */
@@ -56,25 +57,25 @@ export const LT_OVERLAP: readonly OverlapDef[] = [
   { bone: 'NeckTwist02', k: 78, c: 11, gain: 0.5, accel: 0.02, max: 0.22, drag: 0.006 },
 ];
 
-/** Hằng tinh chỉnh chung (xuất để test/đo). */
-export const OVERLAP_TUNE = {
+/** Hằng tinh chỉnh chung (xuất để test/đo); núm sống ở phòng tập (nhóm `anim.spring`, `base/tune.ts`), ngoài phòng tập là hằng. */
+export const OVERLAP_TUNE = tunables('anim.spring', {
   /** Hằng thời gian lọc tốc độ quay xương cha (s). */
-  spinTau: 0.045,
+  spinTau: { v: 0.045, min: 0.005, max: 0.3, step: 0.005, unit: 's', label: 'dienvo.knob.spring.spinTau' },
   /** Trần tốc độ quay xương cha đưa vào lò xo (rad/s): một khung lật hướng/teleport không đá tay áo lên trần. */
-  spinMax: 14,
+  spinMax: { v: 14, min: 1, max: 40, step: 0.5, unit: 'rad/s', label: 'dienvo.knob.spring.spinMax' },
   /** Hằng thời gian lọc vận tốc gốc (s); gia tốc lấy từ vận tốc đã lọc. */
-  velTau: 0.07,
+  velTau: { v: 0.07, min: 0.005, max: 0.4, step: 0.005, unit: 's', label: 'dienvo.knob.spring.velTau' },
   /** Trần gia tốc gốc (m/s²). */
-  accelMax: 35,
+  accelMax: { v: 35, min: 1, max: 100, step: 1, unit: 'm/s²', label: 'dienvo.knob.spring.accelMax' },
   /** Vận tốc gốc trên ngưỡng này (m/s) coi là dịch chuyển tức thời (lướt/đặt lại): bỏ qua khung đó. */
-  teleport: 25,
+  teleport: { v: 25, min: 5, max: 100, step: 1, unit: 'm/s', label: 'dienvo.knob.spring.teleport' },
   /** Lực vung theo xương cha nhân 1 / (1 + speedFade·tốc độ). */
-  speedFade: 0.12,
+  speedFade: { v: 0.12, min: 0, max: 1, step: 0.01, label: 'dienvo.knob.spring.speedFade' },
   /** Tỉ lệ trần kéo gió so với `max`. */
-  dragCap: 0.45,
+  dragCap: { v: 0.45, min: 0, max: 1, step: 0.01, label: 'dienvo.knob.spring.dragCap' },
   /** Giới hạn mềm: tuyến tính tới knee·max, rồi nén tanh về max. */
-  knee: 0.6,
-} as const;
+  knee: { v: 0.6, min: 0.1, max: 0.95, step: 0.01, label: 'dienvo.knob.spring.knee' },
+});
 
 /** Một bước lò xo bậc hai tích phân kiểu semi-implicit: trả (x, v) mới. */
 export function springStep(x: number, v: number, impulse: number, k: number, c: number, dt: number): [number, number] {

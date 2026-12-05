@@ -26,6 +26,11 @@ import { addDevTick } from './ticks';
 import { DvViewer } from './viewer';
 import { DvViewOffset } from './viewOffset';
 import { Workbench } from '../../ui/dienvo/shell/Workbench';
+import { tuneRegistry } from '../../base/tune';
+import { dvTune, type DvTune } from './tune';
+import { knobHub } from '../../ui/dienvo/inspect/source';
+import { Probe, attachMeterChannels } from './probe';
+import { dvUndo, type UndoStack } from './undo';
 
 export interface DienVoCtx {
   eng: Game;
@@ -61,6 +66,14 @@ export interface DienVoCtx {
   select(kind: DvKind, id: string, owner?: string): Promise<boolean>;
   /** Đối tượng đang chọn (`dvSelection`, selection.ts). */
   readonly selection: DvSel | null;
+  /** Ngăn hoàn tác của mọi lần sửa núm (DV2-1b, undo.ts): Ctrl+Z / Ctrl+Shift+Z / Ctrl+Y. */
+  undo: UndoStack;
+  /** Bộ đo (DV2-1b, probe.ts): kênh `frame` (ms khung) + `draw`; `run(ms)`, `start()`, `stop()`, `summary()`, `csv()`, `markdown()`. */
+  probe: Probe;
+  /** Nguồn núm của Thanh tra (DV2-1b, ui/dienvo/inspect/source.ts): `get()`, `use(src|null)` thay tạm, `demo()` nguồn mẫu. */
+  knobs: typeof knobHub;
+  /** Sổ núm `tunables()` (DV2-1a, base/tune.ts) cho agent: `__dienvo.tune.groups('anim.')`, `.list('anim.footPin')`, `.set('anim.chest', 'aimMax', 12)`, `.dirty()`. */
+  tune: DvTune | null;
 }
 
 /** Lựa chọn từ URL (`sel=`, `owner=`) đặt một lần khi gắn bảng (trước lựa chọn đã nhớ của Thư viện). */
@@ -70,7 +83,7 @@ function initSelection(): void {
 }
 
 /** Phần ngữ cảnh do từng loại sân khấu dựng; Thư viện + lựa chọn do khung chung gắn thêm. */
-type StageCtx = Omit<DienVoCtx, 'lib' | 'select' | 'selection'> & { dispose(): void };
+type StageCtx = Omit<DienVoCtx, 'lib' | 'select' | 'selection' | 'undo' | 'probe' | 'knobs' | 'tune'> & { dispose(): void };
 
 /** Bầy quái giả của spike H0: theo `?crowd=` lúc mở (kèm camera xa), không thì chờ núm ở bảng. */
 function makeCrowd(eng: Game, target: () => { x: number; z: number }, cam: DvCamHost): DvCrowd {
@@ -126,6 +139,14 @@ function mountPanel(eng: Game, make: (fps: () => number) => StageCtx): void {
   const dropFollow = dvSelection.on((s) => {
     if (s && s.kind !== 'scene') ctx.field.set('soi', s);
   });
+  // Thanh tra (DV2-1b): hoàn tác, bộ đo (2 kênh mẫu từ số đo của chân), nguồn núm = sổ núm thật (DV2-1a, base/tune.ts)
+  ctx.undo = dvUndo;
+  const probe = new Probe();
+  const dropProbe = attachMeterChannels(probe, () => eng.lastRender.drawCalls);
+  ctx.probe = probe;
+  ctx.knobs = knobHub;
+  knobHub.setDefault(tuneRegistry);
+  ctx.tune = tuneRegistry ? dvTune(tuneRegistry) : null;
   root.render(createElement(Workbench, { ctx }));
   (window as unknown as { __dienvo?: unknown }).__dienvo = ctx;
   const stopWhenGone = window.setInterval(() => {
@@ -134,6 +155,10 @@ function mountPanel(eng: Game, make: (fps: () => number) => StageCtx): void {
     cancelAnimationFrame(raf);
     ctx.dispose();
     dropFollow();
+    dropProbe();
+    probe.dispose();
+    dvUndo.clear();
+    knobHub.use(null);
     dropSel();
     dropErrLog();
     root?.unmount();

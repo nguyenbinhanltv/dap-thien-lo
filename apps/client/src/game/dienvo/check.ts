@@ -1,5 +1,6 @@
 // "Kiểm toàn bộ" của Diễn Võ Trường (Đ4): Soi mỗi loại đối tượng + Thanh thời gian (DV2-0c), rồi mọi đấu trường (kể cả Chơi tay), mọi mục của Thanh tra
-// ở mô-đun Trận (= thẻ cũ, DV2-0a) và Thư viện của từng mô-đun (DV2-0b: chọn mục đầu), mỗi bước ghi số đo + lỗi console, rồi tóm tắt.
+// ở mô-đun Trận (= thẻ cũ, DV2-0a), Thư viện của từng mô-đun (DV2-0b: chọn mục đầu) và Thanh tra (DV2-1b: đổi một núm → chấm đã đổi → hoàn tác về gốc,
+// bộ đo chạy 1 s có tóm tắt), mỗi bước ghi số đo + lỗi console, rồi tóm tắt.
 // Cùng trình tự với `pnpm shots dienvo` (tools/perf/src/scenarios/dienvo.ts; công cụ đó còn chụp ảnh và đo khung đen thật).
 // Đổi giữa phát lại và Chơi tay phải tải lại trang: tiến độ giữ ở sessionStorage rồi chạy tiếp sau khi bảng gắn lại.
 import { t } from '@dtl/content';
@@ -8,7 +9,13 @@ import { DV_SECTIONS, moduleLabel, sectionLabel, type DvModule, type DvSection }
 import type { DvKind } from './selection';
 import { STEP_SEC } from './transport';
 
-export type CheckStep = { kind: 'soi'; sel: DvKind } | { kind: 'time' } | { kind: 'arena'; arena: DvArena } | { kind: 'sec'; sec: DvSection } | { kind: 'lib'; mod: DvModule };
+export type CheckStep =
+  | { kind: 'soi'; sel: DvKind }
+  | { kind: 'time' }
+  | { kind: 'arena'; arena: DvArena }
+  | { kind: 'sec'; sec: DvSection }
+  | { kind: 'lib'; mod: DvModule }
+  | { kind: 'insp' };
 
 /** Loại đối tượng Soi được kiểm (mỗi loại một mẫu, chọn ở `CheckDeps.soi`). */
 export const SOI_STEPS: readonly DvKind[] = ['char', 'clip', 'skill', 'monster', 'boss', 'item'];
@@ -21,7 +28,10 @@ export const LIB_CHECK_MODULES: readonly DvModule[] = ['skill', 'char', 'monster
 /** Mục kiểm ở đấu trường Chơi tay (mục còn lại đã kiểm ở sân khấu phát lại; Chơi tay có ruột khác ở Chơi tay, Thời gian/Camera, HUD). */
 export const ACTION_SECTIONS: readonly DvSection[] = ['play', 'time', 'hud'];
 
-/** Trình tự: Soi mỗi loại đối tượng → Thanh thời gian (Dừng → Bước) → các đấu trường phát lại → mọi mục → Thư viện từng mô-đun → Chơi tay → các mục riêng của Chơi tay. */
+/**
+ * Trình tự: Soi mỗi loại đối tượng → Thanh thời gian (Dừng → Bước) → các đấu trường phát lại → mọi mục → Thư viện từng mô-đun
+ * → Thanh tra (núm/hoàn tác/số đo) → Chơi tay → các mục riêng của Chơi tay.
+ */
 export function checkSteps(): CheckStep[] {
   const replay = DV_ARENAS.filter((a) => a !== 'action');
   return [
@@ -30,19 +40,31 @@ export function checkSteps(): CheckStep[] {
     ...replay.map((arena): CheckStep => ({ kind: 'arena', arena })),
     ...DV_SECTIONS.map((sec): CheckStep => ({ kind: 'sec', sec })),
     ...LIB_CHECK_MODULES.map((mod): CheckStep => ({ kind: 'lib', mod })),
+    { kind: 'insp' },
     { kind: 'arena', arena: 'action' },
     ...ACTION_SECTIONS.map((sec): CheckStep => ({ kind: 'sec', sec })),
   ];
 }
 
 export const stepName = (s: CheckStep): string =>
-  s.kind === 'soi' ? `soi:${s.sel}` : s.kind === 'time' ? 'time' : s.kind === 'arena' ? `arena:${s.arena}` : s.kind === 'sec' ? `sec:${s.sec}` : `lib:${s.mod}`;
+  s.kind === 'soi'
+    ? `soi:${s.sel}`
+    : s.kind === 'time'
+      ? 'time'
+      : s.kind === 'arena'
+        ? `arena:${s.arena}`
+        : s.kind === 'sec'
+          ? `sec:${s.sec}`
+          : s.kind === 'lib'
+            ? `lib:${s.mod}`
+            : 'insp';
 
 /** Nhãn hiển thị của bước (`arena:boss` → "Đấu trường · Ải Chủ"). */
 export function stepLabel(name: string): string {
   const [k, v = ''] = name.split(':');
   if (k === 'soi') return t('dienvo.check.step_soi', { name: t(`dienvo.soi.kind.${v}`) });
   if (k === 'time') return t('dienvo.check.step_time');
+  if (k === 'insp') return t('dienvo.check.step_insp');
   if (k === 'lib') return t('dienvo.check.step_lib', { name: moduleLabel(v as DvModule) });
   return k === 'arena' ? t('dienvo.check.step_arena', { name: t(`dienvo.arena.${v}`) }) : t('dienvo.check.step_sec', { name: sectionLabel(v as DvSection) });
 }
@@ -57,7 +79,7 @@ export interface CheckSample {
   sceneError: string;
   /** Đấu trường đang chạy đúng như bước yêu cầu (bước mục: luôn true). */
   arenaOk: boolean;
-  /** Ruột mục đã hiện (bước mục) / mục Thư viện được chọn và hiện viền chọn (bước Thư viện); bước đấu trường: luôn true. */
+  /** Ruột mục đã hiện (bước mục) / mục Thư viện được chọn và hiện viền chọn (bước Thư viện) / Thanh tra qua (bước Thanh tra); bước đấu trường: luôn true. */
   panelOk: boolean;
   /** Bước Soi: đúng loại đối tượng đang hiện, không lỗi dựng (bước khác: bỏ trống). */
   soiOk?: boolean;
@@ -154,6 +176,8 @@ export interface CheckDeps {
   pickLib(m: DvModule): Promise<void>;
   /** Mục vừa chọn đang là lựa chọn và hiện (viền chọn) trong Thư viện. */
   libShown(m: DvModule): boolean;
+  /** Thanh tra (DV2-1b): đổi một núm (nguồn thật, chưa có núm thì nguồn mẫu) → chấm đã đổi → hoàn tác về gốc; bộ đo 1 s có tóm tắt. true = qua. */
+  inspect(): Promise<boolean>;
   meters(): { drawCalls: number; triangles: number };
   /** Lấy rồi xóa lỗi console gom được từ lần gọi trước. */
   takeErrors(): string[];
@@ -212,10 +236,11 @@ export async function runCheck(deps: CheckDeps, run: CheckRun, onStep?: (r: Chec
     } else if (st.kind === 'sec') {
       deps.setSec(st.sec);
       await deps.wait(SEC_SETTLE_MS);
-    } else {
+    } else if (st.kind === 'lib') {
       await deps.pickLib(st.mod);
       await deps.wait(SEC_SETTLE_MS);
     }
+    const inspOk = st.kind === 'insp' ? await deps.inspect() : true;
     const m = deps.meters();
     const r = deps.running();
     const res = verdict(st, {
@@ -224,7 +249,7 @@ export async function runCheck(deps: CheckDeps, run: CheckRun, onStep?: (r: Chec
       triangles: m.triangles,
       sceneError: st.kind === 'soi' || st.kind === 'time' ? '' : r.error,
       arenaOk: st.kind !== 'arena' || r.arena === st.arena,
-      panelOk: st.kind === 'sec' ? deps.panelShown(st.sec) : st.kind === 'lib' ? deps.libShown(st.mod) : true,
+      panelOk: st.kind === 'sec' ? deps.panelShown(st.sec) : st.kind === 'lib' ? deps.libShown(st.mod) : st.kind === 'insp' ? inspOk : true,
       ...(soiOk !== undefined ? { soiOk } : {}),
       ...(timeOk !== undefined ? { timeOk } : {}),
     });

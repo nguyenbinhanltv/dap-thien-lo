@@ -1,26 +1,40 @@
 import { describe, expect, it } from 'vitest';
 import {
+  ANIM_BODY,
+  ANIM_CHEST,
   BODY_CLIPS,
   castBody,
-  CHEST_AIM_MAX,
-  CHEST_LEAN_FULL,
   chestAim,
   KT_LUNGE,
   lungeBody,
   runBody,
   runLean,
-  RUN_LEAN,
-  RUN_LEAN_BACK,
   RUN_LEAN_BONES,
-  RUN_LEAN_GAIN,
-  RUN_LEAN_SIDE,
   spinBody,
   thumpBody,
   ultBody,
   ULT_BODY,
 } from './ktBody';
 
+// giá trị gốc của núm (`anim.body`, `anim.chest`) theo radian như nơi dùng đọc
+const DEG = Math.PI / 180;
+const RUN_LEAN = ANIM_BODY.runLean;
+const RUN_LEAN_SIDE = ANIM_BODY.side * DEG;
+const RUN_LEAN_BACK = ANIM_BODY.back * DEG;
+const RUN_LEAN_GAIN = ANIM_BODY.gain;
+const CHEST_AIM_MAX = ANIM_CHEST.aimMax * DEG;
+const CHEST_LEAN_FULL = ANIM_CHEST.leanFull;
+
 describe('ktBody', () => {
+  it('núm giữ đúng giá trị gốc trước sổ núm (hành vi không đổi)', () => {
+    expect(RUN_LEAN).toBe(0.2);
+    expect(RUN_LEAN_SIDE).toBeCloseTo((8 * Math.PI) / 180, 12);
+    expect(RUN_LEAN_BACK).toBeCloseTo((6 * Math.PI) / 180, 12);
+    expect(RUN_LEAN_GAIN).toBe(0.77);
+    expect(CHEST_AIM_MAX).toBeCloseTo((15 * Math.PI) / 180, 12);
+    expect(CHEST_LEAN_FULL).toBe(0.15);
+  });
+
   it('ult: đứng yên trước pha xoay, trọn một vòng khi vào khung khựng, bật lùi tại nhát giáng rồi về', () => {
     expect(ultBody(0)).toEqual({ spin: 0, fwd: 0, lift: 0 });
     expect(ultBody(ULT_BODY.spinFrom).spin).toBeCloseTo(0, 6);

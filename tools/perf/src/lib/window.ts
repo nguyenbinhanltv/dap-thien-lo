@@ -285,6 +285,24 @@ export interface DienVoDebug {
   /** Thư viện (DV2-0b, game/dienvo/library.ts + selection.ts): chọn như bấm ở Thư viện; đối tượng đang chọn. */
   select(kind: string, id: string, owner?: string): Promise<boolean>;
   readonly selection: { kind: string; id: string; owner?: string } | null;
+  /** Thanh tra (DV2-1b): ngăn hoàn tác (game/dienvo/undo.ts), bộ đo (game/dienvo/probe.ts), nguồn núm (ui/dienvo/inspect/source.ts). */
+  undo: { depth: number; redoDepth: number; undo(): boolean; redo(): boolean };
+  probe: {
+    running: boolean;
+    run(ms?: number): Promise<{ ms: number; data: Record<string, Float32Array> }>;
+    summary(): { name: string; unit: string; a: { n: number; mean: number; p95: number; max: number } | null; b: { n: number; mean: number; p95: number; max: number } | null }[];
+    csv(): string;
+    markdown(): string;
+  };
+  knobs: { get(): { groups(): readonly { id: string }[] } | null; use(src: unknown): void; demo(): unknown };
+  /** Sổ núm `tunables()` (DV2-1a, game/dienvo/tune.ts); null ngoài phòng tập. */
+  tune: {
+    groups(prefix?: string): string[];
+    get(group: string, key: string): unknown;
+    isDirty(group: string, key: string): boolean;
+    dirty(): Record<string, unknown>;
+    resetAll(): void;
+  } | null;
   /** Spike Biển Quái H0 (game/dienvo/crowd.ts). */
   crowd: {
     error: string | null;
