@@ -816,7 +816,12 @@ export default {
             await tid(pg, `dienvo-fe-pick-${s.idx}`).click();
             await tid(pg, 'dienvo-fe-card').waitFor({ timeout: 10_000 });
             const v0 = (await pg.evaluate((i) => window.__dienvo!.fxEdit!.get(i, 'alpha'), s.idx)) as number;
-            const v1 = v0 > 0.5 ? 0.1 : 1;
+            const v1 = v0 > 0.5 ? 0 : 1;
+            // Solo sự kiện mẫu: các sự kiện khác (sét, hạt ngẫu nhiên, vệt) khác nhau giữa hai lần phát nên làm "nhiễu" A/A' lấn át thay đổi Cường độ
+            await pg.evaluate((i) => {
+              const fe = window.__dienvo!.fxEdit!;
+              if (fe.solo !== i) fe.soloToggle(i);
+            }, s.idx);
             // mốc giữa sự kiện (từ lúc bấm): dừng đồng hồ rồi tua nhanh tới đó, chờ vẽ
             const at = await pg.evaluate((i) => {
               const d = window.__dienvo!;
@@ -828,7 +833,8 @@ export default {
             const snap = async (name: string): Promise<Buffer> => {
               await pg.evaluate((t) => window.__dienvo!.fx!.fireAt(t), at);
               await wait(700);
-              return pg.screenshot({ path: path.join(r.out, `${tag}-fxedit-${name}.png`) });
+              // chỉ ô sân khấu: chữ của Thanh tra (giá trị vừa sửa, chấm đã đổi) không được tính là "ảnh khác"
+              return tid(pg, 'dienvo-stage').screenshot({ path: path.join(r.out, `${tag}-fxedit-${name}.png`) });
             };
             const a = await snap('a');
             const a2 = await snap('a2');
@@ -893,6 +899,7 @@ export default {
             process.off('exit', restore);
             await pg.evaluate(() => {
               const fe = window.__dienvo!.fxEdit!;
+              if (fe.solo >= 0) fe.soloToggle(fe.solo);
               fe.preview(false);
               fe.revert();
               fe.select(-1);

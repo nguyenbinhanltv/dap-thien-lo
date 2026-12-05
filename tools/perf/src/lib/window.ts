@@ -345,8 +345,10 @@ export interface DienVoDebug {
   fxEdit: {
     tlId: string;
     sel: number;
+    solo: number;
     previewOn: boolean;
     readonly path: string;
+    soloToggle(idx: number): void;
     list(): { idx: number; type: string; t: number; dur: number; off: boolean; solo: boolean; lock: boolean }[];
     sample(list: readonly { skill: string; owner: string; id: string }[]): { skill: string; owner: string; id: string; idx: number } | null;
     select(idx: number): void;
