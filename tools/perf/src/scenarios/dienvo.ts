@@ -1,6 +1,7 @@
-// Diễn Võ Trường (Đ4): đi qua mọi đấu trường (kể cả Chơi tay), mọi mục của Thanh tra ở mô-đun Trận (= thẻ cũ; vỏ "Xưởng" DV2-0a), Thư viện (DV2-0b)
-// và Thanh tra (DV2-1b: đổi một núm → chấm đã đổi → Ctrl+Z về gốc, Ctrl+Y làm lại; bộ đo 1 s có tóm tắt), mô-đun Vật phẩm (DV2-5a: lưới icon,
-// ba cỡ, chọn món → thẻ, đổi phẩm), mỗi bước một ảnh,
+// Diễn Võ Trường (Đ4, DV2-0c): Soi mỗi loại đối tượng (mặc định khi mở), Thanh thời gian (Dừng → Bước = đúng một khung), Thư viện (DV2-0b),
+// Thanh tra (DV2-1b: đổi một núm → chấm đã đổi → Ctrl+Z về gốc, Ctrl+Y làm lại; bộ đo 1 s có tóm tắt), rồi đi qua mọi đấu trường (kể cả Chơi tay)
+// và mọi mục của Thanh tra ở mô-đun Trận (= thẻ cũ; vỏ "Xưởng" DV2-0a), mô-đun Vật phẩm (DV2-5a: lưới icon, ba cỡ, chọn món → thẻ, đổi phẩm),
+// mỗi bước một ảnh,
 // đo khung đen (độ sáng/độ lệch chuẩn vùng giữa), gom lỗi console theo bước, rồi bấm nút "Kiểm toàn bộ" của bảng
 // (cùng trình tự, chạy trong trình duyệt) và ghi tóm tắt. Báo cáo: <out>/report.json + report.md.
 // Thoát khác 0 khi có lỗi console, khung đen hoặc bước "Kiểm toàn bộ" hỏng.
@@ -20,6 +21,9 @@ const REPLAY_ARENAS = ['dummy', 'stage', 'monster', 'boss', 'tower', 'pvp'];
 const SECTIONS = ['scene', 'play', 'fx', 'time', 'hud', 'ui'];
 const ACTION_SECTIONS = ['play', 'time', 'hud'];
 const MODULES = ['battle', 'skill', 'char', 'monster', 'item', 'check'];
+/** Giữ khớp SOI_STEPS (check.ts) và STEP_SEC (transport.ts). */
+const SOI_KINDS = ['char', 'clip', 'skill', 'monster', 'boss', 'item'];
+const STEP_SEC = 1 / 60;
 /** Mô-đun có cây ở Thư viện mà chọn mục không dựng lại trận (Trận: chọn cảnh = đổi đấu trường, đã đo ở bước đấu trường). Giữ khớp LIB_CHECK_MODULES. */
 const LIB_MODULES = ['skill', 'char', 'monster', 'item'];
 
@@ -70,7 +74,8 @@ export default {
     const arenaOn = (a: string) =>
       pg.waitForFunction((x) => window.__dienvo?.scene.running.arena === x, a, { timeout: 60_000, polling: 250 });
 
-    const url = gameUrl(r.clientPort, { dienvo: 1, auto: `dvshot${Date.now() % 10000}`, style, level }, { renderer: r.renderer });
+    // `field=soi`: mở Soi dù có `level` (tham số cảnh mở Phát lại); `?dienvo=1` trơn vào Soi đã có test ở field.test.ts
+    const url = gameUrl(r.clientPort, { dienvo: 1, field: 'soi', auto: `dvshot${Date.now() % 10000}`, style, level }, { renderer: r.renderer });
     await pg.goto(url, { waitUntil: 'load' });
     await pg.waitForFunction(() => !!window.__dienvo, undefined, { timeout: 120_000, polling: 250 });
     await wait(3000);
@@ -102,6 +107,55 @@ export default {
       if ((await shell()) !== 'true,true,true') all.push(`vỏ: phím 1/2/3 không mở lại cột (${await shell()})`);
       await wait(300);
       await shoot('shell', from);
+    }
+
+    // 0b) Soi: mỗi loại đối tượng một ảnh (chọn qua `__dienvo.select` như Thư viện sẽ làm), chờ dựng xong, không lỗi
+    {
+      const mode = await pg.evaluate(() => window.__dienvo!.field.mode);
+      if (mode !== 'soi') all.push(`soi: sân mở ở ${mode}, không phải Soi`);
+      await tid(pg, 'dienvo-field-soi').waitFor({ timeout: 10_000 });
+      for (const k of SOI_KINDS) {
+        const from = all.length;
+        await pg.evaluate(async (x) => {
+          const d = window.__dienvo!;
+          const s = await d.viewer!.sample(x);
+          if (!(await d.select(s.kind, s.id, s.owner))) throw new Error(`soi: Thư viện không có ${s.kind}:${s.id}`);
+        }, k);
+        await pg.waitForFunction(
+          (x) => {
+            const v = window.__dienvo?.viewer;
+            return !!v && v.active && !v.busy && v.shown.kind === x;
+          },
+          k,
+          { timeout: 60_000, polling: 250 },
+        );
+        await wait(k === 'skill' ? 6500 : 2500);
+        const err = await pg.evaluate(() => window.__dienvo!.viewer!.error);
+        if (err) all.push(`soi ${k}: lỗi dựng ${err}`);
+        await shoot(`soi:${k}`, from);
+      }
+    }
+
+    // 0c) Thanh thời gian: Dừng → Bước 1 khung → đồng hồ tăng đúng 1/60 s → Chạy lại
+    {
+      const from = all.length;
+      await pg.evaluate(async (x) => {
+        const d = window.__dienvo!;
+        const s = await d.viewer!.sample(x);
+        await d.select(s.kind, s.id, s.owner);
+      }, 'skill');
+      await wait(2500);
+      const clock = async (): Promise<number> => Number(await tid(pg, 'dienvo-tl-clock').getAttribute('data-clock'));
+      if (!(await pg.evaluate(() => window.__dienvo!.time.paused))) await tid(pg, 'dienvo-tl-play').click();
+      await wait(400);
+      const c0 = await clock();
+      await tid(pg, 'dienvo-tl-step').click();
+      await wait(500);
+      const d = (await clock()) - c0;
+      if (Math.abs(d - STEP_SEC) > 0.002) all.push(`thời gian: Bước 1 khung cộng ${d.toFixed(4)} s (cần ${STEP_SEC.toFixed(4)})`);
+      console.log(`  thời gian: Bước 1 khung → đồng hồ +${d.toFixed(4)} s`);
+      await shoot('time', from);
+      await tid(pg, 'dienvo-tl-play').click();
     }
 
     // 0b) Thư viện (DV2-0b): mỗi mô-đun chọn mục đầu (viền chọn + `__dienvo.selection` đúng loại), tìm "kiem" (không dấu) ở Chiêu ra kết quả
@@ -279,11 +333,132 @@ export default {
       await tid(pg, 'dienvo-mod-battle').click();
     }
 
-    // 1) đấu trường phát lại
+    // 0e) Bộ chỉnh A/B + xuất + JSON sống (DV2-1c): đổi `anim.footPin/liftOn` ở Thanh tra → Lưu vào A → đặt lại → Lưu vào B → phím `\` qua lại
+    // (FOOT_PIN của module game đúng giá trị từng khe) → bản vá hằng số có dòng FOOT_PIN.liftOn → mở URL kịch bản (tải lại) áp lại đúng → chọn
+    // một chiêu có FX: dòng "Lưu vào JSON" hiện, sửa sống một giá trị rồi hoàn lại (không ghi đĩa); cổng `/__dienvo/json`: đường dẫn xấu bị từ
+    // chối, ghi lại y nguyên = không ghi. Xong mở lại URL ban đầu.
+    {
+      const from = all.length;
+      const footPin = () =>
+        pg.evaluate(async () => {
+          const m = (await import(/* @vite-ignore */ `${location.origin}/src/game/character/ikpose.ts`)) as { FOOT_PIN: { liftOn: number } };
+          return m.FOOT_PIN.liftOn;
+        });
+      const openIb = async (b: string): Promise<void> => {
+        const h = tid(pg, `dienvo-ib-${b}`);
+        if ((await h.getAttribute('aria-expanded')) !== 'true') await h.click();
+      };
+      await pg.evaluate(() => window.__dienvo!.presets.clearSlots());
+      await tid(pg, 'dienvo-mod-char').click();
+      await openIb('knobs');
+      await openIb('ab');
+      await tid(pg, 'dienvo-presets').waitFor({ timeout: 10_000 });
+      const f0 = await footPin();
+      const input = pg.locator('[data-testid="dienvo-knob"][data-knob="anim.footPin/liftOn"] [data-testid="dienvo-knob-num"]');
+      await input.focus();
+      await input.press('ArrowUp');
+      await pg.evaluate(() => (document.activeElement as HTMLElement | null)?.blur());
+      const f1 = await footPin();
+      await tid(pg, 'dienvo-ab-save-A').click();
+      await pg.evaluate(() => window.__dienvo!.tune?.resetAll());
+      await tid(pg, 'dienvo-ab-save-B').click();
+      await pg.evaluate(() => (document.activeElement as HTMLElement | null)?.blur());
+      const press = async (): Promise<number> => {
+        await pg.keyboard.press('Backslash');
+        await pg.waitForTimeout(250);
+        return footPin();
+      };
+      const fa = await press();
+      const fb = await press();
+      const fa2 = await press();
+      if (f1 === f0 || fa !== f1 || fb !== f0 || fa2 !== f1) all.push(`bộ chỉnh A/B: FOOT_PIN.liftOn gốc ${f0}, đổi ${f1}, \\ → ${fa}, \\ → ${fb}, \\ → ${fa2}`);
+      const patch = await pg.evaluate(() => window.__dienvo!.presets.patchText());
+      if (!patch.includes(`apps/client/src/game/character/ikpose.ts: FOOT_PIN.liftOn = ${f1}`)) all.push(`bộ chỉnh: bản vá thiếu dòng FOOT_PIN.liftOn = ${f1}: ${patch.trim()}`);
+      await tid(pg, 'dienvo-export-patch').click();
+      await tid(pg, 'dienvo-preset-msg').waitFor({ timeout: 5_000 });
+      await tid(pg, 'dienvo-presets').scrollIntoViewIfNeeded();
+      await shoot('ab', from);
+      console.log(`  ab: FOOT_PIN.liftOn gốc ${f0} · A ${fa} · B ${fb} · A ${fa2} · bản vá ${patch.trim().split('\n').length} dòng`);
+
+      // URL kịch bản (tham số chia sẻ + `sel` + `tune`) → tải lại → áp lại đúng
+      const shareU = await pg.evaluate(async () => {
+        const m = (await import(/* @vite-ignore */ `${location.origin}/src/game/dienvo/presets.ts`)) as { scenarioUrl(h: string, s: unknown, sel: unknown, snap: unknown): string };
+        const d = window.__dienvo as unknown as { scene: { s: unknown }; selection: unknown; presets: { snapshot(): unknown } };
+        return m.scenarioUrl(location.href, d.scene.s, d.selection, d.presets.snapshot());
+      });
+      await pg.evaluate(() => window.__dienvo!.tune?.resetAll());
+      await pg.goto(shareU, { waitUntil: 'load' });
+      await pg.waitForFunction(() => !!window.__dienvo, undefined, { timeout: 120_000, polling: 250 });
+      await wait(1500);
+      const fu = await footPin();
+      if (fu !== f1) all.push(`URL kịch bản: FOOT_PIN.liftOn ${fu} sau khi mở lại (muốn ${f1}); URL ${shareU}`);
+      console.log(`  ab: URL kịch bản ${shareU.length} ký tự → mở lại FOOT_PIN.liftOn ${fu}`);
+      await pg.evaluate(() => window.__dienvo!.tune?.resetAll());
+
+      // JSON sống: chiêu có FX → dòng Lưu vào JSON; sửa sống rồi hoàn lại
+      const f2 = all.length;
+      const sk = await pg.evaluate(() => {
+        for (const g of window.__dienvo!.lib.skill ?? []) for (const it of g.items) if (it.fx?.length) return { id: it.id, owner: it.owner ?? '', fx: it.fx[0]! };
+        return null;
+      });
+      if (!sk) all.push('JSON sống: không có chiêu nào có timeline FX');
+      else {
+        await pg.evaluate((s) => window.__dienvo!.select('skill', s.id, s.owner), sk);
+        await tid(pg, 'dienvo-live').waitFor({ timeout: 10_000 });
+        const file = `packages/content/data/fx/${sk.fx}.json`;
+        const row = pg.locator(`[data-testid="dienvo-live-row"][data-path="${file}"]`);
+        const n1 = await pg.evaluate(async (p) => {
+          const L = window.__dienvo!.liveJson;
+          const d = await L.load(p);
+          const ev = (d.cur as { events?: { t?: number }[] }).events ?? [];
+          if (!ev.length) return -1;
+          await L.edit(p, '/events/0/t', (ev[0]!.t ?? 0) + 0.01);
+          return L.patches(p).length;
+        }, file);
+        await pg.waitForTimeout(150);
+        const shownN = await row.getAttribute('data-n');
+        const saveOn = await row.locator('[data-testid="dienvo-live-save"]').isEnabled();
+        await tid(pg, 'dienvo-live').scrollIntoViewIfNeeded();
+        await shoot('live', f2);
+        await row.locator('[data-testid="dienvo-live-revert"]').click();
+        await pg.waitForTimeout(150);
+        const left = await pg.evaluate(() => window.__dienvo!.liveJson.dirtyPaths());
+        if (n1 !== 1 || shownN !== '1' || !saveOn || left.length) all.push(`JSON sống: sửa ${file} → ${n1} thay đổi, hàng hiện ${shownN}, nút Lưu ${saveOn}, sau hoàn lại còn ${left.join(',')}`);
+        // cổng dev: chỉ máy này + đường dẫn trong data/**.json; ghi lại y nguyên thì không ghi gì
+        // gọi từ Playwright (APIRequestContext, cùng origin như trang): mã 4xx cố ý không thành "lỗi console" của trang
+        const origin = new URL(pg.url()).origin;
+        const api = `${origin}/__dienvo/json`;
+        const cur = (await (await pg.request.get(`${api}?path=${encodeURIComponent(file)}`)).json()) as { json: unknown };
+        const post = (body: unknown, from = origin) => pg.request.post(api, { headers: { 'content-type': 'application/json', 'x-dtl-lab': '1', origin: from }, data: JSON.stringify(body) });
+        const codes: number[] = [];
+        for (const body of [
+          { path: 'packages/content/data/../../package.json', json: {} },
+          { path: 'packages/shared/src/props.dienvo.layout.json', json: {} },
+          { path: 'packages/content/data/monsters.json', json: [] },
+        ])
+          codes.push((await post(body)).status());
+        const xo = (await post({ path: file, json: cur.json }, 'http://localhost:4173')).status();
+        const same = await post({ path: file, json: cur.json });
+        const unchanged = !!((await same.json()) as { unchanged?: boolean }).unchanged;
+        const enc = (await pg.request.get(`${api}?path=packages%2Fcontent%2Fdata%2F%252e%252e%2Fpackage.json`)).status();
+        const gate = { up: codes[0], out: codes[1], mon: codes[2], enc, xo, same: same.status(), unchanged };
+        if (gate.up !== 400 || gate.out !== 400 || gate.mon !== 400 || gate.enc !== 400 || gate.xo !== 403 || gate.same !== 200 || !gate.unchanged) all.push(`cổng /__dienvo/json: ${JSON.stringify(gate)}`);
+        console.log(`  live: ${file} sửa sống ${n1} → hoàn lại; cổng ${JSON.stringify(gate)}`);
+      }
+      // về URL ban đầu (không mang `tune`/`sel` sang các bước sau)
+      await pg.goto(url, { waitUntil: 'load' });
+      await pg.waitForFunction(() => !!window.__dienvo, undefined, { timeout: 120_000, polling: 250 });
+      await wait(3000);
+      await pg.evaluate(() => window.__dienvo!.presets.clearSlots());
+      await tid(pg, 'dienvo-mod-battle').click();
+    }
+
+    // 1) đấu trường phát lại (bấm đấu trường ở Soi tự sang Phát lại)
     for (const a of REPLAY_ARENAS) {
       const from = all.length;
       await openSec('scene');
       await tid(pg, `dienvo-arena-${a}`).click();
+      await pg.waitForFunction(() => window.__dienvo?.field.mode === 'replay', undefined, { timeout: 30_000, polling: 250 });
       await arenaOn(a);
       await wait(3000);
       const err = await pg.evaluate(() => window.__dienvo!.scene.error);

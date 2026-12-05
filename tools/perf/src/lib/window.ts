@@ -269,6 +269,19 @@ export interface DienVoDebug {
   scene: { running: { arena: string }; error: string; actionMode: boolean };
   act: { set(k: Record<string, unknown>): void; info(): { wave: number; waves: number; alive: number; kills: number } } | null;
   meters(): { fps: number; drawCalls: number; triangles: number; backend: string };
+  /** Chế độ sân (DV2-0c, game/dienvo/field.ts). */
+  field: { mode: 'soi' | 'replay' | 'action' | 'horde' };
+  /** Soi (game/dienvo/viewer.ts); null ở Chơi tay / `?dienvo=gm`. */
+  viewer: {
+    active: boolean;
+    busy: boolean;
+    error: string;
+    note: string;
+    shown: { kind: string; id: string; owner?: string };
+    sample(k: string): Promise<{ kind: string; id: string; owner?: string }>;
+  } | null;
+  /** Thanh thời gian (game/dienvo/transport.ts). */
+  time: { clock: number; frames: number; paused: boolean };
   /** Thư viện (DV2-0b, game/dienvo/library.ts + selection.ts): chọn như bấm ở Thư viện; đối tượng đang chọn. */
   select(kind: string, id: string, owner?: string): Promise<boolean>;
   readonly selection: { kind: string; id: string; owner?: string } | null;
@@ -290,6 +303,23 @@ export interface DienVoDebug {
     dirty(): Record<string, unknown>;
     resetAll(): void;
   } | null;
+  /** Bộ chỉnh A/B (DV2-1c, game/dienvo/presets.ts). */
+  presets: {
+    ab: { A: unknown; B: unknown; active: 'A' | 'B' | null };
+    capture(slot: 'A' | 'B'): void;
+    clearSlots(): void;
+    patchText(): string;
+    snapshot(): { k: Record<string, Record<string, unknown>>; j?: Record<string, unknown> };
+  };
+  /** JSON sống (DV2-1c, game/dienvo/liveData.ts). */
+  liveJson: {
+    load(path: string): Promise<{ path: string; orig: unknown; cur: unknown }>;
+    edit(path: string, ptr: string, value: unknown): Promise<void>;
+    patches(path: string): unknown[];
+    revert(path: string): void;
+    dirtyPaths(): string[];
+  };
+  lib: Record<string, { items: { kind: string; id: string; owner?: string; fx?: string[] }[] }[]>;
   /** Spike Biển Quái H0 (game/dienvo/crowd.ts). */
   crowd: {
     error: string | null;

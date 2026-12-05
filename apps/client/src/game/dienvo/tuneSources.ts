@@ -1,0 +1,17 @@
+// Nguồn code của từng nhóm sổ núm (DV2-1c): file + tên hằng `export const TÊN = tunables('<nhóm>', …)`, để "Chép bản vá" xuất được dòng
+// `đường/dẫn/file.ts: TÊN.khóa = giá trị` dán thẳng vào code. Không đổi chữ ký `tunables()` (hợp đồng DV2-1a).
+// THÊM NHÓM MỚI = thêm một dòng ở đây; tuneSources.test.ts quét mọi lời gọi `tunables('…')` trong apps/client/src và hỏng nếu thiếu/sai.
+
+export interface TuneSource {
+  /** Đường dẫn tương đối gốc repo. */
+  file: string;
+  /** Tên hằng được `export const` từ `tunables()`. */
+  name: string;
+}
+
+export const TUNE_SOURCES: Readonly<Record<string, TuneSource>> = {
+  'anim.footPin': { file: 'apps/client/src/game/character/ikpose.ts', name: 'FOOT_PIN' },
+  'anim.body': { file: 'apps/client/src/game/character/ktBody.ts', name: 'ANIM_BODY' },
+  'anim.chest': { file: 'apps/client/src/game/character/ktBody.ts', name: 'ANIM_CHEST' },
+  'anim.spring': { file: 'apps/client/src/game/character/overlap.ts', name: 'OVERLAP_TUNE' },
+};

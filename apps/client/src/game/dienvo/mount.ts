@@ -1,6 +1,7 @@
 // Điểm vào duy nhất của phòng tập Diễn Võ Trường. Chỉ được gọi sau cổng `import.meta.env.DEV && FLAGS.dienvo` (frameLoop.ts),
 // nên toàn bộ thư mục này và ui/dienvo bị loại khỏi bundle production. Không ghi gì lên server hay nhân vật thật.
 // Hai sân khấu: phát lại (`mountDienVo`, `IdleStage`) và Chơi tay (`mountDienVoAction`, `ActionStage`, Đ3); cùng một vỏ "Xưởng" (DV2-0a, ui/dienvo/shell).
+// Chế độ sân (DV2-0c, field.ts): Soi + Phát lại chạy trên `IdleStage` (đổi tại chỗ), Chơi tay + Biển Quái trên `ActionStage`.
 import { createRoot, type Root } from 'react-dom/client';
 import { createElement } from 'react';
 import type { Game } from '../engine';
@@ -18,14 +19,20 @@ import { DvAction } from './action';
 import { DV_CROWD_MON, DvCrowd } from './crowd';
 import { installErrLog } from './errlog';
 import type { DvLive } from './status';
+import { DvFieldCtl, fieldFromQuery, selFromQuery, type DvField } from './field';
 import { buildLibrary, findItem, persistSelection, pickItem, type DvLibrary } from './library';
 import { dvSelection, type DvKind, type DvSel } from './selection';
+import { addDevTick } from './ticks';
+import { DvViewer } from './viewer';
+import { DvViewOffset } from './viewOffset';
 import { Workbench } from '../../ui/dienvo/shell/Workbench';
 import { tuneRegistry } from '../../base/tune';
 import { dvTune, type DvTune } from './tune';
 import { knobHub } from '../../ui/dienvo/inspect/source';
 import { Probe, attachMeterChannels } from './probe';
 import { dvUndo, type UndoStack } from './undo';
+import { DvPresets, urlState } from './presets';
+import { installLiveHot, liveData, type LiveData } from './liveData';
 
 export interface DienVoCtx {
   eng: Game;
@@ -46,9 +53,18 @@ export interface DienVoCtx {
   shell: DvShell;
   /** Spike Biển Quái H0: bầy quái giả vẽ bằng VAT (`?crowd=<n>`, núm ở mục Chơi tay). */
   crowd: DvCrowd;
+  /** Chế độ sân (DV2-0c): Soi · Phát lại · Chơi tay · Biển Quái. */
+  field: DvFieldCtl;
+  /** Chế độ Soi (null ở sân khấu Chơi tay/Biển Quái và `?dienvo=gm`). */
+  viewer: DvViewer | null;
+  /** Căn tâm camera vào ô sân (`camera.setViewOffset`). */
+  view: DvViewOffset;
   /** Thư viện (DV2-0b): cây đối tượng theo mô-đun, dựng từ dữ liệu thật. */
   lib: DvLibrary;
-  /** Chọn một mục như bấm ở Thư viện (cảnh thì áp luôn); false nếu không có mục đó. Cho agent: `__dienvo.select('skill', id, 'kiem_tu')`. */
+  /**
+   * Chọn một mục như bấm ở Thư viện (cảnh thì áp luôn); false nếu không có mục đó. Cho agent: `__dienvo.select('skill', id, 'kiem_tu')`.
+   * Mục không phải cảnh đưa sân sang Soi (DV2-0c; ở Chơi tay/Biển Quái thì tải lại trang vào Soi).
+   */
   select(kind: DvKind, id: string, owner?: string): Promise<boolean>;
   /** Đối tượng đang chọn (`dvSelection`, selection.ts). */
   readonly selection: DvSel | null;
@@ -60,10 +76,20 @@ export interface DienVoCtx {
   knobs: typeof knobHub;
   /** Sổ núm `tunables()` (DV2-1a, base/tune.ts) cho agent: `__dienvo.tune.groups('anim.')`, `.list('anim.footPin')`, `.set('anim.chest', 'aimMax', 12)`, `.dirty()`. */
   tune: DvTune | null;
+  /** Bộ chỉnh có tên + khe A/B + xuất (DV2-1c, presets.ts): `save(name)`, `apply(name)`, `capture('A')`, `toggle()`, `compare(probe)`, `patchText()`. */
+  presets: DvPresets;
+  /** JSON sống (DV2-1c, liveData.ts; `live()` là trạng thái trận): `load(path)`, `edit(path, ptr, v)`, `patches(path)`, `save(path)` (cổng dev `/__dienvo/json`), `revert(path)`. */
+  liveJson: LiveData;
+}
+
+/** Lựa chọn từ URL (`sel=`, `owner=`) đặt một lần khi gắn bảng (trước lựa chọn đã nhớ của Thư viện). */
+function initSelection(): void {
+  const s = selFromQuery(location.search);
+  if (s) dvSelection.set(s);
 }
 
 /** Phần ngữ cảnh do từng loại sân khấu dựng; Thư viện + lựa chọn do khung chung gắn thêm. */
-type StageCtx = Omit<DienVoCtx, 'lib' | 'select' | 'selection' | 'undo' | 'probe' | 'knobs' | 'tune'> & { dispose(): void };
+type StageCtx = Omit<DienVoCtx, 'lib' | 'select' | 'selection' | 'undo' | 'probe' | 'knobs' | 'tune' | 'presets' | 'liveJson'> & { dispose(): void };
 
 /** Bầy quái giả của spike H0: theo `?crowd=` lúc mở (kèm camera xa), không thì chờ núm ở bảng. */
 function makeCrowd(eng: Game, target: () => { x: number; z: number }, cam: DvCamHost): DvCrowd {
@@ -114,6 +140,11 @@ function mountPanel(eng: Game, make: (fps: () => number) => StageCtx): void {
     return true;
   };
   Object.defineProperty(ctx, 'selection', { get: () => dvSelection.get(), enumerable: true });
+  // chọn đối tượng (không phải cảnh) ở Thư viện/palette/`select` → sân sang Soi (DV2-0c). Gắn SAU khi khôi phục lựa chọn đã nhớ:
+  // mở URL cũ (Phát lại, Chơi tay) không tự nhảy sang Soi
+  const dropFollow = dvSelection.on((s) => {
+    if (s && s.kind !== 'scene') ctx.field.set('soi', s);
+  });
   // Thanh tra (DV2-1b): hoàn tác, bộ đo (2 kênh mẫu từ số đo của chân), nguồn núm = sổ núm thật (DV2-1a, base/tune.ts)
   ctx.undo = dvUndo;
   const probe = new Probe();
@@ -122,6 +153,20 @@ function mountPanel(eng: Game, make: (fps: () => number) => StageCtx): void {
   ctx.knobs = knobHub;
   knobHub.setDefault(tuneRegistry);
   ctx.tune = tuneRegistry ? dvTune(tuneRegistry) : null;
+  // Bộ chỉnh A/B + JSON sống (DV2-1c); URL kịch bản có `tune`/`sel` thì áp lại đúng (URL cũ không có: không đổi gì)
+  ctx.liveJson = liveData;
+  const dropHot = installLiveHot(liveData);
+  ctx.presets = new DvPresets({ src: () => tuneRegistry, undo: dvUndo, live: liveData });
+  const fromUrl = urlState(location.search);
+  if (fromUrl.snap) void ctx.presets.applySnap(fromUrl.snap, false);
+  if (fromUrl.sel) {
+    const s = fromUrl.sel;
+    // cảnh đã nằm trong tham số kịch bản: chỉ đánh dấu chọn, không dựng lại trận
+    if (findItem(lib, s.kind, s.id, s.owner)) {
+      if (s.kind === 'scene') dvSelection.set(s);
+      else void ctx.select(s.kind, s.id, s.owner);
+    }
+  }
   root.render(createElement(Workbench, { ctx }));
   (window as unknown as { __dienvo?: unknown }).__dienvo = ctx;
   const stopWhenGone = window.setInterval(() => {
@@ -129,10 +174,12 @@ function mountPanel(eng: Game, make: (fps: () => number) => StageCtx): void {
     window.clearInterval(stopWhenGone);
     cancelAnimationFrame(raf);
     ctx.dispose();
+    dropFollow();
     dropProbe();
     probe.dispose();
     dvUndo.clear();
     knobHub.use(null);
+    dropHot();
     dropSel();
     dropErrLog();
     root?.unmount();
@@ -158,23 +205,46 @@ export function mountDienVo(eng: Game, stage: IdleStage): void {
       camHost,
     );
     const time = new Transport(eng, stage);
+    const offClock = addDevTick(eng, (dt) => time.tick(dt));
     // bảng bắt đầu từ đúng kịch bản của trận đầu (frameLoop dựng theo cùng tham số URL)
     const scene = new Scene(stage, scenarioFromQuery(location.search));
-    // URL chia sẻ (`?arena=` khác Hình nộm): dựng lại ngay để trận đầu đúng kịch bản (frameLoop chỉ dựng được Hình nộm/Ải Chủ kiểu cũ)
-    if (!FLAGS.dienvoGm) void scene.init().then(() => (needsApplyOnMount(location.search, scene.s) ? scene.apply() : undefined));
     const anim = new AnimBench(eng);
+    // Soi (DV2-0c): mặc định khi mở `?dienvo=1` không có tham số cảnh; `?dienvo=gm` luôn Phát lại (trận của server)
+    const viewer = FLAGS.dienvoGm ? null : new DvViewer(eng, stage, cam, anim, time);
+    const start: DvField = FLAGS.dienvoGm ? 'replay' : fieldFromQuery(location.search);
+    const field = new DvFieldCtl(start, {
+      swap: (to, rebuild) => {
+        if (to === 'soi') viewer?.activate();
+        else {
+          viewer?.deactivate();
+          if (rebuild) void scene.apply();
+        }
+      },
+      scenario: () => scene.s,
+    });
+    // chọn đấu trường ở nhóm Cảnh (hay Kiểm toàn bộ) khi đang Soi: rời Soi rồi dựng trận kịch bản
+    scene.preApply = () => field.markReplay();
+    initSelection();
+    if (start === 'soi') viewer?.activate();
+    // URL chia sẻ (`?arena=` khác Hình nộm): dựng lại ngay để trận đầu đúng kịch bản (frameLoop chỉ dựng được Hình nộm/Ải Chủ kiểu cũ)
+    else if (!FLAGS.dienvoGm) void scene.init().then(() => (needsApplyOnMount(location.search, scene.s) ? scene.apply() : undefined));
     const hud = new DvHud(eng, stage, () => (FLAGS.dienvoGm ? (stage.myPath?.() ?? 'kiem_tu') : scene.s.path));
     // nối server thật (`?dienvo=gm`): sân khấu phát trận của server, phòng tập không dựng trận mock
     if (FLAGS.dienvoGm) time.restartable = false;
-    else time.onRestart = () => scene.apply();
+    else time.onRestart = () => (field.mode === 'soi' && viewer ? viewer.restart() : scene.apply());
     const live = (): DvLive => {
       const st = stage.status();
       return { ended: st.ended, winner: st.winner, time: st.time };
     };
-    const ctx = { eng, stage, act: null, live, meters: () => sampleMeters(eng, fps()), cam, time, scene, anim, hud, shell: new DvShell(), crowd };
+    const view = new DvViewOffset(eng.camera, eng.renderer.domElement);
+    if (viewer) viewer.cellFit = () => view.fit();
+    const ctx = { eng, stage, act: null, live, meters: () => sampleMeters(eng, fps()), cam, time, scene, anim, hud, shell: new DvShell(), crowd, field, viewer, view };
     return {
       ...ctx,
       dispose: () => {
+        viewer?.dispose();
+        view.dispose();
+        offClock();
         crowd.dispose();
         cam.dispose();
         time.dispose();
@@ -205,16 +275,23 @@ export function mountDienVoAction(eng: Game, stage: ActionStage): void {
       camHost,
     );
     const time = new Transport(eng, null);
+    const offClock = addDevTick(eng, (dt) => time.tick(dt));
     const scene = new Scene(null, { ...scenarioFromQuery(location.search), arena: 'action' }, { action: true, runner: (s) => act.load(s) });
+    // Chơi tay / Biển Quái: đổi sang Soi hay Phát lại là sân khấu khác loại → tải lại trang (field.ts)
+    const field = new DvFieldCtl(FLAGS.horde ? 'horde' : 'action', { swap: () => undefined, scenario: () => scene.s });
+    initSelection();
     // frameLoop dựng trận đầu theo mặc định riêng của `?play=action` (cấp 8…): dựng lại ngay theo kịch bản của bảng
     void scene.apply();
     time.onRestart = () => act.restart();
     const anim = new AnimBench(eng);
     const hud = new DvHud(eng, stage, () => scene.s.path);
-    const ctx = { eng, stage: null, act, live: () => act.live(), meters: () => sampleMeters(eng, fps()), cam, time, scene, anim, hud, shell: new DvShell(), crowd };
+    const view = new DvViewOffset(eng.camera, eng.renderer.domElement);
+    const ctx = { eng, stage: null, act, live: () => act.live(), meters: () => sampleMeters(eng, fps()), cam, time, scene, anim, hud, shell: new DvShell(), crowd, field, viewer: null, view };
     return {
       ...ctx,
       dispose: () => {
+        view.dispose();
+        offClock();
         crowd.dispose();
         act.dispose();
         cam.dispose();

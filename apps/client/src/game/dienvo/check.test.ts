@@ -1,8 +1,8 @@
 import { describe, expect, it } from 'vitest';
-import { CHECK_KEY, checkSteps, loadRun, runCheck, saveRun, stepName, summarize, verdict, type CheckDeps, type CheckSample } from './check';
+import { CHECK_KEY, LIB_CHECK_MODULES, SOI_STEPS, checkSteps, loadRun, runCheck, saveRun, stepName, summarize, verdict, type CheckDeps, type CheckSample } from './check';
 import { DV_ARENAS, type DvArena } from './scene';
 import { DV_SECTIONS } from './modules';
-import { LIB_CHECK_MODULES } from './check';
+import { STEP_SEC } from './transport';
 
 const OK: CheckSample = { errors: [], drawCalls: 40, triangles: 9000, sceneError: '', arenaOk: true, panelOk: true };
 
@@ -22,11 +22,19 @@ describe('Kiểm toàn bộ: trình tự', () => {
     // Thanh tra (DV2-1b) sau Thư viện, trước Chơi tay
     expect(names.indexOf('insp')).toBeGreaterThan(names.indexOf('lib:item'));
     expect(names.indexOf('insp')).toBeLessThan(names.indexOf('arena:action'));
+    // Bộ chỉnh A/B (DV2-1c) ngay sau Thanh tra, trước Chơi tay
+    expect(names.indexOf('ab')).toBe(names.indexOf('insp') + 1);
+    expect(names.indexOf('ab')).toBeLessThan(names.indexOf('arena:action'));
     // Chơi tay đi sau mọi đấu trường phát lại (chỉ một lần tải lại trang)
     const iAct = names.indexOf('arena:action');
     expect(names.slice(0, iAct).every((n) => n !== 'arena:action')).toBe(true);
     expect(names.slice(iAct + 1).every((n) => n.startsWith('sec:'))).toBe(true);
     expect(names.slice(iAct + 1)).toContain('sec:play');
+  });
+  it('Soi mỗi loại đối tượng rồi Thanh thời gian đi đầu (trước mọi đấu trường)', () => {
+    const names = checkSteps().map(stepName);
+    expect(names.slice(0, SOI_STEPS.length + 1)).toEqual([...SOI_STEPS.map((k) => `soi:${k}`), 'time']);
+    for (const k of ['char', 'clip', 'skill', 'monster', 'boss', 'item']) expect(names).toContain(`soi:${k}`);
   });
 });
 
@@ -39,6 +47,11 @@ describe('Kiểm toàn bộ: phán', () => {
     expect(r.ok).toBe(false);
     expect(r.why).toEqual(['errors', 'blank', 'scene', 'arena', 'panel']);
     expect(verdict({ kind: 'sec', sec: 'hud' }, { ...OK, triangles: 0 }).why).toEqual(['blank']);
+  });
+  it('Soi sai/lỗi dựng và Bước không cộng đúng một khung', () => {
+    expect(verdict({ kind: 'soi', sel: 'skill' }, { ...OK, soiOk: false }).why).toEqual(['soi']);
+    expect(verdict({ kind: 'time' }, { ...OK, timeOk: false })).toMatchObject({ step: 'time', ok: false, why: ['time'] });
+    expect(verdict({ kind: 'time' }, { ...OK, timeOk: true }).ok).toBe(true);
   });
   it('tóm tắt đếm bước qua/hỏng và tổng lỗi', () => {
     const rs = [verdict({ kind: 'sec', sec: 'fx' }, OK), verdict({ kind: 'sec', sec: 'ui' }, { ...OK, errors: ['a', 'b'] })];
@@ -66,13 +79,22 @@ describe('Kiểm toàn bộ: tiến độ qua lần tải lại', () => {
 });
 
 describe('Kiểm toàn bộ: bộ chạy', () => {
-  const deps = (action: boolean, log: string[], errs: string[][] = [], inspOk = true): CheckDeps => {
+  const deps = (action: boolean, log: string[], errs: string[][] = [], clockStep = STEP_SEC, inspOk = true, abOk = true): CheckDeps => {
     let arena: DvArena = action ? 'action' : 'dummy';
+    let soi = false;
     return {
+      soi: async (k) => {
+        log.push(`soi:${k}`);
+        soi = true;
+      },
+      soiOk: () => soi,
+      stepClock: async () => clockStep,
+      inSoi: () => soi,
       actionMode: action,
       setArena: async (a) => {
         log.push(`set:${a}`);
         arena = a;
+        soi = false;
       },
       setSec: (t) => void log.push(`sec:${t}`),
       running: () => ({ arena, error: '' }),
@@ -82,6 +104,10 @@ describe('Kiểm toàn bộ: bộ chạy', () => {
       inspect: async () => {
         log.push('insp');
         return inspOk;
+      },
+      ab: async () => {
+        log.push('ab');
+        return abOk;
       },
       meters: () => ({ drawCalls: 10, triangles: 100 }),
       takeErrors: () => errs.shift() ?? [],
@@ -101,18 +127,45 @@ describe('Kiểm toàn bộ: bộ chạy', () => {
     expect(saved.next).toBe(iAct);
     expect(saved.results.length).toBe(iAct);
     expect(saved.results.every((r) => r.ok)).toBe(true);
-    // đấu trường đầu đang chạy sẵn: không đặt lại
-    expect(log[0]).not.toBe('set:dummy');
+    // Soi đi trước; đấu trường đầu dựng lại (rời Soi) đúng một lần
+    expect(log.slice(0, SOI_STEPS.length)).toEqual(SOI_STEPS.map((k) => `soi:${k}`));
+    expect(log.filter((l) => l === 'set:dummy')).toHaveLength(1);
     expect(log).toContain('lib:skill');
     expect(log.indexOf('insp')).toBeGreaterThan(log.indexOf('lib:item'));
   });
 
   it('bước Thanh tra hỏng (núm không về gốc / bộ đo không có số) thì báo "panel"', async () => {
     const s = mem();
-    await runCheck(deps(false, [], [], false), { next: 0, results: [] }, undefined, s);
+    await runCheck(deps(false, [], [], STEP_SEC, false), { next: 0, results: [] }, undefined, s);
     const r = loadRun(s)!.results.find((x) => x.step === 'insp')!;
     expect(r.ok).toBe(false);
     expect(r.why).toEqual(['panel']);
+  });
+
+  it('bước Bộ chỉnh hỏng (A/B không đúng giá trị / xuất không khứ hồi) thì báo "panel"', async () => {
+    const s = mem();
+    const log: string[] = [];
+    await runCheck(deps(false, log, [], STEP_SEC, true, false), { next: 0, results: [] }, undefined, s);
+    expect(log.indexOf('ab')).toBe(log.indexOf('insp') + 1);
+    const r = loadRun(s)!.results.find((x) => x.step === 'ab')!;
+    expect(r.ok).toBe(false);
+    expect(r.why).toEqual(['panel']);
+  });
+
+  it('từ Chơi tay: bước Soi lưu tiến độ rồi dừng để tải lại sang sân khấu phát lại', async () => {
+    const s = mem();
+    const log: string[] = [];
+    const out = await runCheck(deps(true, log), { next: 0, results: [] }, undefined, s);
+    expect(out).toBeNull();
+    expect(log).toEqual(['soi:char']);
+    expect(loadRun(s)).toEqual({ next: 0, results: [] });
+  });
+
+  it('Bước cộng sai độ dài khung thì bước Thanh thời gian hỏng', async () => {
+    const s = mem();
+    const iTime = checkSteps().findIndex((x) => x.kind === 'time');
+    await runCheck(deps(false, [], [], 2 * STEP_SEC), { next: iTime, results: [] }, undefined, s);
+    expect(loadRun(s)!.results[0]).toMatchObject({ step: 'time', ok: false, why: ['time'] });
   });
 
   it('sau khi tải lại vào Chơi tay: chạy tiếp tới hết, xóa tiến độ, trả đủ kết quả', async () => {
