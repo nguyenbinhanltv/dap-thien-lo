@@ -110,19 +110,25 @@ function go(ctx: DienVoCtx, run: CheckRun): void {
 }
 
 /**
+ * Chạy tiếp lượt kiểm đang dở sau khi trang tải lại (vào/ra Chơi tay, vào Soi). Gắn ở vỏ (luôn có), không ở nút: trang tải lại có thể mở
+ * mô-đun khác Trận (Soi theo lựa chọn đã nhớ), khi đó Thanh tra không có nút này.
+ */
+export function useCheckResume(ctx: DienVoCtx): void {
+  useEffect(() => {
+    const saved = loadRun();
+    if (saved) go(ctx, saved);
+    // chỉ khi gắn vỏ
+  }, []);
+}
+
+/**
  * Nút Kiểm toàn bộ (Đ4, DV2-0c): Soi mỗi loại đối tượng + Thanh thời gian, rồi mọi đấu trường (kể cả Chơi tay, tải lại trang một lần), mọi mục của Thanh tra
  * (mô-đun Trận) và Thư viện từng mô-đun, rồi hiện tóm tắt.
- * Đang dở mà trang tải lại (vào/ra Chơi tay) thì tự chạy tiếp khi Thanh tra gắn lại (tiến độ ở sessionStorage).
+ * Đang dở mà trang tải lại (vào/ra Chơi tay) thì tự chạy tiếp khi vỏ gắn lại (tiến độ ở sessionStorage, `useCheckResume`).
  */
 export function CheckButton({ ctx }: { ctx: DienVoCtx }) {
   const { busy, res } = useSyncExternalStore(subscribe, () => live);
   const total = checkSteps().length;
-
-  useEffect(() => {
-    const saved = loadRun();
-    if (saved) go(ctx, saved);
-    // chỉ khi gắn bảng
-  }, []);
 
   const sum = res ? summarize(res) : null;
   return (

@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from 'react';
 import { t } from '@dtl/content';
 import type { DienVoCtx } from '../../../game/dienvo/mount';
 import { pickItem } from '../../../game/dienvo/library';
+import { useCheckResume } from '../CheckButton';
 import { Palette } from '../Palette';
 import { FieldBar } from './FieldBar';
 import { Footer } from './Footer';
@@ -29,6 +30,7 @@ export function Workbench({ ctx }: { ctx: DienVoCtx }) {
   const actionMode = !!ctx.act;
   useShellKeys(shell, actionMode);
   useTimeKeys(ctx.time);
+  useCheckResume(ctx);
   const { shown, cols, mod } = shell;
   const field = ctx.field.mode;
   useEffect(() => ctx.field.onChange(() => bump((n) => n + 1)), [ctx]);
