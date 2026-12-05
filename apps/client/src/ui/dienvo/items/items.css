@@ -1,8 +1,10 @@
 /* Mô-đun Vật phẩm của Diễn Võ Trường (DV2-5a): tấm giấy phủ ô sân, lưới icon trang bị + thẻ món đồ. Chỉ token --u-tm-*; không border-radius; chữ ≥ 12 px. */
 
 /* tấm giữa: cùng ô lưới với sân (thanh thời gian ẩn ở mô-đun này), nền giấy che canvas phía sau */
-.dv-items { grid-area: stage; display: flex; flex-direction: column; min-width: 0; min-height: 0; overflow: hidden; background: var(--u-tm-paper); box-shadow: inset 0 0 0 1px var(--u-tm-paper-line); }
-.dv-it-bar { flex-shrink: 0; border-bottom: 1px solid var(--u-tm-paper-line); }
+/* nền giấy nằm ở từng phần (không ở tấm): ô xem trước 3D của dải dưới là cửa sổ trong suốt nhìn xuống canvas (DV2-5b) */
+.dv-items { grid-area: stage; display: flex; flex-direction: column; min-width: 0; min-height: 0; overflow: hidden; box-shadow: inset 0 0 0 1px var(--u-tm-paper-line); pointer-events: none; }
+.dv-items > * { pointer-events: auto; }
+.dv-it-bar { flex-shrink: 0; border-bottom: 1px solid var(--u-tm-paper-line); background: var(--u-tm-paper); }
 .dv-it-h { border-bottom: 0; }
 .dv-it-tools { display: flex; flex-wrap: wrap; gap: 4px 12px; padding: 0 10px 6px; }
 .dv-it-grp { display: inline-flex; flex-wrap: wrap; gap: 2px; }
@@ -11,7 +13,7 @@
 .dv-it-chip[aria-pressed='true'] { color: var(--u-tm-ink); font-weight: 600; background: color-mix(in srgb, var(--u-tm-gold) 22%, var(--u-tm-paper)); border-color: var(--u-tm-gold); }
 .dv-it-chip small { font-size: 12px; font-weight: 400; color: var(--u-tm-ink-dim); font-variant-numeric: tabular-nums; }
 
-.dv-it-body { flex: 1; min-height: 0; display: grid; grid-template-columns: minmax(0, 1fr) 236px; }
+.dv-it-body { flex: 1; min-height: 0; display: grid; grid-template-columns: minmax(0, 1fr) 236px; background: var(--u-tm-paper); }
 
 /* lưới: nhóm theo ô trang bị (hàng = cảnh giới, cột = phẩm chất), nhóm xếp tràn dòng */
 .dv-it-grid { min-height: 0; overflow: auto; display: flex; flex-wrap: wrap; align-content: flex-start; gap: 10px 14px; padding: 8px 8px 12px; }
@@ -57,6 +59,54 @@
 .dv-it-odds td i { display: block; height: 6px; background: var(--u-tm-wash); }
 .dv-it-odds tr[data-on='true'] th { font-weight: 600; }
 .dv-it-odds tr[data-on='true'] td i { background: var(--u-tm-jade); }
+
+/* ── DV2-5b: dải dưới = ô xem trước 3D (trái) + Luyện Bảo mô phỏng (phải) ── */
+.dv-it-lab { flex: 0 0 236px; min-height: 0; display: grid; grid-template-columns: 210px minmax(0, 1fr); border-top: 1px solid var(--u-tm-gold); pointer-events: none; }
+.dv-it-sub { margin: 0; font-size: 13px; font-weight: 600; letter-spacing: 0.04em; white-space: nowrap; }
+.dv-it-pvcol { display: flex; flex-direction: column; min-height: 0; border-right: 1px solid var(--u-tm-paper-line); }
+.dv-it-lab[data-pv='false'] .dv-it-pvcol { background: var(--u-tm-paper); pointer-events: auto; }
+.dv-it-pvh { display: flex; align-items: center; justify-content: space-between; gap: 6px; padding: 4px 8px; background: var(--u-tm-paper); border-bottom: 1px solid var(--u-tm-paper-line); pointer-events: auto; }
+.dv-it-pvoff { margin: 0; padding: 6px 8px; }
+/* cửa sổ trong suốt: canvas game hiện qua (camera căn tâm vào đây); chuột xuyên qua tới canvas trừ nút */
+.dv-it-pv { position: relative; flex: 1; min-height: 0; box-shadow: inset 0 0 0 1px var(--u-tm-gold), inset 0 0 0 3px color-mix(in srgb, var(--u-tm-paper) 70%, transparent); pointer-events: none; }
+.dv-it-pv-bar { position: absolute; left: 6px; bottom: 6px; display: flex; gap: 4px; pointer-events: auto; }
+.dv-it-pv-bar .dv-it-chip { background: var(--u-tm-paper); }
+.dv-it-forge { min-height: 0; overflow: auto; display: flex; flex-direction: column; gap: 3px; padding: 4px 10px 6px; background: var(--u-tm-paper); pointer-events: auto; }
+.dv-it-forge > * { flex-shrink: 0; }
+.dv-it-fh { display: flex; align-items: baseline; gap: 8px; min-width: 0; }
+.dv-it-fh .dv-col-sub { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.dv-it-forge .dv-it-tools { padding: 0; }
+.dv-it-seed { font-size: 12px; color: var(--u-tm-ink-dim); font-variant-numeric: tabular-nums; align-self: center; padding-right: 4px; }
+.dv-it-ftab { width: 100%; border-collapse: collapse; font-size: 12px; font-variant-numeric: tabular-nums; }
+.dv-it-ftab caption { caption-side: bottom; padding-top: 2px; text-align: left; color: var(--u-tm-ink-dim); }
+.dv-it-ftab th, .dv-it-ftab td { padding: 1px 4px; text-align: right; white-space: nowrap; border-bottom: 1px solid var(--u-tm-paper-line); }
+.dv-it-ftab th[scope='row'], .dv-it-ftab thead th:first-child { text-align: left; font-weight: 400; }
+.dv-it-ftab thead th { font-weight: 600; color: var(--u-tm-ink-dim); }
+.dv-it-ftab small { font-size: 12px; color: var(--u-tm-ink-dim); }
+/* cột "Rèn được": thanh mực = tỉ lệ rèn được, vạch kim = tỉ lệ lý thuyết; số đè lên đầu phải */
+.dv-it-bar-c { position: relative; width: 34%; min-width: 120px; }
+.dv-it-bt { position: absolute; inset: 3px 4px; }
+.dv-it-bt i { position: absolute; left: 0; top: 0; bottom: 0; background: color-mix(in srgb, var(--u-tm-ink-dim) 35%, transparent); }
+.dv-it-bt b { position: absolute; top: -2px; bottom: -2px; width: 2px; margin-left: -1px; background: var(--u-tm-gold-deep); }
+.dv-it-bar-c > span:last-child { position: relative; }
+.dv-it-ftot { margin: 0; font-size: 12px; color: var(--u-tm-ink-dim); }
+
+/* Thanh tra: Mặc thử + So DPS — bảng trước/sau, thanh ngọc = tăng, mực = giảm */
+.dv-it-try { display: grid; gap: 4px; margin-top: 6px; padding-top: 6px; border-top: 1px solid var(--u-tm-gold); }
+.dv-it-swap, .dv-it-kill { margin: 0; font-size: 12px; color: var(--u-tm-ink-dim); }
+.dv-it-act { display: flex; gap: 4px; }
+.dv-it-diff { width: 100%; border-collapse: collapse; font-size: 12px; font-variant-numeric: tabular-nums; }
+.dv-it-diff caption { padding: 2px 0; font-weight: 600; text-align: left; }
+.dv-it-diff th, .dv-it-diff td { padding: 1px 3px; text-align: right; white-space: nowrap; border-bottom: 1px solid var(--u-tm-paper-line); }
+.dv-it-diff th[scope='row'], .dv-it-diff thead th:first-child { text-align: left; font-weight: 400; color: var(--u-tm-ink-dim); }
+.dv-it-diff thead th { font-weight: 600; color: var(--u-tm-ink-dim); }
+.dv-it-d { position: relative; width: 34%; }
+.dv-it-d i { position: absolute; left: 3px; top: 50%; height: 6px; transform: translateY(-50%); background: var(--u-tm-wash); }
+.dv-it-d span { position: relative; }
+.dv-it-diff tr[data-trend='up'] .dv-it-d i { background: color-mix(in srgb, var(--u-tm-jade) 45%, transparent); }
+.dv-it-diff tr[data-trend='down'] .dv-it-d i { background: color-mix(in srgb, var(--u-tm-ink) 35%, transparent); }
+.dv-it-diff tr[data-trend='up'] .dv-it-d span { color: var(--u-tm-jade); font-weight: 600; }
+.dv-it-diff tr[data-trend='down'] .dv-it-d span { color: var(--u-tm-ink); font-weight: 600; }
 
 /* màn hẹp: lưới quá chật — chỉ giữ Thanh tra (ngăn kéo đáy) */
 @media (max-width: 700px) {
