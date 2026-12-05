@@ -9,6 +9,7 @@ import { soiSample } from '../../game/dienvo/viewer';
 import { labCheck } from '../../game/dienvo/clipLab';
 import { moduleOfKind, pickItem } from '../../game/dienvo/library';
 import { dvSelection } from '../../game/dienvo/selection';
+import { labBench } from '../../game/dienvo/itemLab';
 import { logger } from '../../base/log';
 import { openBlock } from './inspect/InspectBody';
 import { abCheck, knobUndoCheck, probeCheck } from './inspect/selfCheck';
@@ -40,6 +41,8 @@ function depsOf(ctx: DienVoCtx): CheckDeps {
       ctx.shell.setShown(true);
       if (!ctx.shell.cols.lib) ctx.shell.toggleCol('lib');
       const first = ctx.lib[m][0]?.items[0];
+      // Vật phẩm (DV2-5b): ô xem trước 3D tắt thì canvas dừng vẽ (draw 0 = "khung trống"); bước kiểm luôn mở ô xem trước
+      if (m === 'item') labBench().set({ preview: true });
       ctx.shell.setMod(m);
       if (first) await pickItem(ctx, first);
     },

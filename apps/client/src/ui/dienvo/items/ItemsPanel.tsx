@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState, useSyncExternalStore, type ReactNode } from 'react';
+import { useEffect, useMemo, useState, type ReactNode } from 'react';
 import { IDLE_GEAR_SLOTS, realmStartLevel, type Quality } from '@dtl/shared';
 import { t } from '@dtl/content';
 import { contentIconStatus, onContentIcons, type ContentIconStatus } from '../../ContentIcon';
@@ -26,12 +26,11 @@ import {
 } from '../../../game/dienvo/items';
 import '../../idle/idle.css';
 import '../../idle/gear.css';
+import { ItemsLab } from './ItemsLab';
+import { useItemView } from './hooks';
 import './items.css';
 
-/** Trạng thái xem chung (lưới + Thanh tra). */
-export function useItemView(b: ItemBench = itemBench()): ItemView {
-  return useSyncExternalStore(b.on, b.get, b.get);
-}
+export { useItemView } from './hooks';
 
 /** Trạng thái ô atlas của mọi icon trang bị, vẽ lại khi manifest/bảng tải xong. */
 function useIconStatus(ids: readonly string[]): Map<string, ContentIconStatus> {
@@ -225,7 +224,8 @@ function Card({ v }: { v: ItemView }) {
 }
 
 /**
- * Tấm giữa của mô-đun Vật phẩm (DV2-5a): phủ ô sân (nền giấy; canvas vẫn chạy phía sau, đồng hồ/số đo không đổi), lưới icon + thẻ món đồ.
+ * Tấm giữa của mô-đun Vật phẩm (DV2-5a): phủ ô sân (nền giấy), lưới icon + thẻ món đồ; dải dưới (DV2-5b) = ô xem trước 3D (cửa sổ nhìn xuống
+ * canvas, tắt thì canvas dừng vẽ) + Luyện Bảo mô phỏng.
  * Bấm một ô = chọn món như ở Thư viện (`pickItem`: lựa chọn + Gần đây) và đặt phẩm của ô cho thẻ.
  */
 export function ItemsPanel({ ctx }: { ctx: DienVoCtx }) {
@@ -241,6 +241,7 @@ export function ItemsPanel({ ctx }: { ctx: DienVoCtx }) {
         <Grid ctx={ctx} v={v} b={b} st={st} />
         <Card v={v} />
       </div>
+      <ItemsLab ctx={ctx} />
     </section>
   );
 }
