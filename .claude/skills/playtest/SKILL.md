@@ -5,7 +5,7 @@ description: "Run Đạp Thiên Lộ locally (Colyseus server + Vite client) on 
 
 # Playtest and load test
 
-Current state (2026-12): `pnpm dev` opens the **idle game** directly; it is the only game (the Sandbox server, `?game=sandbox`/`old`, `?vfxlab`, `?animlab`, the Lab overlay and the F3 GM panel were removed in W3/W4). For testing skills and bosses use the client-only lab below. Default style is Thủy Mặc; `?style=goc` is the unstyled original. Tables are created when the server starts (no migrate step needed). Test accounts are any display name.
+Current state (2026-12): `pnpm dev` opens the **idle game** directly; it is the only game (the Sandbox server, `?game=sandbox`/`old`, `?vfxlab`, `?animlab`, the Lab overlay and the F3 GM panel were removed in W3/W4). For testing skills, characters, bosses and camera use the Diễn Võ Trường practice room below. Default style is Thủy Mặc; `?style=goc` is the unstyled original. Tables are created when the server starts (no migrate step needed). Test accounts are any display name.
 
 ## Always mute
 
@@ -62,14 +62,16 @@ Many worktrees can run `pnpm dev` together, but each needs its own port pair. Ne
 - Scripted real-server check: `PORT=27xx CLIENT_PORT=51xx pnpm shots idlestage --mode action --server 1 --query "play=horde&style=thuymac" --secs 120 --out <dir>` starts its own dev server with a temp DB, plays a level-1 run on autopilot and writes `reports` / `runEnds` (with `previewLabel` and `reward`) to `perf-action.json`.
 - The user playtest checklist (G2) is in `docs/handbook/horde.md`.
 
-## Testing skills and bosses (client-only lab)
+## Diễn Võ Trường: measure and tune visuals (client-only, dev build)
 
-Dev build only, no Sandbox server needed (it replays a deterministic idle battle on the real idle stage, so VFX/clips/telegraphs/damage numbers use the game's own pipeline; nothing is sent to the server). Details: `docs/handbook/dien-vo-truong.md`.
+The practice room `?dienvo=1` is the tool for anything you need to look at, measure or tune: skills/VFX, characters/clips/gait, monsters/bosses, camera framing, items. It replaces the one-off harness scripts in scratchpads (`drive.mjs`, `stance.mjs`, `loidinh.mjs`, `sheet.py`… of polish rounds #C60–#C80): do not write a new harness when the room already measures it. Full manual: `docs/handbook/dien-vo-truong.md` (sections "API agent `__dienvo`" and "Polish dùng phòng tập").
 
-- Cast a skill on dummies: `http://localhost:5197/?mute=1&idle=mock&lab=<skillId>&path=kiem_tu|tuyet_thuc&level=60&dummies=3`.
-- Look at a boss (model, skills, telegraphs): `...&idle=mock&lab=boss&stage=<stageId>&tier=<tier>` (for example `lab=boss&stage=ai_nk_1&tier=10`).
-- Console: `__idleLab.skills('kiem_tu')` lists skills; `__idleLab.run({ skill, path, level, dummies, boss, stage, tier, seed, secs })` switches the experiment in place.
-- Screenshots: `pnpm shots idlestage --out <dir> --query "idle=mock&lab=..."` (add `--renderer webgl2` to check the fallback renderer; the console must stay clean and the frame must not go black).
+- Open on your private client port, always muted: `http://localhost:5197/?mute=1&dienvo=1` (Soi field), `...&dienvo=1&play=action&path=kiem_tu&level=30&stage=ai_nk_1&tier=1&seed=7` (manual-play field, needed for the gait room), `...&dienvo=1&play=horde` (horde). Nothing is sent to the server (except `?dienvo=gm`, which needs `IDLE_DEV_GM=1`).
+- Drive it from the console or Playwright (`page.evaluate`) through the typed API, never by clicking pixels: `__dienvo.help()` lists every command; groups `pick` (select object / field / module), `knob` (live client-side visual constants + A/B presets + `knob.preset.patch()` code patch), `run` (measurements: `run.skill()`, `run.skills()`, `run.locoAb(id)`, `run.monsters()`, `run.monAttack()`, `run.probe(ms)`, `run.check()`), `read` (`read.markdown(kind)`, `read.last()`), `shot` (`shot.cell()` data URL), `camRoom`, `events`. Errors are `DvApiError` with a `code` (`unavailable`, `not_found`, `bad_arg`, `busy`, `timeout`, `failed`): branch on the code, do not swallow it.
+- One polish round: pick the object → save slot A → change knobs (or JSON live edits for FX timelines) → save slot B → measure both → paste `knob.preset.patch()` lines into the `tunables()` spec (the room never writes code; FX JSON is saved with "Lưu vào JSON") → run the regression suite. There are no knobs for simulation/timing/rewards (`packages/shared`).
+- Regression suite (needs no human): `PORT=27xx CLIENT_PORT=53xx pnpm shots dienvo --suite --out <dir>` (starts its own dev server on a temp DB; first run on a machine writes the baseline outside the repo, `D:\claude-tmp\dv2-baseline\<renderer>.json` by default). Get a baseline on `main` first (`--update-baseline` if the old one is stale), then run `--suite` on your branch: it exits non-zero on console errors, black frames, failed checks or any metric regressing past `REGRESS_TOL`; `--allow-regress` only warns (explain intended regressions in the PR), `--full` runs the long check, add `--renderer webgl2` for the fallback. `SHOT_GOTO_MS` raises the page-load timeout (the suite sets 180000 itself).
+- The old lab without the shell still works for quick looks: `http://localhost:5197/?mute=1&idle=mock&lab=<skillId>&path=kiem_tu|tuyet_thuc&level=60&dummies=3`, or `...&lab=boss&stage=<stageId>&tier=<tier>`; console `__idleLab.skills('kiem_tu')`, `__idleLab.run({ skill, path, level, dummies, boss, stage, tier, seed, secs })`.
+- Screenshots of the game stage itself: `pnpm shots idlestage --out <dir> --query "idle=mock&lab=..."` or `--mode action` (add `--renderer webgl2`; the console must stay clean and the frame must not go black). If you touch game code, also check `pnpm shots idlestage --mode action` stays at draw p95 ~79 / max ~109.
 - `__game.info()` returns `{ backend, drawCalls, triangles, geometries, textures, frames, ... }`; draw calls and triangles are those of the last frame summed over all passes (`renderer.info.autoReset = false`, reset at the start of `frame()`); 0 while loading.
 
 ## Load test
