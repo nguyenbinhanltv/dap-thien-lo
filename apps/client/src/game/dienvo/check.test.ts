@@ -19,6 +19,9 @@ describe('Kiểm toàn bộ: trình tự', () => {
     for (const m of LIB_CHECK_MODULES) expect(names).toContain(`lib:${m}`);
     // Thư viện kiểm ở sân khấu phát lại, trước Chơi tay
     expect(names.indexOf('lib:item')).toBeLessThan(names.indexOf('arena:action'));
+    // Thanh tra (DV2-1b) sau Thư viện, trước Chơi tay
+    expect(names.indexOf('insp')).toBeGreaterThan(names.indexOf('lib:item'));
+    expect(names.indexOf('insp')).toBeLessThan(names.indexOf('arena:action'));
     // Chơi tay đi sau mọi đấu trường phát lại (chỉ một lần tải lại trang)
     const iAct = names.indexOf('arena:action');
     expect(names.slice(0, iAct).every((n) => n !== 'arena:action')).toBe(true);
@@ -63,7 +66,7 @@ describe('Kiểm toàn bộ: tiến độ qua lần tải lại', () => {
 });
 
 describe('Kiểm toàn bộ: bộ chạy', () => {
-  const deps = (action: boolean, log: string[], errs: string[][] = []): CheckDeps => {
+  const deps = (action: boolean, log: string[], errs: string[][] = [], inspOk = true): CheckDeps => {
     let arena: DvArena = action ? 'action' : 'dummy';
     return {
       actionMode: action,
@@ -76,6 +79,10 @@ describe('Kiểm toàn bộ: bộ chạy', () => {
       panelShown: () => true,
       pickLib: async (m) => void log.push(`lib:${m}`),
       libShown: () => true,
+      inspect: async () => {
+        log.push('insp');
+        return inspOk;
+      },
       meters: () => ({ drawCalls: 10, triangles: 100 }),
       takeErrors: () => errs.shift() ?? [],
       warmAction: () => void log.push('warm'),
@@ -97,6 +104,15 @@ describe('Kiểm toàn bộ: bộ chạy', () => {
     // đấu trường đầu đang chạy sẵn: không đặt lại
     expect(log[0]).not.toBe('set:dummy');
     expect(log).toContain('lib:skill');
+    expect(log.indexOf('insp')).toBeGreaterThan(log.indexOf('lib:item'));
+  });
+
+  it('bước Thanh tra hỏng (núm không về gốc / bộ đo không có số) thì báo "panel"', async () => {
+    const s = mem();
+    await runCheck(deps(false, [], [], false), { next: 0, results: [] }, undefined, s);
+    const r = loadRun(s)!.results.find((x) => x.step === 'insp')!;
+    expect(r.ok).toBe(false);
+    expect(r.why).toEqual(['panel']);
   });
 
   it('sau khi tải lại vào Chơi tay: chạy tiếp tới hết, xóa tiến độ, trả đủ kết quả', async () => {

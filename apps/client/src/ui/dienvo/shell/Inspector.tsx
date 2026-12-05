@@ -18,6 +18,7 @@ import { StatusBar } from '../StatusBar';
 import { SwordGroup } from '../SwordGroup';
 import { CameraGroup, TimeGroup } from '../TimeGroup';
 import { UiGroup } from '../UiGroup';
+import { InspectBlocks, SelTitle } from '../inspect/InspectBody';
 
 /** Ruột từng mục của mô-đun Trận = đúng các nhóm của thẻ cũ (Đ2/Đ3), không đổi logic. */
 function SectionBody({ ctx, k }: { ctx: DienVoCtx; k: DvSection }) {
@@ -80,8 +81,9 @@ function Section({ shell, k, children }: { shell: DvShell; k: DvSection; childre
 }
 
 /**
- * Cột phải Thanh tra (DV2-0a). Mô-đun Trận: thanh trạng thái, hàng công cụ (Chia sẻ kịch bản, Kiểm toàn bộ) và các mục gập
- * (= thẻ cũ: Trận · Chơi tay · Chiêu/VFX · Thời gian/Camera · HUD · Màn UI; nhớ mục mở ở localStorage). Mô-đun khác: "sắp có".
+ * Cột phải Thanh tra. Mọi mô-đun (DV2-1b): tiêu đề đối tượng đang chọn (`dvSelection`) + Hoàn tác/Làm lại, rồi ba mục chung Núm (nguồn núm lọc
+ * theo mô-đun; chưa có núm thì "sắp có") · Số đo (`ctx.probe`) · Ghi chú (theo đối tượng). Mô-đun Trận (DV2-0a) thêm trước đó: thanh trạng thái,
+ * hàng công cụ (Chia sẻ kịch bản, Kiểm toàn bộ) và các mục gập = thẻ cũ (Trận · Chơi tay · Chiêu/VFX · Thời gian/Camera · HUD · Màn UI).
  */
 export function Inspector({ ctx, shell }: { ctx: DienVoCtx; shell: DvShell }) {
   const mod = shell.mod;
@@ -92,7 +94,8 @@ export function Inspector({ ctx, shell }: { ctx: DienVoCtx; shell: DvShell }) {
         <span className="dv-col-sub">{moduleLabel(mod)}</span>
       </h3>
       <div className="dv-col-body">
-        {moduleReady(mod) ? (
+        <SelTitle ctx={ctx} />
+        {moduleReady(mod) && (
           <>
             <StatusBar ctx={ctx} />
             {!FLAGS.dienvoGm && (
@@ -108,13 +111,10 @@ export function Inspector({ ctx, shell }: { ctx: DienVoCtx; shell: DvShell }) {
                 </Section>
               ))}
             </div>
-            <p className="dv-hint">{FLAGS.dienvoGm ? t('dienvo.hint_gm') : t('dienvo.hint')}</p>
           </>
-        ) : (
-          <p className="dv-soon" data-testid="dienvo-insp-soon">
-            {t('dienvo.insp.soon', { name: moduleLabel(mod) })}
-          </p>
         )}
+        <InspectBlocks ctx={ctx} mod={mod} />
+        {moduleReady(mod) && <p className="dv-hint">{FLAGS.dienvoGm ? t('dienvo.hint_gm') : t('dienvo.hint')}</p>}
       </div>
     </aside>
   );

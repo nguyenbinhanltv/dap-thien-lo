@@ -1,4 +1,5 @@
-// Diễn Võ Trường (Đ4): đi qua mọi đấu trường (kể cả Chơi tay), mọi mục của Thanh tra ở mô-đun Trận (= thẻ cũ; vỏ "Xưởng" DV2-0a) và Thư viện (DV2-0b), mỗi bước một ảnh,
+// Diễn Võ Trường (Đ4): đi qua mọi đấu trường (kể cả Chơi tay), mọi mục của Thanh tra ở mô-đun Trận (= thẻ cũ; vỏ "Xưởng" DV2-0a), Thư viện (DV2-0b)
+// và Thanh tra (DV2-1b: đổi một núm → chấm đã đổi → Ctrl+Z về gốc, Ctrl+Y làm lại; bộ đo 1 s có tóm tắt), mỗi bước một ảnh,
 // đo khung đen (độ sáng/độ lệch chuẩn vùng giữa), gom lỗi console theo bước, rồi bấm nút "Kiểm toàn bộ" của bảng
 // (cùng trình tự, chạy trong trình duyệt) và ghi tóm tắt. Báo cáo: <out>/report.json + report.md.
 // Thoát khác 0 khi có lỗi console, khung đen hoặc bước "Kiểm toàn bộ" hỏng.
@@ -78,7 +79,10 @@ export default {
       const from = all.length;
       for (const m of MODULES) {
         await tid(pg, `dienvo-mod-${m}`).click();
-        if (m !== 'battle') await tid(pg, 'dienvo-insp-soon').waitFor({ timeout: 10_000 });
+        // Thanh tra (DV2-1b): mọi mô-đun có tiêu đề đối tượng + mục Núm (có núm, hoặc "sắp có" khi sổ núm chưa có nhóm của mô-đun)
+        await tid(pg, 'dienvo-insp-sel').waitFor({ timeout: 10_000 });
+        if ((await tid(pg, 'dienvo-ib-knobs').getAttribute('aria-expanded')) === 'true')
+          await pg.locator('[data-testid="dienvo-insp-soon"], [data-testid="dienvo-knobs"]').first().waitFor({ timeout: 10_000 });
         // Thư viện (DV2-0b): mọi mô-đun trừ Kiểm có cây; Kiểm hiện "sắp có"
         await tid(pg, m === 'check' ? 'dienvo-lib-soon' : 'dienvo-lib-tree').waitFor({ timeout: 10_000 });
       }
@@ -124,6 +128,63 @@ export default {
       if (!ok) all.push('thư viện: __dienvo.select(scene, dummy) trả false');
       await arenaOn('dummy');
       await tid(pg, 'dienvo-mod-battle').click();
+    }
+
+    // 0c) Thanh tra (DV2-1b): đổi một núm số bằng ↑ trong ô số → chấm đã đổi → Ctrl+Z về gốc → Ctrl+Y làm lại → Ctrl+Z; bộ đo 1 s có tóm tắt A/B.
+    // Sổ núm chưa có nhóm cam./stage. (DV2-1a chưa merge) thì dùng tạm nguồn mẫu `__dienvo.knobs.demo()` (không đổi gì trên sân).
+    {
+      const from = all.length;
+      await tid(pg, 'dienvo-mod-battle').click();
+      const expand = async (b: string): Promise<void> => {
+        const h = tid(pg, `dienvo-ib-${b}`);
+        if ((await h.getAttribute('aria-expanded')) !== 'true') await h.click();
+      };
+      await expand('knobs');
+      const demo = await pg.evaluate(() => {
+        const g = window.__dienvo!.knobs.get()?.groups() ?? [];
+        if (g.some((x) => x.id.startsWith('cam.') || x.id.startsWith('stage.'))) return false;
+        window.__dienvo!.knobs.use(window.__dienvo!.knobs.demo());
+        return true;
+      });
+      const row = pg.locator('[data-testid="dienvo-knob"][data-kind="num"]').first();
+      await row.waitFor({ timeout: 10_000 });
+      const knob = await row.getAttribute('data-knob');
+      const input = row.locator('[data-testid="dienvo-knob-num"]');
+      const v0 = await input.inputValue();
+      const depth0 = await pg.evaluate(() => window.__dienvo!.undo.depth);
+      const blur = () => pg.evaluate(() => (document.activeElement as HTMLElement | null)?.blur());
+      await input.focus();
+      await input.press('ArrowUp');
+      if ((await row.getAttribute('data-dirty')) !== 'true') await input.press('ArrowDown'); // đang ở trần: ↑ không đổi
+      await blur();
+      const v1 = await input.inputValue();
+      const dot = await row.locator('[data-testid="dienvo-knob-dirty"]').count();
+      if (v1 === v0 || dot !== 1) all.push(`thanh tra: đổi núm ${knob} ${v0} → ${v1} nhưng chấm đã đổi = ${dot}`);
+      await pg.keyboard.press('Control+z');
+      await pg.waitForTimeout(150);
+      const back = await input.inputValue();
+      if (back !== v0 || (await row.getAttribute('data-dirty')) !== 'false') all.push(`thanh tra: Ctrl+Z không về gốc (${knob}: ${back}, gốc ${v0})`);
+      if ((await pg.evaluate(() => window.__dienvo!.undo.depth)) !== depth0) all.push('thanh tra: ngăn hoàn tác không về độ sâu cũ sau Ctrl+Z');
+      await pg.keyboard.press('Control+y');
+      await pg.waitForTimeout(150);
+      if ((await input.inputValue()) !== v1) all.push(`thanh tra: Ctrl+Y không làm lại (${knob})`);
+      await pg.keyboard.press('Control+z');
+      await pg.waitForTimeout(150);
+      console.log(`  insp: núm ${knob} ${v0} → ${v1} → Ctrl+Z ${back}${demo ? ' (nguồn mẫu)' : ''}`);
+      // bộ đo: hai lần 1 s → A/B
+      await expand('probe');
+      for (let i = 0; i < 2; i++) {
+        await tid(pg, 'dienvo-probe-run').click();
+        await pg.waitForFunction(() => !window.__dienvo!.probe.running, undefined, { timeout: 10_000, polling: 100 });
+      }
+      await tid(pg, 'dienvo-probe-sum').waitFor({ timeout: 10_000 });
+      const sum = await pg.evaluate(() => window.__dienvo!.probe.summary());
+      const fr = sum.find((x) => x.name === 'frame');
+      if (!fr?.a?.n || !fr.b?.n) all.push(`thanh tra: bộ đo 1 s không có mẫu A/B (${JSON.stringify(sum)})`);
+      console.log(`  insp: bộ đo frame A p95 ${fr?.a?.p95.toFixed(1)} ms (${fr?.a?.n} khung) · B p95 ${fr?.b?.p95.toFixed(1)} ms (${fr?.b?.n} khung)`);
+      await tid(pg, 'dienvo-probe-sum').scrollIntoViewIfNeeded();
+      await shoot('insp', from);
+      if (demo) await pg.evaluate(() => window.__dienvo!.knobs.use(null));
     }
 
     // 1) đấu trường phát lại
