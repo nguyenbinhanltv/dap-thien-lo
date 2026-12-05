@@ -290,6 +290,23 @@ export interface DienVoDebug {
     dirty(): Record<string, unknown>;
     resetAll(): void;
   } | null;
+  /** Bộ chỉnh A/B (DV2-1c, game/dienvo/presets.ts). */
+  presets: {
+    ab: { A: unknown; B: unknown; active: 'A' | 'B' | null };
+    capture(slot: 'A' | 'B'): void;
+    clearSlots(): void;
+    patchText(): string;
+    snapshot(): { k: Record<string, Record<string, unknown>>; j?: Record<string, unknown> };
+  };
+  /** JSON sống (DV2-1c, game/dienvo/liveData.ts). */
+  liveJson: {
+    load(path: string): Promise<{ path: string; orig: unknown; cur: unknown }>;
+    edit(path: string, ptr: string, value: unknown): Promise<void>;
+    patches(path: string): unknown[];
+    revert(path: string): void;
+    dirtyPaths(): string[];
+  };
+  lib: Record<string, { items: { kind: string; id: string; owner?: string; fx?: string[] }[] }[]>;
   /** Spike Biển Quái H0 (game/dienvo/crowd.ts). */
   crowd: {
     error: string | null;

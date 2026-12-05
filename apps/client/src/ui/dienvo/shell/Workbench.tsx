@@ -4,6 +4,7 @@ import type { DienVoCtx } from '../../../game/dienvo/mount';
 import { pickItem } from '../../../game/dienvo/library';
 import { Palette } from '../Palette';
 import { useUndoKeys } from '../inspect/InspectBody';
+import { useAbKey } from '../inspect/PresetPanel';
 import { Footer } from './Footer';
 import { Inspector } from './Inspector';
 import { useShellKeys, useTimeKeys } from './keys';
@@ -28,6 +29,7 @@ export function Workbench({ ctx }: { ctx: DienVoCtx }) {
   useShellKeys(shell, actionMode);
   useTimeKeys(ctx.time);
   useUndoKeys(ctx.undo);
+  useAbKey(ctx.presets);
   const { shown, cols, mod } = shell;
   return (
     <div

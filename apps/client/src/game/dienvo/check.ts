@@ -1,12 +1,13 @@
 // "Kiểm toàn bộ" của Diễn Võ Trường (Đ4): đi qua mọi đấu trường (kể cả Chơi tay), mọi mục của Thanh tra ở mô-đun Trận (= thẻ cũ, DV2-0a) và Thư viện của từng
-// mô-đun (DV2-0b: chọn mục đầu), Thanh tra (DV2-1b: đổi một núm → chấm đã đổi → hoàn tác về gốc, bộ đo chạy 1 s có tóm tắt), mỗi bước ghi số đo + lỗi console, rồi tóm tắt.
+// mô-đun (DV2-0b: chọn mục đầu), Thanh tra (DV2-1b: đổi một núm → chấm đã đổi → hoàn tác về gốc, bộ đo chạy 1 s có tóm tắt), Bộ chỉnh (DV2-1c: lưu A/B →
+// `\` qua lại đúng giá trị → xuất bản vá/URL khứ hồi), mỗi bước ghi số đo + lỗi console, rồi tóm tắt.
 // Cùng trình tự với `pnpm shots dienvo` (tools/perf/src/scenarios/dienvo.ts; công cụ đó còn chụp ảnh và đo khung đen thật).
 // Đổi giữa phát lại và Chơi tay phải tải lại trang: tiến độ giữ ở sessionStorage rồi chạy tiếp sau khi bảng gắn lại.
 import { t } from '@dtl/content';
 import { DV_ARENAS, type DvArena } from './scene';
 import { DV_SECTIONS, moduleLabel, sectionLabel, type DvModule, type DvSection } from './modules';
 
-export type CheckStep = { kind: 'arena'; arena: DvArena } | { kind: 'sec'; sec: DvSection } | { kind: 'lib'; mod: DvModule } | { kind: 'insp' };
+export type CheckStep = { kind: 'arena'; arena: DvArena } | { kind: 'sec'; sec: DvSection } | { kind: 'lib'; mod: DvModule } | { kind: 'insp' } | { kind: 'ab' };
 
 /** Mô-đun kiểm ở Thư viện (Trận không kiểm ở đây: chọn cảnh là dựng lại trận, đã có bước đấu trường). */
 export const LIB_CHECK_MODULES: readonly DvModule[] = ['skill', 'char', 'monster', 'item'];
@@ -22,18 +23,20 @@ export function checkSteps(): CheckStep[] {
     ...DV_SECTIONS.map((sec): CheckStep => ({ kind: 'sec', sec })),
     ...LIB_CHECK_MODULES.map((mod): CheckStep => ({ kind: 'lib', mod })),
     { kind: 'insp' },
+    { kind: 'ab' },
     { kind: 'arena', arena: 'action' },
     ...ACTION_SECTIONS.map((sec): CheckStep => ({ kind: 'sec', sec })),
   ];
 }
 
 export const stepName = (s: CheckStep): string =>
-  s.kind === 'arena' ? `arena:${s.arena}` : s.kind === 'sec' ? `sec:${s.sec}` : s.kind === 'lib' ? `lib:${s.mod}` : 'insp';
+  s.kind === 'arena' ? `arena:${s.arena}` : s.kind === 'sec' ? `sec:${s.sec}` : s.kind === 'lib' ? `lib:${s.mod}` : s.kind;
 
 /** Nhãn hiển thị của bước (`arena:boss` → "Đấu trường · Ải Chủ"). */
 export function stepLabel(name: string): string {
   const [k, v = ''] = name.split(':');
   if (k === 'insp') return t('dienvo.check.step_insp');
+  if (k === 'ab') return t('dienvo.check.step_ab');
   if (k === 'lib') return t('dienvo.check.step_lib', { name: moduleLabel(v as DvModule) });
   return k === 'arena' ? t('dienvo.check.step_arena', { name: t(`dienvo.arena.${v}`) }) : t('dienvo.check.step_sec', { name: sectionLabel(v as DvSection) });
 }
@@ -141,6 +144,8 @@ export interface CheckDeps {
   libShown(m: DvModule): boolean;
   /** Thanh tra (DV2-1b): đổi một núm (nguồn thật, chưa có núm thì nguồn mẫu) → chấm đã đổi → hoàn tác về gốc; bộ đo 1 s có tóm tắt. true = qua. */
   inspect(): Promise<boolean>;
+  /** Bộ chỉnh (DV2-1c): đổi núm → lưu A → đặt lại → lưu B → `\` qua lại đúng giá trị → bản vá + URL khứ hồi; trả về trạng thái cũ. true = qua. */
+  ab(): Promise<boolean>;
   meters(): { drawCalls: number; triangles: number };
   /** Lấy rồi xóa lỗi console gom được từ lần gọi trước. */
   takeErrors(): string[];
@@ -180,7 +185,7 @@ export async function runCheck(deps: CheckDeps, run: CheckRun, onStep?: (r: Chec
       await deps.pickLib(st.mod);
       await deps.wait(SEC_SETTLE_MS);
     }
-    const inspOk = st.kind === 'insp' ? await deps.inspect() : true;
+    const inspOk = st.kind === 'insp' ? await deps.inspect() : st.kind === 'ab' ? await deps.ab() : true;
     const m = deps.meters();
     const r = deps.running();
     const res = verdict(st, {

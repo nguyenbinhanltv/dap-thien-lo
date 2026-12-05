@@ -3,6 +3,8 @@
 import type { DvModule } from '../../../game/dienvo/modules';
 import type { Probe } from '../../../game/dienvo/probe';
 import type { UndoStack } from '../../../game/dienvo/undo';
+import { sameSnap, urlState, type DvPresets, type PresetSrc } from '../../../game/dienvo/presets';
+import { TUNE_SOURCES } from '../../../game/dienvo/tuneSources';
 import { snap, stepOf } from './num';
 import { editKnob, groupsFor, kindOf, type KnobSource, type KnobSpec, type KnobVal } from './source';
 
@@ -69,4 +71,60 @@ export async function probeCheck(p: Probe, ms = 1000): Promise<boolean> {
   const run = await p.run(ms);
   const sum = p.summary();
   return sum.length > 0 && sum.every((s) => !!s.b && s.b.n > 0) && Object.values(run.data).every((d) => d.length > 0);
+}
+
+export interface AbCheckDeps {
+  p: DvPresets;
+  src: PresetSrc;
+  undo: UndoStack;
+  /** Nhấn phím `\` như người dùng (bảng nghe ở cấp vỏ). */
+  press(): void;
+  /** URL kịch bản hiện tại (tham số chia sẻ + lựa chọn + bộ chỉnh). */
+  url(): string;
+  wait(ms: number): Promise<void>;
+}
+
+/**
+ * Bước "Bộ chỉnh" của Kiểm toàn bộ (DV2-1c): đổi núm số đầu của sổ → Lưu vào A → đặt lại → Lưu vào B → `\` (A: giá trị đã đổi) → `\` (B: gốc)
+ * → `\` (A), rồi bản vá hằng số có dòng của núm đó và URL kịch bản đọc lại đúng bộ chỉnh. Xong thì trả khe A/B, núm, ngăn hoàn tác về như cũ.
+ */
+export async function abCheck(d: AbCheckDeps): Promise<{ ok: boolean; why: string[]; knob: string }> {
+  const g = d.src.groups().find((x) => Object.values(x.specs).some((s) => kindOf(s) === 'num'));
+  if (!g) return { ok: false, why: ['no-knob'], knob: '' };
+  const k = Object.keys(g.specs).find((x) => kindOf(g.specs[x]!) === 'num')!;
+  const why: string[] = [];
+  const before = d.p.snapshot();
+  const ab0 = JSON.parse(JSON.stringify(d.p.ab)) as DvPresets['ab'];
+  const depth0 = d.undo.depth;
+  const base = g.specs[k]!.v;
+  try {
+    d.src.reset(g.id, k);
+    const v1 = nudge(g.specs[k]!, base);
+    d.src.set(g.id, k, v1);
+    d.p.capture('A');
+    d.src.reset(g.id, k);
+    d.p.capture('B');
+    const step = async (want: KnobVal, tag: string): Promise<void> => {
+      d.press();
+      await d.wait(150);
+      if (!sameVal(d.src.get(g.id, k), want)) why.push(tag);
+    };
+    await step(v1, 'to-a');
+    await step(base, 'to-b');
+    await step(v1, 'back-a');
+    if (d.p.ab.active !== 'A') why.push('active');
+    const src = TUNE_SOURCES[g.id];
+    if (src && !d.p.patchText().includes(`${src.file}: ${src.name}.${k} = `)) why.push('patch');
+    const back = urlState(new URL(d.url()).search);
+    if (!back.snap || !sameSnap(back.snap, d.p.snapshot())) why.push('url');
+  } finally {
+    // hoàn tác các lần đổi khe của bước kiểm, rồi về đúng trạng thái trước
+    while (d.undo.depth > depth0 && d.undo.undo()) {
+      /* lặp tới độ sâu cũ */
+    }
+    await d.p.applySnap(before, false);
+    d.p.restoreAb(ab0);
+    d.p.warnings = [];
+  }
+  return { ok: !why.length, why, knob: `${g.id}/${k}` };
 }

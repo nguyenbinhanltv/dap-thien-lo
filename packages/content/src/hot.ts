@@ -63,6 +63,28 @@ function replaceIn(dst: object, src: object): void {
 
 const isObj = (v: unknown): v is Record<string, unknown> => !!v && typeof v === 'object' && !Array.isArray(v);
 
+/**
+ * Kiểm hình dạng dữ liệu của một file nóng mà KHÔNG vá gì (cùng luật `applyHotData` dùng): lý do sai, hoặc null nếu hợp lệ / không phải
+ * loại nóng. Cổng ghi JSON sống của phòng tập (`apps/client/dtlHotData.ts`, chỉ `vite dev`) gọi trước khi ghi đĩa.
+ */
+export function hotDataError(rel: string, json: unknown): string | null {
+  switch (hotKind(rel)) {
+    case 'fx':
+      return isObj(json) && typeof json.skill === 'string' && Array.isArray(json.events) ? null : 'thiếu skill/events';
+    case 'pose': {
+      if (!isObj(json) || typeof json.id !== 'string' || !Array.isArray(json.keys)) return 'thiếu id/keys';
+      const errs = validatePose(json as unknown as PoseDef);
+      return errs.length ? errs.slice(0, 2).join('; ') : null;
+    }
+    case 'lab':
+      return Array.isArray(json) && json.every((s) => isObj(s) && typeof s.id === 'string' && Array.isArray(s.mons)) ? null : 'scenes.json phải là mảng cảnh có id và mons';
+    case 'i18n':
+      return isObj(json) && Object.values(json).every((v) => typeof v === 'string') ? null : 'i18n phải là bảng key → chuỗi';
+    default:
+      return null;
+  }
+}
+
 /** Vá một file dữ liệu đã đổi vào dữ liệu đang chạy. Không ném: dữ liệu sai thì giữ bản cũ và trả `ok: false` kèm lý do. */
 export function applyHotData(rel: string, json: unknown): HotResult {
   const kind = hotKind(rel);

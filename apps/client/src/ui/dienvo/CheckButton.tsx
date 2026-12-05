@@ -8,7 +8,9 @@ import { moduleOfKind, pickItem } from '../../game/dienvo/library';
 import { dvSelection } from '../../game/dienvo/selection';
 import { logger } from '../../base/log';
 import { openBlock } from './inspect/InspectBody';
-import { knobUndoCheck, probeCheck } from './inspect/selfCheck';
+import { abCheck, knobUndoCheck, probeCheck } from './inspect/selfCheck';
+import { currentScenarioUrl } from './inspect/PresetPanel';
+import { tuneRegistry } from '../../base/tune';
 import { groupsFor } from './inspect/source';
 
 /** Nối bộ chạy "Kiểm toàn bộ" vào bảng thật. */
@@ -60,6 +62,23 @@ function depsOf(ctx: DienVoCtx): CheckDeps {
       } finally {
         if (demo) ctx.knobs.use(null);
       }
+    },
+    ab: async () => {
+      // Bộ chỉnh (DV2-1c): sổ núm thật (nhóm anim.* luôn có), phím `\` thật qua bộ nghe của vỏ
+      ctx.shell.setShown(true);
+      if (!ctx.shell.cols.insp) ctx.shell.toggleCol('insp');
+      openBlock('ab');
+      if (!tuneRegistry) return false;
+      const r = await abCheck({
+        p: ctx.presets,
+        src: tuneRegistry,
+        undo: ctx.undo,
+        press: () => window.dispatchEvent(new KeyboardEvent('keydown', { key: '\\', code: 'Backslash' })),
+        url: () => currentScenarioUrl(ctx),
+        wait: (ms) => new Promise<void>((res) => window.setTimeout(res, ms)),
+      });
+      if (!r.ok) logger('dienvo').warn(`Kiểm Bộ chỉnh: núm ${r.knob} hỏng ${r.why.join(', ')}`);
+      return r.ok;
     },
     meters: () => ctx.meters(),
     takeErrors,
