@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { compareBaseline, idleMark, locoMark, monSkew, parseBaseline, regressMarkdown, REGRESS_TOL, type DvBaseline } from './dvBaseline';
+import { compareBaseline, idleMark, locoMark, monSkew, parseBaseline, regressMarkdown, REGRESS_TOL, relTol, type DvBaseline } from './dvBaseline';
 
 const base = (): DvBaseline => ({
   v: 1,
@@ -38,7 +38,7 @@ describe('compareBaseline', () => {
 
   it('đánh dấu lùi từng nhóm quá ngưỡng', () => {
     const c = base();
-    c.skills.a!.l250 = 0.8;
+    c.skills.a!.l250 = 0.9;
     c.skills.b!.draw = 70;
     c.skills.b!.drops = 2;
     c.c80 = { l250: 0.7, l235: 5.6 };
@@ -64,9 +64,9 @@ describe('compareBaseline', () => {
       'idle::CPU p95 ms',
     ]);
     const d = r.rows.find((x) => x.group === 'skill' && x.key === 'a')!;
-    expect(d.delta).toBe(0.4);
+    expect(d.delta).toBe(0.5);
     expect(d.base).toBe(0.4);
-    expect(d.cur).toBe(0.8);
+    expect(d.cur).toBe(0.9);
   });
 
   it('tốt lên, mục mới, mục mất không tính là lùi', () => {
@@ -101,6 +101,23 @@ describe('compareBaseline', () => {
     c.skills.a!.draw += 3;
     expect(compareBaseline(base(), c, { ...REGRESS_TOL, draw: 2 }).regress).toBe(1);
   });
+
+  it('ngưỡng chói có phần tỉ lệ: chiêu chói nhiều dao động lớn không thành lùi, chiêu sạch vẫn bắt được', () => {
+    expect(relTol(2, 0.2, 80)).toBe(18);
+    expect(relTol(0.3, 0.4, null)).toBe(0.3);
+    const b = base();
+    b.skills.a = { ...b.skills.a!, l235: 77, l250: 19.9 };
+    const c = base();
+    c.skills.a = { ...c.skills.a!, l235: 86.3, l250: 26.5 };
+    // dao động đo được giữa ba lượt liền (05/12): không lùi
+    expect(compareBaseline(b, c).regress).toBe(0);
+    c.skills.a!.l250 = 40;
+    expect(compareBaseline(b, c).rows.find((x) => x.kind === 'regress')?.tol).toBe(8.26);
+    // chiêu sạch (≥250 0,1 %): +0,5 điểm đã là lùi
+    const d = base();
+    d.skills.b!.l250 = 0.6;
+    expect(compareBaseline(base(), d).regress).toBe(1);
+  });
 });
 
 describe('regressMarkdown', () => {
@@ -112,7 +129,7 @@ describe('regressMarkdown', () => {
     expect(md).toContain('**1 lùi**');
     expect(md).toContain('+0.3 điểm %');
     const body = md.split('\n').filter((l) => l.startsWith('| LÙI') || l.startsWith('| tốt lên'));
-    expect(body[0]).toMatch(/^\| LÙI \| Chiêu \| a \| chói ≥250 % \| 0.4 \| 1 \| \+0.6 \| 0.3 \|$/);
+    expect(body[0]).toMatch(/^\| LÙI \| Chiêu \| a \| chói ≥250 % \| 0.4 \| 1 \| \+0.6 \| 0.46 \|$/);
     expect(body[1]).toMatch(/^\| tốt lên/);
   });
 

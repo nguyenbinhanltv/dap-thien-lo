@@ -60,12 +60,16 @@ export interface DvBaseline {
 
 /**
  * Ngưỡng "lùi" (giá trị hiện tại − mốc > ngưỡng). Đơn vị theo chỉ số:
- * chói ≥ 250 / ≥ 235: điểm %; draw: draw call; drops: lần; lệch khung trúng: ms; trôi chân: tỉ lệ; đổ/ngực: độ; CPU: ms.
+ * chói ≥ 250 / ≥ 235: điểm % + phần tỉ lệ theo mốc (`*Rel`: chiêu chói nhiều dao động lớn giữa các lượt, đo 05/12 ba lượt liền: Vạn Kiếm Quy Tông
+ * ≥ 250 19,9–26,5 %, Mai Hoa Phong Ấn ≥ 235 77,0–86,3 %, còn chiêu sạch lệch < 0,2 điểm); draw: draw call (dao động ≤ 2); drops: lần;
+ * lệch khung trúng: ms; trôi chân: tỉ lệ; đổ/ngực: độ (hai mục này tất định, dao động ~0); CPU: ms (CPU p95 sân khấu dao động 0,8 ms).
  */
 export const REGRESS_TOL = {
   l250: 0.3,
+  l250Rel: 0.4,
   l235: 2,
-  draw: 12,
+  l235Rel: 0.2,
+  draw: 6,
   drops: 0,
   c80l250: 0.15,
   c80l235: 1,
@@ -118,6 +122,11 @@ function cmp(group: RegressGroup, key: string, metric: string, base: number | nu
 
 const r3 = (v: number): number => Math.round(v * 1000) / 1000;
 
+/** Ngưỡng tuyệt đối + phần tỉ lệ theo giá trị mốc (mốc không phải số thì chỉ phần tuyệt đối). */
+export function relTol(abs: number, rel: number, base: number | null | undefined): number {
+  return r3(abs + (fin(base) ? rel * Math.max(0, base) : 0));
+}
+
 /** So mốc `base` với lần chạy `cur`. Mục chỉ có ở một bên ghi `new` / `gone` (không tính là lùi). */
 export function compareBaseline(base: DvBaseline, cur: DvBaseline, tol: RegressTol = REGRESS_TOL): RegressReport {
   const rows: RegressRow[] = [];
@@ -135,8 +144,8 @@ export function compareBaseline(base: DvBaseline, cur: DvBaseline, tol: RegressT
   for (const k of presence('skill', base.skills, cur.skills)) {
     const b = base.skills[k]!;
     const c = cur.skills[k]!;
-    push(cmp('skill', k, 'chói ≥250 %', b.l250, c.l250, tol.l250));
-    push(cmp('skill', k, 'chói ≥235 %', b.l235, c.l235, tol.l235));
+    push(cmp('skill', k, 'chói ≥250 %', b.l250, c.l250, relTol(tol.l250, tol.l250Rel, b.l250)));
+    push(cmp('skill', k, 'chói ≥235 %', b.l235, c.l235, relTol(tol.l235, tol.l235Rel, b.l235)));
     push(cmp('skill', k, 'draw đỉnh', b.draw, c.draw, tol.draw));
     push(cmp('skill', k, 'pool bỏ ô', b.drops, c.drops, tol.drops));
   }
@@ -187,7 +196,7 @@ export function regressMarkdown(rep: RegressReport, o: { baseFile: string; base:
     `So với mốc \`${o.baseFile}\` (ghi ${o.base.at}, commit ${o.base.commit || '?'}): **${rep.regress} lùi**, ${rep.better} tốt lên, ${rep.added} mục mới, ${rep.gone} mục mất.`,
     ...rep.notes.map((x) => `- Lưu ý: ${x}`),
     '',
-    `Ngưỡng lùi (hiện tại − mốc >): chói ≥250 +${tol.l250} điểm %, ≥235 +${tol.l235} điểm %, draw đỉnh chiêu +${tol.draw}, pool bỏ ô +${tol.drops}; #C80 ≥250 +${tol.c80l250} / ≥235 +${tol.c80l235} điểm %; lệch khung trúng +${tol.skewMs} ms, cờ quái mới, mục tràn khung mới; trôi chân +${tol.slip}, độ đổ +${tol.leanDeg}°, ngực +${tol.chestDeg}°; sân khấu chơi tay draw p95 +${tol.idleDraw}, CPU p95 +${tol.idleCpuMs} ms.`,
+    `Ngưỡng lùi (hiện tại − mốc >): chói ≥250 +${tol.l250} điểm % + ${Math.round(tol.l250Rel * 100)}% mốc, ≥235 +${tol.l235} điểm % + ${Math.round(tol.l235Rel * 100)}% mốc, draw đỉnh chiêu +${tol.draw}, pool bỏ ô +${tol.drops}; #C80 ≥250 +${tol.c80l250} / ≥235 +${tol.c80l235} điểm %; lệch khung trúng +${tol.skewMs} ms, cờ quái mới, mục tràn khung mới; trôi chân +${tol.slip}, độ đổ +${tol.leanDeg}°, ngực +${tol.chestDeg}°; sân khấu chơi tay draw p95 +${tol.idleDraw}, CPU p95 +${tol.idleCpuMs} ms.`,
     '',
   ];
   if (!rep.rows.length) return [...head, 'Không có dòng nào lệch quá ngưỡng.', ''].join('\n');

@@ -624,7 +624,7 @@ export const CHECK_CLIP = 'attack';
 
 /**
  * Bước "Clip ba model" của Kiểm toàn bộ: Soi clip mẫu, hiện cả ba model, chờ nạp (tối đa ~20 s), tua tới mốc trúng đầu → mọi model đứng đúng
- * mốc đó (± 1 khung 1/30 s). Trả lý do hỏng ('' = qua).
+ * mốc đó (± 1 khung 1/30 s). Bản đủ (`full`, DV2-6a) thêm `labFeetCheck`. Trả lý do hỏng ('' = qua).
  */
 export async function labCheck(lab: ClipLab, o: { select(clip: string): Promise<void>; sleep(ms: number): Promise<void>; full?: boolean }): Promise<string> {
   await o.select(CHECK_CLIP);

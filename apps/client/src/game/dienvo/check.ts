@@ -41,9 +41,9 @@ export const LIB_CHECK_MODULES: readonly DvModule[] = ['skill', 'char', 'monster
 export const ACTION_SECTIONS: readonly DvSection[] = ['play', 'time', 'hud'];
 
 /**
- * Trình tự: Soi mỗi loại đối tượng → Thanh thời gian (Dừng → Bước) → các đấu trường phát lại → mọi mục → Thư viện từng mô-đun
- * → Thanh tra (núm/hoàn tác/số đo) → Bộ chỉnh A/B → Phát FX (Chạy hết rút gọn) → Sự kiện FX (sửa/hoàn tác/lưu thử) → Chơi tay
- * → Phòng di chuyển (DV2-2c: chạy thẳng) → các mục riêng của Chơi tay.
+ * Trình tự cả bộ: Soi mỗi loại đối tượng → Thanh thời gian (Dừng → Bước) → clip ba model → lớp xử lý → quái → các đấu trường phát lại → mọi mục
+ * → Thư viện từng mô-đun → Thanh tra (núm/hoàn tác/số đo) → Bộ chỉnh A/B → Phát FX (Chạy hết rút gọn / đủ) → Sự kiện FX (sửa/hoàn tác/lưu thử)
+ * → Vật phẩm (DV2-6a) → Chơi tay → Phòng di chuyển (DV2-2c: chạy thẳng; bản đủ: cả bộ kịch bản) → các mục riêng của Chơi tay.
  */
 export function checkSteps(scope: CheckScope = 'all'): CheckStep[] {
   if (scope === 'batch') return [...BATCH_STEPS];

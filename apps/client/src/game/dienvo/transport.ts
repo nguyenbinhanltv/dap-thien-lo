@@ -1,7 +1,9 @@
 // Điều khiển thời gian của phòng tập: tốc độ hình 200/100/50/25/10 %, dừng, bước 1 khung, lặp, phát lại, đồng hồ phòng tập.
 // Dùng sẵn `eng.timeScale`/`eng.stepLeft` của vòng khung (frameLoop.runFrame): dt của sân khấu, hạt, VFX, animation đều nhân theo, nên chiêu chậm đúng từng khung.
+// Đồng hồ shader (`time` TSL) cũng đứng khi Dừng và cộng đúng dt mỗi Bước (shaderClock.ts, DV2-6a); tốc độ hình < 100 % không làm chậm shader.
 import type { Game } from '../engine';
 import type { IdleStage } from '../idle/stage';
+import { holdShaderTime, shaderFrameOf } from './shaderClock';
 
 /** Tốc độ hình (DV2-0c: thêm 200 %; `labTimeScale` của frameLoop kẹp [0, 2]). */
 export const DV_RATES = [2, 1, 0.5, 0.25, 0.1] as const;
@@ -30,6 +32,9 @@ export class Transport {
   /** Số khung Bước còn chờ vòng khung chạy (đồng hồ chỉ đếm khung bước, không đếm dt rất nhỏ lúc Dừng). */
   private stepsDue = 0;
   private readonly subs = new Set<() => void>();
+  /** Giờ shader giữ lúc Dừng (null = chạy theo giờ thật) + hàm gỡ móc `NodeFrame.update` (gắn lần Dừng đầu: lúc dựng Transport renderer có thể chưa init). */
+  private shaderAt: number | null = null;
+  private unhookShader: (() => void) | null = null;
 
   /** `stage` null = sân khấu chơi tay (Đ3): Lặp chỉ có khi có `loopCtl`; Phát lại đi qua `onRestart`. */
   constructor(
@@ -64,7 +69,20 @@ export class Transport {
   setPaused(p: boolean): void {
     this.paused = p;
     if (!p) this.stepsDue = 0;
+    this.holdShader(p);
     this.apply();
+  }
+
+  /** Dừng: giữ giờ shader ở giá trị hiện tại; bỏ Dừng: trả về giờ thật (three cộng tiếp từ giá trị đang giữ, không nhảy). */
+  private holdShader(p: boolean): void {
+    if (!p) {
+      this.shaderAt = null;
+      return;
+    }
+    const frame = shaderFrameOf(this.eng.renderer);
+    if (!frame) return;
+    if (!this.unhookShader) this.unhookShader = holdShaderTime(frame, () => this.shaderAt);
+    if (this.shaderAt === null) this.shaderAt = frame.time;
   }
 
   toggle(): void {
@@ -84,6 +102,7 @@ export class Transport {
     if (this.paused) {
       if (this.stepsDue <= 0) return;
       this.stepsDue--;
+      if (this.shaderAt !== null) this.shaderAt += dt;
     }
     this.clock += dt;
     this.frames++;
@@ -112,5 +131,8 @@ export class Transport {
   dispose(): void {
     this.eng.timeScale = 1;
     this.eng.stepLeft = 0;
+    this.shaderAt = null;
+    this.unhookShader?.();
+    this.unhookShader = null;
   }
 }
