@@ -45,6 +45,9 @@ const PER_RANK = 10;
 const FF_MAX_STEPS = 30;
 /** Số lượt của runner đặt lại trước mỗi `fireAt` (DV2-6a): mọi lần tua cùng hạt (decal cùng góc/vân) → hai ảnh cùng mốc giống nhau. */
 const FIRE_AT_SERIAL = 0;
+/** Dọn hình còn sống trước mỗi `fireAt`: bơm VFX `FLUSH_SEC` giây (dài hơn vết cháy/nứt 2,4–2,6 s), bước `FLUSH_STEP`. */
+const FLUSH_SEC = 4;
+const FLUSH_STEP = 0.25;
 const SID = '~dvfx';
 const log = logger('dvfx');
 
@@ -419,12 +422,17 @@ export class DvFxBench {
    * Trần `FF_MAX_STEPS` bước: đoạn đầu dài thì bước thô hơn 1/60 s (sự kiện vẫn phát đủ, hạt già gần đúng) để khung tua không vọt hàng chục ms mỗi vòng lặp.
    */
   fireAt(t0: number): void {
-    // cùng hạt mỗi lần tua: không thì góc + vân xói của decal (`c.seed` theo số lượt) đổi mỗi vòng lặp, ảnh cùng mốc của bước Sự kiện FX lệch nhau
-    this.runner.setSerial(FIRE_AT_SERIAL);
-    this.fire();
     const step = Math.max(1 / 60, t0 / FF_MAX_STEPS);
     this.ff = true;
     try {
+      // Dọn hình còn sống của lượt trước (DV2-6a): đang Dừng thì chúng không già đi, lượt tua mới chồng lên → hai ảnh cùng mốc khác nhau (vòng gợn đậm
+      // gấp đôi, vết cháy cũ). Hình trước `t0` của lượt này được dựng lại đúng tuổi ở vòng dưới nên bỏ hết là đúng.
+      this.runner.drop(SID);
+      if (this.atKey) this.runner.drop(this.atKey);
+      for (let f = 0; f < FLUSH_SEC; f += FLUSH_STEP) this.eng.vfx.update(FLUSH_STEP, 1);
+      // cùng hạt mỗi lần tua: không thì góc + vân xói của decal (`c.seed` theo số lượt) đổi mỗi vòng lặp
+      this.runner.setSerial(FIRE_AT_SERIAL);
+      this.fire();
       let t = 0;
       for (; t + 1e-6 < t0; t += step) {
         this.runner.update(step, 1);
