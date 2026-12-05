@@ -21,12 +21,13 @@ import { PARTICLES } from '../../render/vfx/particles';
 import { kiemFxIfAny, setKiemSwordStyle } from '../../render/vfx/kiemFx';
 import { LONG_UYEN_STYLE_KEYS, getLongUyenStyle, setLongUyenStyle, type LongUyenStyleKey } from '../../render/weapons/longUyen/sword';
 import type { Game } from '../engine';
-import { FxRunner, scheduleEvents, type FxCaster, type FxRunnerEnv, type FxTarget } from '../fx/fxTimeline';
+import { FxRunner, type FxCaster, type FxRunnerEnv, type FxTarget } from '../fx/fxTimeline';
 import { fxQuality, setFxQuality } from '../fx/fxSettings';
 import { AOE_KIEM } from '../idle/stagePresenter';
 import { timelineIdsOf } from './layers';
 import type { DvLibrary } from './library';
-import type { DvTrack, DvTrackRow, TrackTone } from './viewer';
+import type { DvTrack, DvTrackRow } from './viewer';
+import { eventRows } from './fxEditData';
 import { dummyGeometry, dummyMaterial } from './woodDummy';
 
 export * from './fxbenchData';
@@ -36,6 +37,8 @@ export const DV_SWORD_STYLES: readonly LongUyenStyleKey[] = LONG_UYEN_STYLE_KEYS
 const GAP = 1.6;
 const PER_RANK = 10;
 /** Sid riêng của bàn thử (không trùng người chơi/quái): env của bàn trả mọi tra cứu, nên không cần là sid thật. */
+/** Số bước tối đa khi tua nhanh tới đầu đoạn xem trước (`fireAt`). */
+const FF_MAX_STEPS = 30;
 const SID = '~dvfx';
 const log = logger('dvfx');
 
@@ -72,11 +75,6 @@ export function benchTargets(n: number, layout: FxLayout, dist: number, o: { x: 
   return out;
 }
 
-const evDur = (e: object): number => {
-  const o = e as { dur?: number; life?: number; ms?: number };
-  return Math.max(0.05, o.dur ?? o.life ?? (o.ms !== undefined ? o.ms / 1000 : 0.1));
-};
-const evTone = (type: string): TrackTone => (type === 'mesh' || type === 'kiem' || type === 'trail' || type === 'bolt' ? 'gold' : type === 'decal' || type === 'particles' || type === 'impact' ? 'jade' : 'ink');
 
 /** Cách phát một timeline (khớp đường game): chiêu có timing thật và không phải `__kiem`/`trigger: fx` → `start` (mốc trúng theo `skillTiming`); còn lại → `startAt` (mốc 0). */
 export interface FxPlan {
@@ -90,24 +88,21 @@ export interface FxPlan {
   dur: number;
 }
 
-/** Kế hoạch phát (thuần dữ liệu, test được): mốc từng sự kiện qua `scheduleEvents` đúng như runner sẽ xếp, ở bậc chất lượng `tier`. */
+/** Kế hoạch phát (thuần dữ liệu, test được): mốc từng sự kiện theo đúng luật của runner (`eventRows`, như `scheduleEvents`), ở bậc chất lượng `tier`. */
 export function fxPlan(id: string, tier: 0 | 1 | 2 = 2): FxPlan | null {
   const tl = FX_TIMELINE.get(id);
   if (!tl) return null;
   const def = SKILL.get(tl.skill);
   const start = !!def && !id.endsWith('__kiem') && tl.trigger !== 'fx';
   const hitAt = start ? [...skillTiming(def!).hitAt] : [0];
-  const sched = scheduleEvents(fxEventsFor(tl, -1), hitAt, tier, tl);
-  const rows = sched
-    .map((s, i) => {
-      const o = s.ev as { type: string; shape?: string; skill?: string };
-      const sub = o.shape ?? (o.type === 'kiem' ? o.skill : undefined);
-      return { key: `e${i}`, label: sub ? `${o.type} · ${sub}` : o.type, t0: Math.max(0, s.at), dur: evDur(s.ev), tone: evTone(o.type) };
-    })
-    .sort((a, b) => a.t0 - b.t0);
+  // DV2-3b: một hàng MỖI SỰ KIỆN (chỉ số trong `events` = con trỏ JSON), mốc theo đúng luật của runner nhưng không qua bộ lọc lớp (mắt/solo không làm mất
+  // hàng); sự kiện bậc chất lượng cao hơn vẫn có hàng (mờ, không thanh)
+  const evs = fxEventsFor(tl, -1);
+  const rows: DvTrackRow[] = eventRows(evs, hitAt, tier).map((r) => ({ key: r.key, label: r.label, t0: r.t0, dur: r.dur, tone: r.tone, type: r.type, idx: r.idx, segs: r.segs, skip: r.skip }));
+  const live = rows.filter((r) => !r.skip);
   // sự kiện `kiem` chỉ là cú gọi kịch bản của bộ VFX Kiếm tu (hình tự chạy ~1–2,6 s sau đó): cho thanh của nó dài tới hết kịch bản
-  const kiemTail = sched.some((s) => s.ev.type === 'kiem') ? 2.6 : 0;
-  const dur = Math.max(0.5, kiemTail, ...rows.map((r) => r.t0 + r.dur));
+  const kiemTail = live.some((r) => r.type === 'kiem') ? 2.6 : 0;
+  const dur = Math.max(0.5, kiemTail, ...live.flatMap((r) => (r.segs ?? []).map((g) => g.t0 + g.dur)));
   return { id, tl, start, hitAt, rows, dur };
 }
 
@@ -231,7 +226,11 @@ export class DvFxBench {
   /** Bảng Chạy hết gần nhất. */
   report: FxRunRow[] = [];
   running = false;
+  /** Đoạn lặp xem trước (DV2-3b, quanh sự kiện chọn): hết `b` thì phát lại và tua nhanh tới `a`; null = phát cả timeline. */
+  span: { a: number; b: number } | null = null;
   readonly runner: FxRunner;
+  /** Đang tua nhanh tới đầu đoạn: env của bàn thử nuốt rung/chớp/khựng/âm của phần bỏ qua. */
+  private ff = false;
   private readonly warmed = new Set<string>();
   private readonly subs = new Set<() => void>();
   private readonly dummies: THREE.InstancedMesh;
@@ -257,8 +256,20 @@ export class DvFxBench {
     this.view = { kiemY: 0, marks: 0, lv: 1, fxq: this.prevQ, style: this.prevStyle, others: false, pinSim: false };
     const base = (eng.skillFx as unknown as { runner: { env: FxRunnerEnv } } | null)?.runner.env;
     if (!base) throw new Error('dvfx: engine chưa có SkillFx');
+    // phần tua nhanh của "Xem trước đoạn" không được rung/chớp/khựng/kêu (chỉ phần đoạn đang xem mới tác động màn hình)
+    const quiet = <A extends unknown[]>(f: (...a: A) => void) => (...a: A): void => {
+      if (!this.ff) f(...a);
+    };
     this.runner = new FxRunner(eng.vfx, {
       ...base,
+      shake: quiet(base.shake.bind(base)),
+      flash: quiet(base.flash.bind(base)),
+      impact: quiet(base.impact.bind(base)),
+      camPull: quiet(base.camPull.bind(base)),
+      camFov: quiet(base.camFov.bind(base)),
+      slowmo: quiet(base.slowmo.bind(base)),
+      vignette: quiet(base.vignette.bind(base)),
+      hitStopOn: () => !this.ff && base.hitStopOn(),
       targetOf: () => this.tgt,
       areaOf: () => this.area,
       kiemOf: () => ({ marks: this.view.marks, kiemY: this.view.kiemY }),
@@ -267,8 +278,12 @@ export class DvFxBench {
       variantOf: () => undefined,
       hostile: () => false,
       // âm theo sid thật của mình (bàn thử dùng sid riêng): `?mute=1` vẫn tắt hết
-      sound: (id, gain, _sid) => base.sound(id, gain, eng.sid),
-      soundRate: (id, gain, _sid, rate) => base.soundRate(id, gain, eng.sid, rate),
+      sound: (id, gain, _sid) => {
+        if (!this.ff) base.sound(id, gain, eng.sid);
+      },
+      soundRate: (id, gain, _sid, rate) => {
+        if (!this.ff) base.soundRate(id, gain, eng.sid, rate);
+      },
     });
     // Kiếm Ý/Kiếm Ấn ghim cho Trận mô phỏng: bọc map của engine (giữ dữ liệu đã có)
     this.prevKiem = eng.fxKiem;
@@ -316,6 +331,7 @@ export class DvFxBench {
   close(): void {
     this.active = false;
     this.fired = false;
+    this.span = null;
     this.runner.dispose();
     this.dummies.visible = false;
     this.tgt = null;
@@ -334,6 +350,7 @@ export class DvFxBench {
   async play(id = this.tlId): Promise<boolean> {
     const tier = fxTierFor(fxQuality(), !this.view.others);
     const plan = fxPlan(id, tier);
+    if (id !== this.tlId) this.span = null;
     this.tlId = id;
     this.plan = plan;
     this.emit();
@@ -341,6 +358,25 @@ export class DvFxBench {
     await this.warm(id);
     this.fire();
     return true;
+  }
+
+  /** `fxCatalog` qua bàn thử (UI import không kéo fxbench.ts vào gói test node). */
+  catalog(lib: Pick<DvLibrary, 'skill'>, quick = false): { skill: string; owner: string; id: string }[] {
+    return fxCatalog(lib, quick);
+  }
+
+  /** Mở đúng timeline `id` của chiêu `skill` ở chế độ Phát FX (bước kiểm Sự kiện FX, `__dienvo.fxEdit`); true khi bàn thử đang phát nó. */
+  async openTimeline(skill: string, owner: string, id: string): Promise<boolean> {
+    if (this.mode !== 'fx') this.setMode('fx');
+    this.tlId = id;
+    await this.deps.open(skill, owner);
+    return (await this.play(id)) && this.active && this.tlId === id;
+  }
+
+  /** Trả chế độ Soi chiêu về `m` như cuối Chạy hết (Trận mô phỏng thì dựng lại cảnh). */
+  restoreMode(m: FxBenchMode): void {
+    if (this.deps.mode && m !== 'fx') this.deps.mode(m);
+    else this.setMode(m);
   }
 
   /** Phát lại từ đầu (Transport Phát lại / Lặp). */
@@ -363,6 +399,48 @@ export class DvFxBench {
     this.peak.draw = this.peak.mesh = this.peak.particles = this.peak.kiem = 0;
   }
 
+  /**
+   * Phát lại rồi tua nhanh tới giây `t0` trong CÙNG khung (bơm runner + VFX từng bước 1/60 s, như làm nóng): hình của đoạn trước `t0` đã ra và già đúng tuổi,
+   * playhead đứng ở `t0`. Rung/chớp/khựng/âm của phần bỏ qua bị nuốt (`ff`). Dùng cho "Xem trước đoạn".
+   * Trần `FF_MAX_STEPS` bước: đoạn đầu dài thì bước thô hơn 1/60 s (sự kiện vẫn phát đủ, hạt già gần đúng) để khung tua không vọt hàng chục ms mỗi vòng lặp.
+   */
+  fireAt(t0: number): void {
+    this.fire();
+    const step = Math.max(1 / 60, t0 / FF_MAX_STEPS);
+    this.ff = true;
+    try {
+      let t = 0;
+      for (; t + 1e-6 < t0; t += step) {
+        this.runner.update(step, 1);
+        this.eng.vfx.update(step, 1);
+      }
+      this.elapsed = t;
+    } finally {
+      this.ff = false;
+    }
+  }
+
+  /** Phát lại để áp ngay một thay đổi (mắt/solo): đang lặp đoạn thì từ đầu đoạn. */
+  refire(): void {
+    if (!this.active || !this.plan) return;
+    if (this.span) this.fireAt(this.span.a);
+    else this.fire();
+  }
+
+  /** Tính lại kế hoạch (mốc/hàng track) của timeline đang phát sau khi dữ liệu đổi (sửa sống, hoàn tác); lần phát đang chạy giữ bản cũ tới vòng kế. */
+  replan(): void {
+    if (!this.tlId) return;
+    this.plan = fxPlan(this.tlId, fxTierFor(fxQuality(), !this.view.others));
+    this.emit();
+  }
+
+  /** Đặt/bỏ đoạn lặp xem trước; `restart` thì phát ngay từ đầu đoạn. */
+  setSpan(span: { a: number; b: number } | null, restart = true): void {
+    this.span = span;
+    if (restart && span && this.active && this.plan) this.fireAt(span.a);
+    this.emit();
+  }
+
   /** Số sự kiện runner đã phát từ lần `fire` gần nhất (nhật ký dev của runner). */
   playedEvents(): number {
     let n = 0;
@@ -380,7 +458,7 @@ export class DvFxBench {
   /** Thanh thời gian của bàn thử: mỗi sự kiện của timeline đang phát (mốc thật của runner), playhead = giây từ lần phát. */
   track(): DvTrack {
     const p = this.plan;
-    return { kind: 'skill', dur: p?.dur ?? 1, t: Math.min(p?.dur ?? 1, this.elapsed), rows: p?.rows ?? [], active: '', scrub: !!p };
+    return { kind: 'skill', dur: p?.dur ?? 1, t: Math.min(p?.dur ?? 1, this.elapsed), rows: p?.rows ?? [], active: '', scrub: !!p, edit: !!p, span: this.span };
   }
 
   /** Đặt biến trạng thái xem; áp ngay (fxq, phong cách) hoặc ở lần phát kế (Kiếm Ý/Ấn, người khác, cấp chiêu). */
@@ -467,7 +545,10 @@ export class DvFxBench {
     pk.particles = Math.max(pk.particles, PARTICLES.aliveCount().total);
     pk.kiem = Math.max(pk.kiem, kiemLive());
     const p = this.plan;
-    if (p && this.loop && !this.running && this.elapsed >= p.dur + FX_LOOP_GAP) this.fire();
+    const sp = this.span;
+    if (p && sp && !this.running) {
+      if (this.elapsed >= sp.b) this.fireAt(sp.a);
+    } else if (p && this.loop && !this.running && this.elapsed >= p.dur + FX_LOOP_GAP) this.fire();
   }
 
   /**
@@ -589,8 +670,7 @@ export class DvFxBench {
     } finally {
       this.running = false;
       this.loop = was.loop;
-      if (this.deps.mode && was.mode !== 'fx') this.deps.mode(was.mode);
-      else this.setMode(was.mode);
+      this.restoreMode(was.mode);
       this.emit();
     }
     return rows;

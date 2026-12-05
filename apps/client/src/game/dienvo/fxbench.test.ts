@@ -19,6 +19,7 @@ vi.hoisted(() => {
 import { FX_TIMELINE } from '@dtl/content';
 import { DV_FX_COUNTS, benchTargets, fxCatalog, fxPlan, playedTimeline, runMarkdown, runVerdict, type FxRunRow } from './fxbench';
 import { buildLibrary } from './library';
+import { fxEditSample } from './fxEditCheck';
 import { FOLLOW_MAX, skillFrame, soiPlan } from './viewer';
 
 const near = (a: number, b: number): boolean => Math.abs(a - b) < 1e-6;
@@ -92,6 +93,12 @@ describe('fxCatalog', () => {
     const q = fxCatalog(lib, true);
     expect(q.length).toBe(lib.skill.filter((g) => g.items.some((it) => it.fx?.length)).length);
     for (const x of q) expect(x.id).toBe(playedTimeline(x.skill) ?? x.id);
+  });
+
+  it('mẫu của bước Sự kiện FX có trong danh mục đủ mà Kiểm/shots dùng (bản rút gọn chỉ có `__kiem` không có sự kiện mesh)', () => {
+    const s = fxEditSample(fxCatalog(lib));
+    expect(s).not.toBeNull();
+    expect((FX_TIMELINE.get(s!.id)!.events[s!.idx] as { type: string }).type).toBe('mesh');
   });
 });
 

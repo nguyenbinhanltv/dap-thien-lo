@@ -45,3 +45,13 @@ export function blackVerdict(s: FrameStats): string | null {
   if (s.std < BLACK_MIN_STD) return `khung phẳng một màu (độ lệch chuẩn ${s.std} < ${BLACK_MIN_STD})`;
   return null;
 }
+
+/** Phần trăm điểm ảnh khác nhau (độ sáng lệch > `thr` trên 255) giữa hai ảnh cùng cỡ: so ảnh trước/sau một lần sửa (nhiễu đo bằng hai lần chụp y hệt). */
+export async function imgDiff(a: Buffer, b: Buffer, thr = 12): Promise<number> {
+  const [x, y] = await Promise.all([a, b].map((p) => sharp(p).greyscale().raw().toBuffer({ resolveWithObject: true })));
+  if (x!.info.width !== y!.info.width || x!.info.height !== y!.info.height) return 100;
+  let n = 0;
+  for (let i = 0; i < x!.data.length; i += x!.info.channels) if (Math.abs(x!.data[i]! - y!.data[i]!) > thr) n++;
+  const total = x!.info.width * x!.info.height;
+  return total ? Number(((n / total) * 100).toFixed(3)) : 0;
+}

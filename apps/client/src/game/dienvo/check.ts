@@ -21,7 +21,8 @@ export type CheckStep =
   | { kind: 'lib'; mod: DvModule }
   | { kind: 'insp' }
   | { kind: 'ab' }
-  | { kind: 'fx' };
+  | { kind: 'fx' }
+  | { kind: 'fxedit' };
 
 /** Loại đối tượng Soi được kiểm (mỗi loại một mẫu, chọn ở `CheckDeps.soi`). */
 export const SOI_STEPS: readonly DvKind[] = ['char', 'clip', 'skill', 'monster', 'boss', 'item'];
@@ -36,7 +37,7 @@ export const ACTION_SECTIONS: readonly DvSection[] = ['play', 'time', 'hud'];
 
 /**
  * Trình tự: Soi mỗi loại đối tượng → Thanh thời gian (Dừng → Bước) → các đấu trường phát lại → mọi mục → Thư viện từng mô-đun
- * → Thanh tra (núm/hoàn tác/số đo) → Bộ chỉnh A/B → Phát FX (Chạy hết rút gọn) → Chơi tay → các mục riêng của Chơi tay.
+ * → Thanh tra (núm/hoàn tác/số đo) → Bộ chỉnh A/B → Phát FX (Chạy hết rút gọn) → Sự kiện FX (sửa/hoàn tác/lưu thử) → Chơi tay → các mục riêng của Chơi tay.
  */
 export function checkSteps(): CheckStep[] {
   const replay = DV_ARENAS.filter((a) => a !== 'action');
@@ -52,6 +53,7 @@ export function checkSteps(): CheckStep[] {
     { kind: 'insp' },
     { kind: 'ab' },
     { kind: 'fx' },
+    { kind: 'fxedit' },
     { kind: 'arena', arena: 'action' },
     ...ACTION_SECTIONS.map((sec): CheckStep => ({ kind: 'sec', sec })),
   ];
@@ -79,8 +81,11 @@ export function stepLabel(name: string): string {
   if (k === 'insp') return t('dienvo.check.step_insp');
   if (k === 'ab') return t('dienvo.check.step_ab');
   if (k === 'fx') return t('dienvo.check.step_fx');
+  if (k === 'fxedit') return t('dienvo.check.step_fxedit');
   if (k === 'lib') return t('dienvo.check.step_lib', { name: moduleLabel(v as DvModule) });
-  return k === 'arena' ? t('dienvo.check.step_arena', { name: t(`dienvo.arena.${v}`) }) : t('dienvo.check.step_sec', { name: sectionLabel(v as DvSection) });
+  return k === 'arena'
+    ? t('dienvo.check.step_arena', { name: t(`dienvo.arena.${v}`) })
+    : t('dienvo.check.step_sec', { name: sectionLabel(v as DvSection) });
 }
 
 /** Số đo của một bước. */
@@ -196,6 +201,8 @@ export interface CheckDeps {
   ab(): Promise<boolean>;
   /** Bàn thử FX (DV2-3a): Chạy hết bản rút gọn (mỗi chiêu một timeline) — mọi timeline phát được, 0 lỗi console. Thiếu = bỏ qua (qua). */
   fx?(): Promise<boolean>;
+  /** Sự kiện FX (DV2-3b): chọn sự kiện → đổi cường độ → lặp đoạn phát lại → Ctrl+Z về gốc → lưu thử không đổi file. Thiếu = bỏ qua (qua). */
+  fxedit?(): Promise<boolean>;
   meters(): { drawCalls: number; triangles: number };
   /** Lấy rồi xóa lỗi console gom được từ lần gọi trước. */
   takeErrors(): string[];
@@ -226,7 +233,12 @@ export const SEC_SETTLE_MS = 300;
  * Chạy từ `run.next` tới hết, lưu tiến độ trước mỗi bước đổi đấu trường (trang có thể tải lại ở đó).
  * Trả về kết quả khi xong; `null` nếu dừng giữa chừng để trang tải lại (bước kế chạy tiếp sau khi bảng gắn lại).
  */
-export async function runCheck(deps: CheckDeps, run: CheckRun, onStep?: (r: CheckRun) => void, store: Store | null = session()): Promise<CheckResult[] | null> {
+export async function runCheck(
+  deps: CheckDeps,
+  run: CheckRun,
+  onStep?: (r: CheckRun) => void,
+  store: Store | null = session(),
+): Promise<CheckResult[] | null> {
   const steps = checkSteps();
   deps.takeErrors();
   while (run.next < steps.length) {
@@ -280,9 +292,11 @@ export async function runCheck(deps: CheckDeps, run: CheckRun, onStep?: (r: Chec
               ? ((await deps.layers?.()) ?? false)
               : st.kind === 'mon'
                 ? ((await deps.mon?.()) ?? false)
-              : st.kind === 'fx'
-                ? ((await deps.fx?.()) ?? true)
-                : true;
+                : st.kind === 'fx'
+                  ? ((await deps.fx?.()) ?? true)
+                  : st.kind === 'fxedit'
+                    ? ((await deps.fxedit?.()) ?? true)
+                    : true;
     const m = deps.meters();
     const r = deps.running();
     const res = verdict(st, {
@@ -296,7 +310,13 @@ export async function runCheck(deps: CheckDeps, run: CheckRun, onStep?: (r: Chec
           ? deps.panelShown(st.sec)
           : st.kind === 'lib'
             ? deps.libShown(st.mod)
-            : st.kind === 'insp' || st.kind === 'ab' || st.kind === 'anim' || st.kind === 'layers' || st.kind === 'mon' || st.kind === 'fx'
+            : st.kind === 'insp' ||
+                st.kind === 'ab' ||
+                st.kind === 'anim' ||
+                st.kind === 'layers' ||
+                st.kind === 'mon' ||
+                st.kind === 'fx' ||
+                st.kind === 'fxedit'
               ? inspOk
               : true,
       ...(soiOk !== undefined ? { soiOk } : {}),
