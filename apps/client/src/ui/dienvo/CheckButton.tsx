@@ -10,9 +10,10 @@ function depsOf(ctx: DienVoCtx): CheckDeps {
   return {
     actionMode: ctx.scene.actionMode,
     setArena: (a) => ctx.scene.set({ arena: a }),
-    setTab: (k) => ctx.tabs.set(k),
+    setSec: (k) => ctx.shell.openSec(k),
     running: () => ({ arena: ctx.scene.running.arena, error: ctx.scene.error }),
-    panelShown: (k) => !!document.querySelector(`[data-testid="dienvo-panel-${k}"]`),
+    // mục đã mở VÀ thật sự hiện (Thanh tra không bị thu gọn bằng phím 2)
+    panelShown: (k) => (document.querySelector(`[data-testid="dienvo-panel-${k}"]`)?.getClientRects().length ?? 0) > 0,
     meters: () => ctx.meters(),
     takeErrors,
     warmAction: () => ctx.act?.set({ autopilot: true, immortal: true }),
@@ -30,8 +31,8 @@ const WHY: Record<CheckResult['why'][number], () => string> = {
 const whyText = (w: CheckResult['why'][number]): string => WHY[w]();
 
 /**
- * Nút Kiểm toàn bộ (Đ4): đi qua mọi đấu trường (kể cả Chơi tay, tải lại trang một lần) và mọi thẻ, rồi hiện tóm tắt.
- * Đang dở mà trang tải lại (vào/ra Chơi tay) thì tự chạy tiếp khi bảng gắn lại (tiến độ ở sessionStorage).
+ * Nút Kiểm toàn bộ (Đ4): đi qua mọi đấu trường (kể cả Chơi tay, tải lại trang một lần) và mọi mục của Thanh tra (mô-đun Trận), rồi hiện tóm tắt.
+ * Đang dở mà trang tải lại (vào/ra Chơi tay) thì tự chạy tiếp khi Thanh tra gắn lại (tiến độ ở sessionStorage).
  */
 export function CheckButton({ ctx }: { ctx: DienVoCtx }) {
   const [busy, setBusy] = useState<number | null>(null);

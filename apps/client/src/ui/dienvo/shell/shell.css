@@ -1,0 +1,95 @@
+/* Vỏ "Xưởng" của Diễn Võ Trường (DV2-0a): giấy xuyến ngà, nét mực, viền kim tuyến cho mục đang chọn. Chỉ token --u-tm-*; không border-radius; chữ ≥ 12 px. */
+.dienvo {
+  --dv-lib: 260px;
+  --dv-insp: 340px;
+  --dv-dock: 160px;
+  position: fixed;
+  inset: 0;
+  z-index: 900;
+  display: grid;
+  grid-template-columns: var(--dv-lib) minmax(0, 1fr) var(--dv-insp);
+  grid-template-rows: auto minmax(0, 1fr) var(--dv-dock) auto;
+  grid-template-areas:
+    'bar bar bar'
+    'lib stage insp'
+    'lib dock insp'
+    'foot foot foot';
+  /* ô sân trong suốt và không chặn chuột: camera tự do/HUD game dưới canvas vẫn nhận chuột */
+  pointer-events: none;
+  color: var(--u-tm-ink);
+  font-size: 13px;
+  line-height: 1.35;
+}
+.dienvo > :not(.dv-stage) { pointer-events: auto; }
+.dienvo button:focus-visible,
+.dienvo input:focus-visible { outline: 1px solid var(--u-tm-gold-deep); outline-offset: 1px; }
+
+/* thanh mô-đun */
+.dv-bar { grid-area: bar; display: flex; align-items: center; gap: 14px; min-height: 36px; padding: 0 10px; background: var(--u-tm-paper); border-bottom: 1px solid var(--u-tm-gold); }
+.dv-title { font-size: 15px; letter-spacing: 0.06em; white-space: nowrap; }
+.dv-mods { display: flex; gap: 2px; flex: 1; min-width: 0; overflow-x: auto; scrollbar-width: none; }
+.dv-mod { display: inline-flex; align-items: baseline; gap: 5px; padding: 3px 12px; font: inherit; color: var(--u-tm-ink-dim); background: none; border: 1px solid transparent; cursor: pointer; white-space: nowrap; }
+.dv-mod:hover { color: var(--u-tm-ink); border-bottom-color: var(--u-tm-paper-line); }
+.dv-mod[aria-selected='true'] { color: var(--u-tm-ink); font-weight: 600; background: color-mix(in srgb, var(--u-tm-gold) 24%, var(--u-tm-paper)); border-color: var(--u-tm-gold); }
+.dv-mod small { font-size: 12px; font-weight: 400; color: var(--u-tm-jade); }
+.dv-bar-tools { display: flex; gap: 4px; align-items: center; }
+.dv-colbtn { display: inline-flex; align-items: center; gap: 5px; padding: 2px 7px; font: inherit; font-size: 12px; color: var(--u-tm-ink-dim); background: none; border: 1px solid var(--u-tm-paper-line); cursor: pointer; white-space: nowrap; }
+.dv-colbtn[aria-pressed='true'] { color: var(--u-tm-ink); border-color: var(--u-tm-gold); }
+.dv-colbtn kbd { font: inherit; font-size: 12px; font-variant-numeric: tabular-nums; color: var(--u-tm-gold-deep); }
+
+/* cột */
+.dv-col { display: flex; flex-direction: column; min-height: 0; min-width: 0; overflow: hidden; background: var(--u-tm-paper); }
+.dv-lib { grid-area: lib; border-right: 1px solid var(--u-tm-wash); }
+.dv-insp { grid-area: insp; border-left: 1px solid var(--u-tm-wash); }
+.dv-dock { grid-area: dock; border-top: 1px solid var(--u-tm-wash); }
+/* khung sân: một nét mực mảnh quanh ô canvas lộ ra */
+.dv-stage { grid-area: stage; pointer-events: none; box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--u-tm-ink) 45%, transparent); }
+.dv-col-h { display: flex; align-items: baseline; gap: 8px; margin: 0; padding: 6px 10px 5px; font-size: 14px; font-weight: 600; letter-spacing: 0.04em; border-bottom: 1px solid var(--u-tm-paper-line); }
+.dv-col-sub { font-size: 12px; font-weight: 400; color: var(--u-tm-gold-deep); }
+.dv-col-body { flex: 1; min-height: 0; overflow-y: auto; display: grid; align-content: start; gap: 6px; padding: 6px 10px 10px; }
+.dv-search { margin: 6px 10px 0; padding: 4px 8px; font: inherit; color: var(--u-tm-ink); background: var(--u-tm-paper-lo); border: 1px solid var(--u-tm-paper-line); }
+.dv-soon { margin: 0; padding: 8px; font-size: 12px; line-height: 1.5; color: var(--u-tm-ink-dim); border: 1px dashed var(--u-tm-paper-line); }
+
+/* mục gập của Thanh tra */
+.dv-secs { display: grid; border-top: 1px solid var(--u-tm-paper-line); }
+.dv-sec { border-bottom: 1px solid var(--u-tm-paper-line); }
+.dv-sec-h { display: flex; align-items: center; gap: 6px; width: 100%; padding: 5px 6px; font: inherit; font-weight: 600; text-align: left; color: var(--u-tm-ink); background: none; border: 0; border-left: 2px solid transparent; cursor: pointer; }
+.dv-sec-h:hover { background: var(--u-tm-paper-lo); }
+.dv-sec[data-open='true'] > .dv-sec-h { border-left-color: var(--u-tm-gold); background: color-mix(in srgb, var(--u-tm-gold) 14%, transparent); }
+.dv-panel { display: grid; gap: 6px; padding: 4px 6px 8px; }
+
+/* chân số đo */
+.dv-foot { grid-area: foot; display: flex; align-items: center; justify-content: space-between; gap: 12px; min-height: 26px; padding: 0 10px; font-size: 12px; background: var(--u-tm-paper); border-top: 1px solid var(--u-tm-gold); }
+.dv-meters { display: flex; gap: 16px; min-width: 0; overflow: hidden; }
+.dv-m { display: inline-flex; align-items: center; gap: 5px; white-space: nowrap; }
+.dv-m i { width: 6px; height: 6px; transform: rotate(45deg); background: var(--u-tm-jade); }
+.dv-m span { color: var(--u-tm-ink-dim); }
+.dv-m b { font-variant-numeric: tabular-nums; }
+.dv-m[data-tone='near'] i { background: var(--u-tm-gold); }
+.dv-m[data-tone='near'] b { color: var(--u-tm-gold-deep); }
+.dv-m[data-tone='over'] i { background: var(--u-tm-bad); }
+.dv-m[data-tone='over'] b { color: var(--u-tm-bad); }
+.dv-foot-keys { min-width: 0; overflow: hidden; color: var(--u-tm-ink-dim); white-space: nowrap; text-overflow: ellipsis; }
+
+/* máy bàn: thu gọn từng cột (1/2/3) và cả bảng (F3) */
+@media (min-width: 701px) {
+  .dienvo[data-lib='false'] { --dv-lib: 0px; }
+  .dienvo[data-insp='false'] { --dv-insp: 0px; }
+  .dienvo[data-dock='false'] { --dv-dock: 0px; }
+  .dienvo[data-lib='false'] .dv-lib,
+  .dienvo[data-insp='false'] .dv-insp,
+  .dienvo[data-dock='false'] .dv-dock { display: none; }
+}
+
+/* điện thoại: ngăn kéo đáy như Đ2 (thanh + Thanh tra + chân), mặc định thu gọn; Thư viện/Thanh thời gian ẩn */
+@media (max-width: 700px) {
+  .dienvo { inset: auto 0 72px; display: flex; flex-direction: column; max-height: 62vh; pointer-events: auto; border-top: 1px solid var(--u-tm-gold); }
+  .dv-lib, .dv-dock, .dv-stage, .dv-colbtn[aria-pressed] { display: none; }
+  .dv-bar, .dv-foot { flex-shrink: 0; }
+  .dv-bar { flex-wrap: wrap; gap: 4px 10px; padding: 4px 8px; }
+  .dv-mods { order: 3; flex-basis: 100%; }
+  .dv-bar-tools { margin-left: auto; }
+  .dv-insp { flex: 1; border: 0; }
+  .dv-meters { flex-wrap: wrap; gap: 2px 10px; padding: 2px 0; }
+  .dv-foot-keys { display: none; }
+}

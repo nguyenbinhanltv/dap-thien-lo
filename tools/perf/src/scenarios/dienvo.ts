@@ -1,4 +1,4 @@
-// Diễn Võ Trường (Đ4): đi qua mọi đấu trường (kể cả Chơi tay) và mọi thẻ của bảng phòng tập, mỗi bước một ảnh,
+// Diễn Võ Trường (Đ4): đi qua mọi đấu trường (kể cả Chơi tay) và mọi mục của Thanh tra ở mô-đun Trận (= thẻ cũ; vỏ "Xưởng" DV2-0a), mỗi bước một ảnh,
 // đo khung đen (độ sáng/độ lệch chuẩn vùng giữa), gom lỗi console theo bước, rồi bấm nút "Kiểm toàn bộ" của bảng
 // (cùng trình tự, chạy trong trình duyệt) và ghi tóm tắt. Báo cáo: <out>/report.json + report.md.
 // Thoát khác 0 khi có lỗi console, khung đen hoặc bước "Kiểm toàn bộ" hỏng.
@@ -13,10 +13,11 @@ import { opt } from '../lib/env';
 import type { Scenario } from '../lib/scenario';
 import { writeJson } from '../lib/shot';
 
-/** Giữ khớp DV_ARENAS / DV_TABS / ACTION_TABS của client (công cụ không import mã client). */
+/** Giữ khớp DV_ARENAS / DV_SECTIONS / ACTION_SECTIONS / DV_MODULES của client (công cụ không import mã client). */
 const REPLAY_ARENAS = ['dummy', 'stage', 'monster', 'boss', 'tower', 'pvp'];
-const TABS = ['scene', 'play', 'fx', 'time', 'hud', 'ui'];
-const ACTION_TABS = ['play', 'time', 'hud'];
+const SECTIONS = ['scene', 'play', 'fx', 'time', 'hud', 'ui'];
+const ACTION_SECTIONS = ['play', 'time', 'hud'];
+const MODULES = ['battle', 'skill', 'char', 'monster', 'item', 'check'];
 
 interface Row {
   step: string;
@@ -34,7 +35,7 @@ const wait = (ms: number) => new Promise((r) => setTimeout(r, ms));
 
 export default {
   name: 'dienvo',
-  desc: 'Diễn Võ Trường: mọi đấu trường (kể cả Chơi tay) + mọi thẻ, mỗi bước một ảnh, khung đen, lỗi console, nút Kiểm toàn bộ; report.json/md',
+  desc: 'Diễn Võ Trường: mọi đấu trường (kể cả Chơi tay) + mọi mục Thanh tra, mỗi bước một ảnh, khung đen, lỗi console, nút Kiểm toàn bộ; report.json/md',
   usage: '[--style thuymac|goc] [--level 20] [--nocheck 1]',
   async run(r) {
     const style = opt('--style', 'thuymac');
@@ -55,6 +56,13 @@ export default {
       rows.push(row);
       console.log(`  ${step.padEnd(14)} ${file}  lum ${frame.lum} std ${frame.std}  draw ${m.drawCalls}  ${row.black ?? 'ok'}  lỗi ${row.errors.length}`);
     };
+    /** Mở mục của Thanh tra như người dùng: mô-đun Trận → bấm tiêu đề mục nếu đang gập → chờ ruột mục hiện. */
+    const openSec = async (k: string): Promise<void> => {
+      await tid(pg, 'dienvo-mod-battle').click();
+      const h = tid(pg, `dienvo-sec-${k}`);
+      if ((await h.getAttribute('aria-expanded')) !== 'true') await h.click();
+      await tid(pg, `dienvo-panel-${k}`).waitFor({ timeout: 10_000 });
+    };
     const arenaOn = (a: string) =>
       pg.waitForFunction((x) => window.__dienvo?.scene.running.arena === x, a, { timeout: 60_000, polling: 250 });
 
@@ -63,10 +71,30 @@ export default {
     await pg.waitForFunction(() => !!window.__dienvo, undefined, { timeout: 120_000, polling: 250 });
     await wait(3000);
 
+    // 0) vỏ "Xưởng" (DV2-0a): mọi mô-đun bấm được (chưa có nội dung thì hiện "sắp có"), phím 1/2/3 thu gọn/mở từng cột
+    {
+      const from = all.length;
+      for (const m of MODULES) {
+        await tid(pg, `dienvo-mod-${m}`).click();
+        if (m !== 'battle') await tid(pg, 'dienvo-insp-soon').waitFor({ timeout: 10_000 });
+      }
+      await tid(pg, 'dienvo-mod-battle').click();
+      await tid(pg, 'dienvo-status').waitFor({ timeout: 10_000 });
+      const shell = () => tid(pg, 'dienvo').evaluate((el) => [el.dataset.lib, el.dataset.insp, el.dataset.dock].join(','));
+      if ((await shell()) !== 'true,true,true') all.push(`vỏ: cột không mở đủ lúc đầu (${await shell()})`);
+      await pg.evaluate(() => (document.activeElement as HTMLElement | null)?.blur()); // phím cột không bắt khi đang gõ trong ô nhập
+      for (const k of ['1', '2', '3']) await pg.keyboard.press(k);
+      if ((await shell()) !== 'false,false,false') all.push(`vỏ: phím 1/2/3 không thu gọn cột (${await shell()})`);
+      for (const k of ['1', '2', '3']) await pg.keyboard.press(k);
+      if ((await shell()) !== 'true,true,true') all.push(`vỏ: phím 1/2/3 không mở lại cột (${await shell()})`);
+      await wait(300);
+      await shoot('shell', from);
+    }
+
     // 1) đấu trường phát lại
     for (const a of REPLAY_ARENAS) {
       const from = all.length;
-      await tid(pg, 'dienvo-tab-scene').click();
+      await openSec('scene');
       await tid(pg, `dienvo-arena-${a}`).click();
       await arenaOn(a);
       await wait(3000);
@@ -74,29 +102,27 @@ export default {
       if (err) all.push(`arena ${a}: lỗi dựng trận ${err}`);
       await shoot(`arena:${a}`, from);
     }
-    // 2) mọi thẻ (ở đấu trường cuối)
-    for (const k of TABS) {
+    // 2) mọi mục (ở đấu trường cuối)
+    for (const k of SECTIONS) {
       const from = all.length;
-      await tid(pg, `dienvo-tab-${k}`).click();
-      await tid(pg, `dienvo-panel-${k}`).waitFor({ timeout: 10_000 });
+      await openSec(k);
       await wait(500);
-      await shoot(`tab:${k}`, from);
+      await shoot(`sec:${k}`, from);
     }
     // 3) Chơi tay: trang tải lại sang ActionStage
     {
       const from = all.length;
-      await tid(pg, 'dienvo-tab-scene').click();
+      await openSec('scene');
       await tid(pg, 'dienvo-arena-action').click();
       await pg.waitForFunction(() => !!window.__dienvo?.act, undefined, { timeout: 120_000, polling: 250 });
       await pg.evaluate(() => window.__dienvo!.act!.set({ autopilot: true, immortal: true }));
       await wait(5000);
       await shoot('arena:action', from);
-      for (const k of ACTION_TABS) {
+      for (const k of ACTION_SECTIONS) {
         const f2 = all.length;
-        await tid(pg, `dienvo-tab-${k}`).click();
-        await tid(pg, `dienvo-panel-${k}`).waitFor({ timeout: 10_000 });
+        await openSec(k);
         await wait(500);
-        await shoot(`action-tab:${k}`, f2);
+        await shoot(`action-sec:${k}`, f2);
       }
     }
 
