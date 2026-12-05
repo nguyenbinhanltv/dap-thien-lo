@@ -4,6 +4,9 @@
 import * as THREE from 'three/webgpu';
 import type { Game } from '../engine';
 import type { CharacterView, LabAnimPort } from '../character/view';
+import { ClipLab, type LabBlend, type LabMarks, type LabModel, type LabShow, type LabState } from './clipLab';
+import type { MarkKind } from './clipMarks';
+import { dvSelection } from './selection';
 
 export type AnimSubject = 'me' | 'foe';
 export interface AnimClip {
@@ -34,8 +37,58 @@ export class AnimBench {
   private model: CharacterView | null = null;
   private held: { action: THREE.AnimationAction; clip: THREE.AnimationClip; name: string; playing: boolean } | null = null;
   private muted = new Set<THREE.AnimationAction>();
+  private labInst: ClipLab | null = null;
 
   constructor(private readonly eng: Game) {}
+
+  // ---- DV2-2a: trình phát clip nhiều model (Soi clip; clipLab.ts). Cho agent: `__dienvo.anim.pickClip('run')`, `.models('all')`, `.seekMark('hit')`… ----
+
+  /** Hàng soi ba model (dựng lười; viewer bật khi Soi một clip). */
+  get lab(): ClipLab {
+    return (this.labInst ??= new ClipLab(this.eng.scene));
+  }
+
+  /** Soi clip `clip` của hướng tu `owner` (như bấm clip ở Thư viện: sân sang Soi). */
+  pickClip(clip: string, owner = 'kiem_tu'): void {
+    dvSelection.set({ kind: 'clip', id: clip, owner });
+  }
+
+  /** Hiện cả ba model (`'all'`) hay một (`'m'` Kiếm tu nam, `'f'` Kiếm tu nữ, `'lt'` Lâm Thồn); không truyền = đọc. */
+  models(show?: LabShow): LabShow {
+    if (show) this.lab.setShow(show);
+    return this.lab.show;
+  }
+
+  /** Hòa sang clip B: `{ clip, dur, at }` (giây); null = bỏ hòa. Trả thông số sau khi kẹp. */
+  blend(b: LabBlend | null): LabBlend | null {
+    this.lab.setBlend(b);
+    return this.lab.blend;
+  }
+
+  /** Tua playhead (giây trên trục) và Dừng ở đó. */
+  seek(t: number): number {
+    return this.lab.seek(t);
+  }
+
+  /** Phát ngược (true) / xuôi. */
+  reverse(on = true): void {
+    this.lab.setDir(on ? -1 : 1);
+  }
+
+  /** Mốc TRÚNG (dữ liệu) và CHẠM ĐẤT (suy từ xương chân) của từng model đang hiện. */
+  marks(): LabMarks[] {
+    return this.lab.marks();
+  }
+
+  /** Tua tới mốc thứ `i` loại `kind` (gộp các model, hoặc riêng model `g`); -1 nếu không có. */
+  seekMark(kind: MarkKind = 'hit', i = 0, g?: LabModel): number {
+    return this.lab.seekMark(kind, i, g);
+  }
+
+  /** Trạng thái hàng soi: model nào đã nạp, mốc từng clip, trọng số hòa. */
+  lineup(): LabState {
+    return this.lab.state();
+  }
 
   /** Model của đối tượng đang chọn (null nếu chưa có hoặc là model khối không có xương). */
   private pick(): CharacterView | null {
@@ -159,5 +212,7 @@ export class AnimBench {
 
   dispose(): void {
     this.release();
+    this.labInst?.dispose();
+    this.labInst = null;
   }
 }
