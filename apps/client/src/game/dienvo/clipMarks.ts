@@ -24,10 +24,17 @@ export const FOOT_HI = 0.45;
 /** Vận tốc dọc coi là ~0 (tỉ lệ biên độ mỗi khung): mốc chạm đất là khung đầu tiên chân thôi hạ xuống. */
 export const FOOT_STILL = 0.03;
 
-/** Mốc từ dữ liệu clip (`hitAt` trong khoảng độ dài clip). */
-export function dataMarks(meta: { hitAt?: number } | undefined, dur: number): ClipMark[] {
+/**
+ * Mốc từ dữ liệu clip (`hitAt` trong khoảng độ dài clip): một số (clip nhân vật v4) hoặc nhiều số (quái: mỗi đòn lớn dùng clip này một mốc chạm,
+ * DV2-4a); trùng thì gộp, xếp theo thời gian.
+ */
+export function dataMarks(meta: { hitAt?: number | readonly number[] } | undefined, dur: number): ClipMark[] {
   const h = meta?.hitAt;
-  return h !== undefined && h >= 0 && h <= dur + 1e-6 ? [{ kind: 'hit', t: h, src: 'data' }] : [];
+  const ts = h === undefined ? [] : typeof h === 'number' ? [h] : [...h];
+  return [...new Set(ts)]
+    .filter((x) => x >= 0 && x <= dur + 1e-6)
+    .sort((a, b) => a - b)
+    .map((t) => ({ kind: 'hit', t, src: 'data' }));
 }
 
 /**

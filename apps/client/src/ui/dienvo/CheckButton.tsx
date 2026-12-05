@@ -131,6 +131,14 @@ function depsOf(ctx: DienVoCtx): CheckDeps {
       if (why) logger('dienvo').warn(`Kiểm clip ba model hỏng: ${why}`);
       return !why;
     },
+    mon: async () => {
+      const rows = await ctx.mon.sweep({ sample: true });
+      // mục đầu của bước kế chọn lại từ đầu: bỏ khung camera game đã bật (nếu có)
+      ctx.viewer?.setFrame(false);
+      const bad = rows.filter((r) => !r.loaded || r.errors.length || !(r.top > 0));
+      if (bad.length) logger('dienvo').warn(`Kiểm quái hỏng: ${bad.map((r) => `${r.id}(${r.why || r.errors.length || 'h0'})`).join(', ')}`);
+      return rows.length > 0 && !bad.length;
+    },
     wait: (ms) => new Promise((r) => window.setTimeout(r, ms)),
   };
 }

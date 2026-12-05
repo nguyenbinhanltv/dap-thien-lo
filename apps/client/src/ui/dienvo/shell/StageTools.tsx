@@ -38,6 +38,7 @@ export function StageTools({ ctx, cell }: { ctx: DienVoCtx; cell: RefObject<HTML
         <Tool ico="grid" label={t('dienvo.stage.grid')} on={soi && !!v?.grid} off={!soi} onClick={() => v?.setGrid(!v.grid)} testid="dienvo-st-grid" />
       </div>
       {soi && <SoiAxes ctx={ctx} cell={cell} />}
+      {soi && <MonOverlay ctx={ctx} cell={cell} />}
     </>
   );
 }
@@ -78,6 +79,58 @@ function SoiAxes({ ctx, cell }: { ctx: DienVoCtx; cell: RefObject<HTMLDivElement
       {Array.from({ length: POOL }, (_, i) => (
         <span key={i} style={{ display: 'none' }} />
       ))}
+    </div>
+  );
+}
+
+/**
+ * Soi quái (DV2-4a): khung camera game 16:9 (giữa ô sân, nhãn camera + khoảng cách, cờ tràn khung) và nhãn đỉnh model cạnh thước đo. Chữ DOM,
+ * vị trí đặt lại mỗi khung (không dựng lại React), 0 draw call.
+ */
+function MonOverlay({ ctx, cell }: { ctx: DienVoCtx; cell: RefObject<HTMLDivElement | null> }) {
+  const frame = useRef<HTMLDivElement>(null);
+  const tag = useRef<HTMLSpanElement>(null);
+  useEffect(() => {
+    let raf = 0;
+    const loop = (): void => {
+      raf = requestAnimationFrame(loop);
+      const v = ctx.viewer;
+      const el = cell.current;
+      const fr = frame.current;
+      const tg = tag.current;
+      if (!v || !el || !fr || !tg) return;
+      const r = el.getBoundingClientRect();
+      const f = v.frameView();
+      if (!f) {
+        if (fr.style.display !== 'none') fr.style.display = 'none';
+      } else {
+        fr.style.display = '';
+        fr.style.width = `${(f.w * 100).toFixed(2)}%`;
+        fr.style.height = `${(f.h * 100).toFixed(2)}%`;
+        const tone = f.fits === null ? '' : f.fits ? 'fit' : 'over';
+        if (fr.dataset.tone !== tone) fr.dataset.tone = tone;
+        const label = t(`dienvo.mon.cam.${f.cam}`, { m: f.dist }) + (f.fits === false ? ` · ${t('dienvo.mon.over_flag')}` : '');
+        const lb = fr.firstElementChild as HTMLElement | null;
+        if (lb && lb.textContent !== label) lb.textContent = label;
+      }
+      const tp = v.topTag();
+      if (!tp) {
+        if (tg.style.display !== 'none') tg.style.display = 'none';
+      } else {
+        tg.style.display = '';
+        if (tg.textContent !== tp.text) tg.textContent = tp.text;
+        tg.style.transform = `translate(${Math.round(tp.x - r.left)}px, ${Math.round(tp.y - r.top)}px)`;
+      }
+    };
+    raf = requestAnimationFrame(loop);
+    return () => cancelAnimationFrame(raf);
+  }, [ctx, cell]);
+  return (
+    <div className="dv-mon-ov" aria-hidden="true">
+      <div ref={frame} className="dv-mon-frame" style={{ display: 'none' }} data-testid="dienvo-mon-frame-box">
+        <span />
+      </div>
+      <span ref={tag} className="dv-mon-top" style={{ display: 'none' }} data-testid="dienvo-mon-top" />
     </div>
   );
 }

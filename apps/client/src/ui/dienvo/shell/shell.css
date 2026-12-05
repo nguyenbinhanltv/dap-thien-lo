@@ -137,6 +137,14 @@
 .dv-axes { position: absolute; inset: 0; overflow: hidden; pointer-events: none; }
 .dv-axes span { position: absolute; left: 0; top: 0; margin: -9px 0 0 -14px; width: 28px; font-family: var(--u-tm-font-head); font-size: 13px; line-height: 18px; text-align: center; font-variant-numeric: tabular-nums; color: color-mix(in srgb, var(--u-tm-ink) 78%, transparent); text-shadow: 0 0 3px var(--u-tm-paper), 0 0 2px var(--u-tm-paper); }
 .dv-axes span[data-ax='z'] { text-align: right; margin-left: -22px; }
+/* Soi quái (DV2-4a): khung camera game 16:9 giữa ô sân + nhãn đỉnh model cạnh thước (chữ DOM, StageTools.tsx). Tràn khung: viền đặc + chữ cảnh báo
+   (không tô đỏ cả khung: đỏ/cam chỉ để báo đòn quái). */
+.dv-mon-ov { position: absolute; inset: 0; overflow: hidden; pointer-events: none; }
+.dv-mon-frame { position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%); border: 2px dashed color-mix(in srgb, var(--u-tm-gold) 85%, transparent); border-radius: var(--dv-r-s); box-shadow: 0 0 0 1px color-mix(in srgb, var(--u-tm-paper) 55%, transparent); }
+.dv-mon-frame[data-tone='over'] { border-style: solid; border-color: var(--u-tm-gold-deep); }
+.dv-mon-frame > span { position: absolute; left: 6px; top: 6px; padding: 1px 8px; font-size: 12px; line-height: 18px; white-space: nowrap; color: var(--u-tm-ink); background: color-mix(in srgb, var(--u-tm-paper) 88%, transparent); border: 1px solid var(--u-tm-paper-line); border-radius: var(--dv-r-pill); }
+.dv-mon-frame[data-tone='over'] > span { color: var(--u-tm-bad); border-color: var(--u-tm-gold-deep); }
+.dv-mon-top { position: absolute; left: 0; top: 0; margin: -10px 0 0 8px; padding: 0 6px; font-family: var(--u-tm-font-head); font-size: 13px; line-height: 20px; white-space: nowrap; font-variant-numeric: tabular-nums; color: var(--u-tm-gold-deep); background: color-mix(in srgb, var(--u-tm-paper) 85%, transparent); border: 1px solid color-mix(in srgb, var(--u-tm-gold) 70%, transparent); border-radius: var(--dv-r-pill); }
 
 /* ── DV2-0c: Thanh thời gian (Transport + track chỉ đọc); DV2-V: ô vuông mực, mã thời gian, track có số/icon/mắt/khóa ── */
 .dv-dock { --dv-tl-name: 196px; }
@@ -167,8 +175,6 @@
 .dv-tl-n { min-width: 14px; font-family: var(--u-tm-font-head); font-size: 13px; font-variant-numeric: tabular-nums; text-align: right; color: var(--u-tm-ink-dim); }
 .dv-tl-ico { display: inline-grid; place-items: center; color: var(--u-tm-ink); }
 .dv-tl-name { flex: 1; min-width: 0; padding: 2px 0; font: inherit; font-size: 14px; text-align: left; color: var(--u-tm-ink); background: none; border: 0; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
-.dv-tl-name:not(:disabled) { cursor: pointer; }
-.dv-tl-name:not(:disabled):hover { color: var(--u-tm-gold-deep); }
 .dv-tl-row[data-active='true'] .dv-tl-name { font-weight: 600; color: var(--u-tm-gold-deep); }
 .dv-tl-row[data-hidden='true'] .dv-tl-name { color: var(--u-tm-ink-dim); text-decoration: line-through; }
 .dv-tl-lane { position: relative; height: 28px; margin: 0 6px; border-bottom: 1px solid color-mix(in srgb, var(--u-tm-paper-line) 60%, transparent); }
@@ -253,6 +259,9 @@
   body[data-dv-shell='open'] .idle-top,
   body[data-dv-shell='open'] .idle-dock { display: none; }
   body[data-dv-shell='open'][data-dv-field='soi'] .hh { display: none; }
+  /* Soi quái (DV2-4a): model của trận ẩn, thanh máu DOM của sân khấu (bay theo model khối tạm) và banner "Ải Chủ" của trận đứng yên ẩn theo */
+  body[data-dv-soi='foe'] .idle-ov-bar,
+  body[data-dv-soi='foe'] .idle-ov-banner { display: none; }
   .dienvo[data-lib='false'] .dv-lib,
   .dienvo[data-insp='false'] .dv-insp,
   .dienvo[data-dock='false'] .dv-dock { display: none; }

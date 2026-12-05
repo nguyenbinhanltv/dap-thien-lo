@@ -178,11 +178,11 @@ export function TimelineDock({ ctx }: { ctx: DienVoCtx }) {
         <div className="dv-tl-body">
           {!tk || !tk.rows.length ? (
             <p className="dv-hint dv-tl-empty" data-testid="dienvo-tl-empty">
-              {!tk ? t('dienvo.dock.empty') : tk.kind === 'monster' || tk.kind === 'boss' ? t('dienvo.dock.no_attack') : t('dienvo.dock.empty')}
+              {!tk ? t('dienvo.dock.empty') : tk.kind === 'monster' || tk.kind === 'boss' ? t('dienvo.mon.dock_empty') : t('dienvo.dock.empty')}
             </p>
           ) : (
             <div className="dv-tl-grid" data-testid="dienvo-tl-tracks" data-kind={tk.kind}>
-              <span className="dv-tl-corner">{tk.kind === 'monster' || tk.kind === 'boss' ? t('dienvo.dock.pick_attack') : ''}</span>
+              <span className="dv-tl-corner">{tk.kind === 'monster' || tk.kind === 'boss' ? t('dienvo.mon.dock_corner') : ''}</span>
               <div className="dv-tl-ruler" ref={lane} onPointerDown={down} onPointerMove={move} onPointerUp={up} onPointerCancel={up} data-scrub={tk.scrub} data-testid="dienvo-tl-ruler">
                 {minorTicks(dur).map((v) => (
                   <i key={`m${v}`} className="dv-tl-minor" style={{ left: pct(v) }} />
@@ -207,9 +207,9 @@ export function TimelineDock({ ctx }: { ctx: DienVoCtx }) {
                     <span className="dv-tl-ico" aria-hidden="true">
                       <DvIco name={r.type ? eventIco(r.type) : 'film'} size={14} />
                     </span>
-                    <button type="button" className="dv-tl-name" onClick={() => ctx.viewer?.pickRow(r.key)} disabled={tk.kind !== 'monster' && tk.kind !== 'boss'} title={r.label} data-testid={`dienvo-tl-row-${r.key}`}>
+                    <span className="dv-tl-name" title={r.label} data-testid={`dienvo-tl-row-${r.key}`}>
                       {r.label}
-                    </button>
+                    </span>
                   </span>
                   <div className="dv-tl-lane">
                     {!hid.has(r.key) && <b className="dv-tl-bar-seg" data-tone={r.tone} style={{ left: pct(r.t0), width: `max(6px, ${pct(r.dur)})` }} />}
