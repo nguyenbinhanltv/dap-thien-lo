@@ -13,27 +13,30 @@ import {
   effModel,
   forgeSim,
   holdRender,
+  itemCheck,
+  ITEM_CHECK_REF,
   modelGear,
   normModel,
   trend,
   tryBuilds,
   tryPower,
   tryStats,
-  type TryModel,
 } from './itemLab';
 
-/**
- * Số in ra bởi `pnpm idle:balance` cho CÙNG build (5/12/2026), cột LC · DPS · EHP:
- *   pnpm idle:balance --paths=kiem_tu --stage=ai_nk_3 --tiers=1 --level=24 --q=2 --plus=0 --bp=1 --n=1   → 13439   1468  19688
- *   pnpm idle:balance --paths=tuyet_thuc --stage=ai_nk_3 --tiers=1 --level=36 --q=3 --plus=2 --bp=2 --n=1 → 77706   6204 155721
- * Đổi công thức/dữ liệu cân bằng thì chạy lại hai lệnh trên và cập nhật bảng này (đó là chủ ý: Mặc thử phải khớp công cụ cân bằng).
- */
-const BALANCE: { m: TryModel; lc: number; dps: number; ehp: number }[] = [
-  { m: { path: 'kiem_tu', level: 24, follow: false, q: 2, plus: 0, bpLv: 1 }, lc: 13439, dps: 1468, ehp: 19688 },
-  { m: { path: 'tuyet_thuc', level: 36, follow: false, q: 3, plus: 2, bpLv: 2 }, lc: 77706, dps: 6204, ehp: 155721 },
-];
+/** Số của `pnpm idle:balance` cho cùng build: bảng ở `ITEM_CHECK_REF` (itemLab.ts, ghi lệnh tạo ra từng số; Kiểm toàn bộ dùng chung). */
+const BALANCE = ITEM_CHECK_REF;
 
 const bp = (id: string) => IDLE_BLUEPRINTS.find((b) => b.id === id)!;
+
+describe('Kiểm toàn bộ, bước Vật phẩm (DV2-6a)', () => {
+  it('bản ngắn và bản đủ đều qua với dữ liệu hiện tại', () => {
+    expect(itemCheck(false)).toBe('');
+    expect(itemCheck(true)).toBe('');
+  });
+  it('bảng tham chiếu đúng hai build của idle:balance', () => {
+    expect(ITEM_CHECK_REF.map((r) => r.m.path)).toEqual(['kiem_tu', 'tuyet_thuc']);
+  });
+});
 
 describe('Mặc thử (DV2-5b): nhân vật mẫu = build tham chiếu của idle:balance', () => {
   it('bộ đồ mẫu = 8 ô cùng phẩm/cường hóa/cấp Đồ Phổ, khí giai = cấp; build trước = refBuild(path, level, RefGear)', () => {

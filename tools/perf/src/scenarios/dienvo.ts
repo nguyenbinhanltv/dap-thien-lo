@@ -11,15 +11,24 @@
 // Đo FX (DV2-3c): Chạy hết có cột chói/pool/draw + ảnh chói nhất (<tag>-fx-sweep.md, <tag>-fxthumb/), nút "Đo một lần phát" (đồ thị), đòn quái ở mô-đun Chiêu
 // (vạch báo + vùng thật + đo), kiểm khớp #C80 (Lôi Đình Kiếm Ý 5 Ngân Long ở trang chơi tay, bộ đọc của phòng tập so với harness #C80; `--noc80 1` bỏ qua).
 //   pnpm shots dienvo --out <thư mục> [--renderer webgl2] [--style thuymac|goc] [--level 20] [--nocheck 1] [--nofx 1] [--noloco 1]
+// Bộ hồi quy (DV2-6a): `--suite` chạy như trên (không cần người) + đo draw/CPU sân khấu chơi tay (cách `shots idlestage --mode action`), gom số đo thành MỐC
+// (bảng chiêu, #C80, bảng quái, phòng di chuyển, sân khấu chơi tay) và so với mốc đã ghi (JSON ngoài repo, `--baseline <file>`, mặc định
+// `D:\claude-tmp\dv2-baseline\<renderer>.json`; chưa có thì ghi mới); lùi quá ngưỡng (`tools/perf/src/lib/dvBaseline.ts` `REGRESS_TOL`) → thoát khác 0, trừ
+// khi có `--allow-regress` (chỉ cảnh báo). `--full` = Kiểm toàn bộ bản đủ + đo sân khấu 40 s (bản ngắn 20 s). `--update-baseline` ghi đè mốc bằng lần này.
+// `--suite` đặt `SHOT_GOTO_MS` mặc định 180 s (lần tải đầu khi ổ bận) nếu chưa đặt.
 // Luôn tắt tiếng (?mute=1, Chrome --mute-audio). Trình tự trong client: apps/client/src/game/dienvo/check.ts.
+import { execSync } from 'node:child_process';
 import fs from 'node:fs';
+import os from 'node:os';
 import path from 'node:path';
 import type { Page, Request } from 'playwright';
 import { gameUrl, watchErrors } from '../lib/browser';
 import { ROOT } from '../lib/devserver';
 import { blackVerdict, frameStats, glarePct, imgDiff, type FrameStats } from '../lib/blackcheck';
-import { opt } from '../lib/env';
-import type { Scenario } from '../lib/scenario';
+import { compareBaseline, idleMark, locoMark, monSkew, parseBaseline, regressMarkdown, type DvBaseline, type IdleMark } from '../lib/dvBaseline';
+import { env, flag, gotoMs, opt } from '../lib/env';
+import { gm, waitLevel } from '../lib/game';
+import type { Run, Scenario } from '../lib/scenario';
 import { writeJson } from '../lib/shot';
 import sharp from 'sharp';
 import type { DienVoFxMeasure, DienVoFxRow, DienVoG1, DienVoMonRow } from '../lib/window';
@@ -119,11 +128,61 @@ interface Row {
 const tid = (pg: Page, id: string) => pg.locator(`[data-testid="${id}"]`);
 const wait = (ms: number) => new Promise((r) => setTimeout(r, ms));
 
+/** File mốc mặc định của bộ hồi quy: `DV_BASELINE_DIR`, không thì `D:\claude-tmp\dv2-baseline` (Windows) / thư mục tạm của máy. */
+const baselineFile = (tag: string): string =>
+  path.resolve(opt('--baseline', path.join(env('DV_BASELINE_DIR', process.platform === 'win32' ? 'D:\\claude-tmp\\dv2-baseline' : path.join(os.tmpdir(), 'dv2-baseline')), `${tag}.json`)));
+
+/**
+ * Draw/CPU sân khấu chơi tay cho mốc (DV2-6a): đúng cách `pnpm shots idlestage --mode action` (trận thử cục bộ Kiếm tu cấp 8 Ải 1 Tầng 1, preset high,
+ * nền Thủy Mặc, tự lái, bọc `Game.frame()`), `secs` giây.
+ */
+async function idlePerf(r: Run, secs: number): Promise<IdleMark & { backend: string }> {
+  const { ctx, page: ip } = await r.open({
+    name: 'DvIdle',
+    quality: 'high',
+    viewport: [1280, 720],
+    seenIntro: true,
+    query: { quiet: 1, room: 'v2', game: 'idle', idle: 'mock', play: 'action', path: 'kiem_tu', level: 8, stage: 'ai_nk_1', tier: 1, seed: 1, style: 'thuymac' },
+  });
+  try {
+    await gm(ip, 'dvt v2');
+    await waitLevel(ip, 'dien_vo_v2');
+    if (!(await ip.evaluate(() => window.__game!.labFloor('thuymac')))) throw new Error('idle: không đặt được nền thuymac');
+    await gm(ip, 'god on', 1500);
+    await ip.waitForFunction(() => !!(window as unknown as { __action?: unknown }).__action, undefined, { timeout: 60_000 });
+    await ip.evaluate(() => {
+      (window as unknown as { __action: { autopilot(on: boolean): void } }).__action.autopilot(true);
+      const g = window.__game as unknown as Record<string, any>;
+      const P = { f: [] as number[][] };
+      (window as unknown as { __ap: typeof P }).__ap = P;
+      const frame = g.frame;
+      g.frame = function (this: unknown) {
+        const t0 = performance.now();
+        frame.call(g);
+        P.f.push([performance.now() - t0, g.renderer.info.render.drawCalls ?? g.renderer.info.render.calls, g.renderer.info.render.triangles]);
+      };
+    });
+    await wait(secs * 1000);
+    const f = await ip.evaluate(() => (window as unknown as { __ap: { f: number[][] } }).__ap.f);
+    const backend = String((await ip.evaluate(() => window.__game!.info())).backend).toLowerCase();
+    return { ...idleMark(f), backend };
+  } finally {
+    await ctx.close();
+  }
+}
+
 export default {
   name: 'dienvo',
   desc: 'Diễn Võ Trường: mọi đấu trường (kể cả Chơi tay) + mọi mục Thanh tra, mỗi bước một ảnh, khung đen, lỗi console, nút Kiểm toàn bộ; report.json/md',
-  usage: '[--style thuymac|goc] [--level 20] [--nocheck 1] [--nofx 1]',
+  usage: '[--style thuymac|goc] [--level 20] [--nocheck 1] [--nofx 1] [--noloco 1] [--noc80 1] [--suite [--full] [--baseline <file>] [--allow-regress] [--update-baseline] [--note <chữ>]]',
+  prepare() {
+    // bộ hồi quy chạy không người: lần tải đầu (ổ bận, Vite nạp module lần đầu) có thể quá 30 s của Playwright
+    if (flag('--suite') && !process.env.SHOT_GOTO_MS) process.env.SHOT_GOTO_MS = '180000';
+  },
   async run(r) {
+    const suite = flag('--suite');
+    const fullCheck = flag('--full') || opt('--full', '0') === '1';
+    const allowRegress = flag('--allow-regress');
     const style = opt('--style', 'thuymac');
     const level = opt('--level', '20');
     const runCheck = opt('--nocheck', '0') !== '1';
@@ -172,7 +231,7 @@ export default {
       { dienvo: 1, field: 'soi', auto: `dvshot${Date.now() % 10000}`, style, level },
       { renderer: r.renderer },
     );
-    await pg.goto(url, { waitUntil: 'load' });
+    await pg.goto(url, { waitUntil: 'load', timeout: gotoMs() });
     await pg.waitForFunction(() => !!window.__dienvo, undefined, { timeout: 120_000, polling: 250 });
     await wait(3000);
 
@@ -879,7 +938,7 @@ export default {
         return m.scenarioUrl(location.href, d.scene.s, d.selection, d.presets.snapshot());
       });
       await pg.evaluate(() => window.__dienvo!.tune?.resetAll());
-      await pg.goto(shareU, { waitUntil: 'load' });
+      await pg.goto(shareU, { waitUntil: 'load', timeout: gotoMs() });
       await pg.waitForFunction(() => !!window.__dienvo, undefined, { timeout: 120_000, polling: 250 });
       await wait(1500);
       const fu = await footPin();
@@ -953,7 +1012,7 @@ export default {
         console.log(`  live: ${file} sửa sống ${n1} → hoàn lại; cổng ${JSON.stringify(gate)}`);
       }
       // về URL ban đầu (không mang `tune`/`sel` sang các bước sau)
-      await pg.goto(url, { waitUntil: 'load' });
+      await pg.goto(url, { waitUntil: 'load', timeout: gotoMs() });
       await pg.waitForFunction(() => !!window.__dienvo, undefined, { timeout: 120_000, polling: 250 });
       await wait(3000);
       await pg.evaluate(() => window.__dienvo!.presets.clearSlots());
@@ -1298,12 +1357,20 @@ export default {
 
     // 3b) Phòng di chuyển (DV2-2c): mô-đun Nhân vật, cả bộ kịch bản lái tự động (bảng → <tag>-loco.md), khung nhỏ bên hông (ảnh + draw riêng),
     //     tờ ảnh bên hông chạy thẳng (PNG ra thư mục out, không ghi vào repo)
-    const loco: { md: string; frames: number; ms: number; pip: { draws: number; tris: number; ms: number } | null; sheet: string } = {
+    const loco: {
+      md: string;
+      frames: number;
+      ms: number;
+      pip: { draws: number; tris: number; ms: number } | null;
+      sheet: string;
+      per: { id: string; digest: Record<string, number> }[];
+    } = {
       md: '',
       frames: 0,
       ms: 0,
       pip: null,
       sheet: '',
+      per: [],
     };
     if (runLoco) {
       const from = all.length;
@@ -1312,7 +1379,7 @@ export default {
       const res = await pg.evaluate(async () => {
         const L = window.__dienvo!.loco!;
         const r = await L.runAll();
-        return { md: L.markdown(), frames: r.frames, ms: r.ms };
+        return { md: L.markdown(), frames: r.frames, ms: r.ms, per: r.per.map((p) => ({ id: p.id, digest: { ...p.digest } })) };
       });
       Object.assign(loco, res);
       fs.writeFileSync(path.join(r.out, `${tag}-loco.md`), res.md);
@@ -1436,17 +1503,80 @@ export default {
       await c80ctx.close();
     }
 
-    // 4) nút Kiểm toàn bộ của bảng (tải lại trang hai lần: ra phát lại rồi vào lại Chơi tay)
+    // 3d) Bộ hồi quy (DV2-6a): draw/CPU sân khấu chơi tay cho mốc (bản ngắn 20 s, đủ 40 s)
+    let idle: (IdleMark & { backend: string }) | null = null;
+    if (suite) {
+      idle = await idlePerf(r, fullCheck ? 40 : 20);
+      console.log(`  sân khấu chơi tay (${idle.backend}): ${idle.frames} khung, draw p95 ${idle.drawP95} (max ${idle.drawMax}), CPU p95 ${idle.cpuP95} ms (tb ${idle.cpuAvg})`);
+      if (idle.frames < 60) all.push(`sân khấu chơi tay: chỉ đo được ${idle.frames} khung`);
+    }
+
+    // 4) nút Kiểm toàn bộ của bảng (tải lại trang hai lần: ra phát lại rồi vào lại Chơi tay); `--full`: bản đủ của các bước hàng loạt
     let check: Window['__dienvoCheck'] | null = null;
     if (runCheck) {
+      await tid(pg, 'dienvo-mod-battle').click();
+      if (fullCheck) await tid(pg, 'dienvo-check-full').check();
       await tid(pg, 'dienvo-check').click();
-      await pg.waitForFunction(() => !!window.__dienvoCheck, undefined, { timeout: 300_000, polling: 500 });
+      await pg.waitForFunction(() => !!window.__dienvoCheck, undefined, { timeout: fullCheck ? 1_800_000 : 300_000, polling: 500 });
       check = await pg.evaluate(() => window.__dienvoCheck!);
       await tid(pg, 'dienvo-check-sum').waitFor({ timeout: 10_000 });
       await pg.screenshot({ path: path.join(r.out, `${tag}-check.png`) });
-      console.log(`  Kiểm toàn bộ: ${check!.summary.passed}/${check!.summary.total} qua, ${check!.summary.errors} lỗi console`);
+      console.log(
+        `  Kiểm toàn bộ${fullCheck ? ' (bản đủ)' : ''}: ${check!.summary.passed}/${check!.summary.total} qua, ${check!.summary.warned} cảnh báo, ${check!.summary.errors} lỗi console; nhóm ${check!.summary.groups.map((g) => `${g.group}=${g.status}${g.warn.length ? `[${g.warn.join(',')}]` : ''}`).join(' ')}`,
+      );
     }
     await ctx.close();
+
+    // 5) Bộ hồi quy (DV2-6a): gom số đo thành mốc, so với mốc đã ghi (ngoài repo), ghi bảng
+    let regressMd = '';
+    let regressN = 0;
+    if (suite) {
+      const commit = (() => {
+        try {
+          return execSync('git rev-parse --short HEAD', { cwd: ROOT, encoding: 'utf8' }).trim();
+        } catch {
+          return '';
+        }
+      })();
+      const cur: DvBaseline = {
+        v: 1,
+        renderer: tag,
+        at: new Date().toISOString(),
+        commit,
+        note: opt('--note', ''),
+        full: fullCheck,
+        skills: Object.fromEntries(
+          fxRows.filter((x) => x.samples > 0).map((x) => [`${x.owner}:${x.id}`, { l235: x.l235, l250: x.l250, draw: x.draw, draw0: x.draw0, busy: x.busy, jobs: x.jobs, drops: x.drops }]),
+        ),
+        c80: c80 ? { l250: c80.app.l250, l235: c80.app.l235 } : null,
+        mons: Object.fromEntries(monRows.filter((x) => x.loaded).map((x) => [`${x.kind}:${x.id}`, { skew: monSkew(x.atk), flags: [...x.flags].sort() }])),
+        monOver: {
+          horde: monRows.filter((x) => x.fits.horde === false).map((x) => `${x.kind}:${x.id}`).sort(),
+          action: monRows.filter((x) => x.fits.action === false).map((x) => `${x.kind}:${x.id}`).sort(),
+        },
+        loco: Object.fromEntries(loco.per.map((p) => [p.id, locoMark(p.digest)])),
+        idle: idle && { frames: idle.frames, drawP95: idle.drawP95, drawMax: idle.drawMax, cpuAvg: idle.cpuAvg, cpuP95: idle.cpuP95 },
+      };
+      writeJson(r.out, `${tag}-baseline-run.json`, cur);
+      const file = baselineFile(tag);
+      const base = fs.existsSync(file) ? parseBaseline(fs.readFileSync(file, 'utf8')) : null;
+      if (base) {
+        const rep = compareBaseline(base, cur);
+        regressN = rep.regress;
+        regressMd = regressMarkdown(rep, { baseFile: file, base });
+        console.log(`  mốc: so với ${file} (${base.at}, ${base.commit}): ${rep.regress} lùi, ${rep.better} tốt lên, ${rep.added} mới, ${rep.gone} mất`);
+        for (const x of rep.rows.filter((y) => y.kind === 'regress')) console.log(`    LÙI ${x.group} ${x.key} ${x.metric}: ${x.base} → ${x.cur} (ngưỡng ${x.tol ?? 'mới'})`);
+      } else {
+        regressMd = fs.existsSync(file) ? `Mốc \`${file}\` hỏng/sai phiên bản: đã ghi mốc mới.` : `Chưa có mốc: đã ghi mốc đầu tiên \`${file}\`.`;
+        console.log(`  mốc: ${regressMd}`);
+      }
+      if (!base || flag('--update-baseline')) {
+        fs.mkdirSync(path.dirname(file), { recursive: true });
+        fs.writeFileSync(file, JSON.stringify(cur, null, 2) + '\n');
+        if (base) console.log(`  mốc: đã ghi đè ${file} (--update-baseline)`);
+      }
+      fs.writeFileSync(path.join(r.out, `${tag}-baseline.md`), `# Bộ hồi quy Diễn Võ Trường (${tag})\n\n${regressMd}\n`);
+    }
 
     const black = rows.filter((x) => x.black);
     const errors = [...new Set(r.errors)];
@@ -1461,13 +1591,36 @@ export default {
       errors,
       check: check?.summary ?? null,
       mon: monRows.length,
+      idle,
+      regress: suite ? { n: regressN, allow: allowRegress } : null,
       fx: { shots: fxShots, rows: fxRows, edit: fxEditRes, measure: fxMeasure, strike: fxStrike },
       c80,
     };
     writeJson(r.out, 'report.json', report);
+    const groupsMd = check
+      ? [
+          '| Nhóm hàng loạt | Trạng thái | Cảnh báo |',
+          '| --- | --- | --- |',
+          ...check.summary.groups.map((g) => `| ${g.group} | ${{ pass: 'đạt', warn: 'cảnh báo', fail: 'HỎNG', none: 'chưa chạy' }[g.status]} | ${g.warn.join(', ') || '–'} |`),
+          '',
+        ]
+      : [];
     const md = [
-      `# Diễn Võ Trường: pnpm shots dienvo (${tag}, backend ${report.backend}, style ${style})`,
+      `# Diễn Võ Trường: pnpm shots dienvo${suite ? ' --suite' : ''} (${tag}, backend ${report.backend}, style ${style})`,
       '',
+      ...(suite
+        ? [
+            `## Bộ hồi quy (DV2-6a)${fullCheck ? ' — bản đủ' : ''}`,
+            '',
+            idle
+              ? `Sân khấu chơi tay (${idle.backend}, ${idle.frames} khung): draw p95 ${idle.drawP95} (max ${idle.drawMax}), CPU p95 ${idle.cpuP95} ms (tb ${idle.cpuAvg}).`
+              : 'Sân khấu chơi tay: không đo.',
+            '',
+            regressMd,
+            '',
+            ...groupsMd,
+          ]
+        : groupsMd),
       '| Bước | Ảnh | Độ sáng | Lệch chuẩn | Draw | Tam giác | Khung | Lỗi console |',
       '| --- | --- | --- | --- | --- | --- | --- | --- |',
       ...rows.map(
@@ -1540,7 +1693,7 @@ export default {
           ]
         : []),
       check
-        ? `Kiểm toàn bộ (trong trình duyệt): ${check.summary.passed}/${check.summary.total} bước qua, ${check.summary.errors} lỗi console.`
+        ? `Kiểm toàn bộ (trong trình duyệt${check.summary.full ? ', bản đủ' : ''}): ${check.summary.passed}/${check.summary.total} bước qua, ${check.summary.warned} có cảnh báo, ${check.summary.errors} lỗi console.`
         : 'Kiểm toàn bộ: bỏ qua (--nocheck 1).',
       ...failed.map((f) => `- hỏng ${f.step}: ${f.why.join(', ')}`),
       '',
@@ -1562,7 +1715,9 @@ export default {
       ...(errors.length ? [`${errors.length} lỗi console`] : []),
       ...black.map((x) => `${x.step}: ${x.black}`),
       ...failed.map((f) => `Kiểm toàn bộ hỏng ${f.step}: ${f.why.join(', ')}`),
+      ...(regressN && !allowRegress ? [`${regressN} chỉ số lùi so với mốc (xem ${tag}-baseline.md; --allow-regress để chỉ cảnh báo)`] : []),
     ];
+    if (regressN && allowRegress) console.warn(`  CẢNH BÁO: ${regressN} chỉ số lùi so với mốc (--allow-regress: không làm hỏng lần chạy)`);
     if (bad.length) throw new Error('[dienvo] ' + bad.join('; '));
   },
 } satisfies Scenario;

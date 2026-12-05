@@ -22,8 +22,9 @@ describe('vỏ Diễn Võ (DV2-0a)', () => {
     const sh = new DvShell(mem(), true);
     const html = renderToStaticMarkup(<ModuleBar shell={sh} actionMode={false} />);
     for (const m of DV_MODULES) expect(html).toContain(`data-testid="dienvo-mod-${m}"`);
-    expect(DV_MODULES.filter(moduleSoon)).toEqual(['check']);
-    expect(html.split(`<small>${t('dienvo.mod.soon')}</small>`).length - 1).toBe(1);
+    expect(DV_MODULES.filter(moduleSoon)).toEqual([]);
+    // Kiểm có Thanh tra riêng từ DV2-6a (Kiểm hàng loạt): không mô-đun nào còn dấu "sắp có"
+    expect(html.split(`<small>${t('dienvo.mod.soon')}</small>`).length - 1).toBe(0);
     expect(html).toMatch(/aria-selected="true"[^>]*data-testid="dienvo-mod-battle"/);
     // ba nút cột + F3
     expect(html).toContain('data-testid="dienvo-col-lib"');

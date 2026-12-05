@@ -4,6 +4,9 @@
 // tóm tắt.
 // Cùng trình tự với `pnpm shots dienvo` (tools/perf/src/scenarios/dienvo.ts; công cụ đó còn chụp ảnh và đo khung đen thật).
 // Đổi giữa phát lại và Chơi tay phải tải lại trang: tiến độ giữ ở sessionStorage rồi chạy tiếp sau khi bảng gắn lại.
+// DV2-6a (bộ hồi quy): các bước hàng loạt (Chạy tất cả chiêu, Chạy tất cả quái, clip ba model + lớp xử lý, phòng di chuyển, Mặc thử/vật phẩm) gộp thành
+// NHÓM (`BATCH_GROUPS`), mỗi nhóm một trạng thái đạt / cảnh báo / hỏng; lượt kiểm chạy bản ngắn (mặc định) hoặc bản đủ (`CheckRun.full`), cả bộ hoặc chỉ
+// các nhóm hàng loạt (`CheckRun.scope = 'batch'`).
 import { t } from '@dtl/content';
 import { DV_ARENAS, type DvArena } from './scene';
 import { DV_SECTIONS, moduleLabel, sectionLabel, type DvModule, type DvSection } from './modules';
@@ -23,7 +26,8 @@ export type CheckStep =
   | { kind: 'ab' }
   | { kind: 'fx' }
   | { kind: 'fxedit' }
-  | { kind: 'loco' };
+  | { kind: 'loco' }
+  | { kind: 'item' };
 
 /** Loại đối tượng Soi được kiểm (mỗi loại một mẫu, chọn ở `CheckDeps.soi`). */
 export const SOI_STEPS: readonly DvKind[] = ['char', 'clip', 'skill', 'monster', 'boss', 'item'];
@@ -41,7 +45,8 @@ export const ACTION_SECTIONS: readonly DvSection[] = ['play', 'time', 'hud'];
  * → Thanh tra (núm/hoàn tác/số đo) → Bộ chỉnh A/B → Phát FX (Chạy hết rút gọn) → Sự kiện FX (sửa/hoàn tác/lưu thử) → Chơi tay
  * → Phòng di chuyển (DV2-2c: chạy thẳng) → các mục riêng của Chơi tay.
  */
-export function checkSteps(): CheckStep[] {
+export function checkSteps(scope: CheckScope = 'all'): CheckStep[] {
+  if (scope === 'batch') return [...BATCH_STEPS];
   const replay = DV_ARENAS.filter((a) => a !== 'action');
   return [
     ...SOI_STEPS.map((sel): CheckStep => ({ kind: 'soi', sel })),
@@ -56,11 +61,42 @@ export function checkSteps(): CheckStep[] {
     { kind: 'ab' },
     { kind: 'fx' },
     { kind: 'fxedit' },
+    { kind: 'item' },
     { kind: 'arena', arena: 'action' },
     { kind: 'loco' },
     ...ACTION_SECTIONS.map((sec): CheckStep => ({ kind: 'sec', sec })),
   ];
 }
+
+/** Phạm vi một lượt kiểm: cả bộ, hoặc chỉ các nhóm hàng loạt (DV2-6a). */
+export type CheckScope = 'all' | 'batch';
+
+/** Nhóm kiểm hàng loạt (DV2-6a): Chiêu · Quái · Clip · Phòng di chuyển · Vật phẩm. */
+export const BATCH_GROUPS = ['skill', 'mon', 'clip', 'loco', 'item'] as const;
+export type BatchGroup = (typeof BATCH_GROUPS)[number];
+/** Bước thuộc từng nhóm (tên bước như `stepName`). */
+export const GROUP_STEPS: Readonly<Record<BatchGroup, readonly string[]>> = {
+  skill: ['fx', 'fxedit'],
+  mon: ['mon'],
+  clip: ['anim', 'layers'],
+  loco: ['loco'],
+  item: ['item'],
+};
+
+/**
+ * Trình tự "chỉ hàng loạt": Vật phẩm (thuần, không cần sân) → clip/lớp/quái (Soi) → chiêu (Soi chiêu, Phát FX) → Chơi tay (tải lại trang) → phòng di chuyển.
+ * Bước Chơi tay ở đây chỉ để vào sân có `ActionSim` cục bộ; không thuộc nhóm nào.
+ */
+const BATCH_STEPS: readonly CheckStep[] = [
+  { kind: 'item' },
+  { kind: 'anim' },
+  { kind: 'layers' },
+  { kind: 'mon' },
+  { kind: 'fx' },
+  { kind: 'fxedit' },
+  { kind: 'arena', arena: 'action' },
+  { kind: 'loco' },
+];
 
 export const stepName = (s: CheckStep): string =>
   s.kind === 'soi'
@@ -86,6 +122,7 @@ export function stepLabel(name: string): string {
   if (k === 'fx') return t('dienvo.check.step_fx');
   if (k === 'loco') return t('dienvo.check.step_loco');
   if (k === 'fxedit') return t('dienvo.check.step_fxedit');
+  if (k === 'item') return t('dienvo.check.step_item');
   if (k === 'lib') return t('dienvo.check.step_lib', { name: moduleLabel(v as DvModule) });
   return k === 'arena'
     ? t('dienvo.check.step_arena', { name: t(`dienvo.arena.${v}`) })
@@ -115,14 +152,66 @@ export interface CheckResult {
   ok: boolean;
   /** Lý do hỏng (mã ngắn để test; UI dịch sang i18n). */
   why: ('errors' | 'blank' | 'scene' | 'arena' | 'panel' | 'soi' | 'time')[];
+  /** Cảnh báo của bước hàng loạt (DV2-6a): mã `WarnCode` kèm số mục (`glare:2`); không làm hỏng bước. */
+  warn?: string[];
   sample: CheckSample;
+}
+
+/**
+ * Mã cảnh báo của bước hàng loạt (i18n `dienvo.check.warn_<mã>`, tham số `n` = số mục): cờ của Chạy tất cả chiêu (chói, nóng, pool bỏ ô, vượt draw,
+ * không đọc được điểm ảnh), cờ của Chạy tất cả quái (lệch khung trúng, cỡ lạ, thiếu clip chuẩn, tràn khung camera game), phòng di chuyển (kịch bản thiếu số đo).
+ */
+export type WarnCode = 'glare' | 'hot' | 'drop' | 'draw' | 'noread' | 'skew' | 'size' | 'clip' | 'over' | 'gait';
+export const WARN_CODES: readonly WarnCode[] = ['glare', 'hot', 'drop', 'draw', 'noread', 'skew', 'size', 'clip', 'over', 'gait'];
+/** `glare:2` → { code, n }; mã lạ → null. */
+export function parseWarn(w: string): { code: WarnCode; n: number } | null {
+  const [c = '', n = '1'] = w.split(':');
+  return (WARN_CODES as readonly string[]).includes(c) ? { code: c as WarnCode, n: Number(n) || 0 } : null;
+}
+
+/** Kết quả một bước hàng loạt: qua/hỏng + cảnh báo. Bước trả `boolean` (cũ) = qua/hỏng, không cảnh báo. */
+export interface BatchOut {
+  ok: boolean;
+  warn: string[];
+}
+export const batchOut = (r: boolean | BatchOut): BatchOut => (typeof r === 'boolean' ? { ok: r, warn: [] } : r);
+/** Đếm mục theo mã: { glare: 2, hot: 0 } → ['glare:2'] (bỏ mã 0, giữ thứ tự `WARN_CODES`). */
+export const warnList = (m: Partial<Record<WarnCode, number>>): string[] => WARN_CODES.filter((c) => (m[c] ?? 0) > 0).map((c) => `${c}:${m[c]}`);
+
+/** Trạng thái của một bước / một nhóm: đạt · cảnh báo · hỏng (nhóm chưa có bước nào chạy: 'none'). */
+export type CheckStatus = 'pass' | 'warn' | 'fail';
+export const resultStatus = (r: CheckResult): CheckStatus => (!r.ok ? 'fail' : r.warn?.length ? 'warn' : 'pass');
+
+export interface GroupState {
+  group: BatchGroup;
+  status: CheckStatus | 'none';
+  /** Bước của nhóm đã chạy. */
+  steps: CheckResult[];
+  /** Cảnh báo gộp (mã:số, cộng dồn theo mã). */
+  warn: string[];
+}
+
+/** Trạng thái từng nhóm hàng loạt: hỏng nếu một bước hỏng, cảnh báo nếu một bước có cảnh báo, đạt khi mọi bước đã chạy đều qua sạch. */
+export function groupStates(rs: readonly CheckResult[]): GroupState[] {
+  return BATCH_GROUPS.map((group) => {
+    const steps = rs.filter((r) => GROUP_STEPS[group].includes(r.step));
+    const sum: Partial<Record<WarnCode, number>> = {};
+    for (const r of steps)
+      for (const w of r.warn ?? []) {
+        const p = parseWarn(w);
+        if (p) sum[p.code] = (sum[p.code] ?? 0) + p.n;
+      }
+    const st = steps.map(resultStatus);
+    const status: GroupState['status'] = !steps.length ? 'none' : st.includes('fail') ? 'fail' : st.includes('warn') ? 'warn' : 'pass';
+    return { group, status, steps, warn: warnList(sum) };
+  });
 }
 
 /**
  * Phán một bước. "blank" = khung không vẽ gì (0 draw call hoặc 0 tam giác): dấu hiệu khung đen/hỏng renderer trong trình duyệt;
  * đo độ sáng ảnh thật thì dùng `pnpm shots dienvo` (đọc pixel WebGPU từ trang không ổn định).
  */
-export function verdict(step: CheckStep, s: CheckSample): CheckResult {
+export function verdict(step: CheckStep, s: CheckSample, warn?: readonly string[]): CheckResult {
   const why: CheckResult['why'] = [];
   if (s.errors.length) why.push('errors');
   if (!(s.drawCalls > 0 && s.triangles > 0)) why.push('blank');
@@ -131,19 +220,34 @@ export function verdict(step: CheckStep, s: CheckSample): CheckResult {
   if (!s.panelOk) why.push('panel');
   if (s.soiOk === false) why.push('soi');
   if (s.timeOk === false) why.push('time');
-  return { step: stepName(step), ok: why.length === 0, why, sample: s };
+  return { step: stepName(step), ok: why.length === 0, why, ...(warn?.length ? { warn: [...warn] } : {}), sample: s };
 }
 
 export interface CheckSummary {
   total: number;
   passed: number;
   failed: CheckResult[];
+  /** Bước qua nhưng có cảnh báo (DV2-6a). */
+  warned: number;
   errors: number;
+  /** Trạng thái từng nhóm hàng loạt (DV2-6a). */
+  groups: { group: BatchGroup; status: CheckStatus | 'none'; warn: string[] }[];
+  full: boolean;
+  scope: CheckScope;
 }
 
-export function summarize(rs: readonly CheckResult[]): CheckSummary {
+export function summarize(rs: readonly CheckResult[], o: { full?: boolean; scope?: CheckScope } = {}): CheckSummary {
   const failed = rs.filter((r) => !r.ok);
-  return { total: rs.length, passed: rs.length - failed.length, failed, errors: rs.reduce((n, r) => n + r.sample.errors.length, 0) };
+  return {
+    total: rs.length,
+    passed: rs.length - failed.length,
+    failed,
+    warned: rs.filter((r) => r.ok && r.warn?.length).length,
+    errors: rs.reduce((n, r) => n + r.sample.errors.length, 0),
+    groups: groupStates(rs).map(({ group, status, warn }) => ({ group, status, warn })),
+    full: !!o.full,
+    scope: o.scope ?? 'all',
+  };
 }
 
 // ---- tiến độ qua lần tải lại trang ----
@@ -154,6 +258,10 @@ export interface CheckRun {
   /** Bước kế cần chạy. */
   next: number;
   results: CheckResult[];
+  /** Bản đủ của các bước hàng loạt (DV2-6a); thiếu = bản ngắn. */
+  full?: boolean;
+  /** Cả bộ (thiếu) hoặc chỉ nhóm hàng loạt. */
+  scope?: CheckScope;
 }
 
 type Store = Pick<Storage, 'getItem' | 'setItem' | 'removeItem'>;
@@ -203,21 +311,26 @@ export interface CheckDeps {
   inspect(): Promise<boolean>;
   /** Bộ chỉnh (DV2-1c): đổi núm → lưu A → đặt lại → lưu B → `\` qua lại đúng giá trị → bản vá + URL khứ hồi; trả về trạng thái cũ. true = qua. */
   ab(): Promise<boolean>;
-  /** Bàn thử FX (DV2-3a): Chạy hết bản rút gọn (mỗi chiêu một timeline) — mọi timeline phát được, 0 lỗi console. Thiếu = bỏ qua (qua). */
-  fx?(): Promise<boolean>;
+  /**
+   * Bàn thử FX (DV2-3a): Chạy hết bản rút gọn (mỗi chiêu một timeline; `full` = Chạy tất cả chiêu) — mọi timeline phát được, 0 lỗi console; cờ chói/pool/draw
+   * = cảnh báo (DV2-6a). Thiếu = bỏ qua (qua).
+   */
+  fx?(full: boolean): Promise<boolean | BatchOut>;
   /** Sự kiện FX (DV2-3b): chọn sự kiện → đổi cường độ → lặp đoạn phát lại → Ctrl+Z về gốc → lưu thử không đổi file. Thiếu = bỏ qua (qua). */
-  fxedit?(): Promise<boolean>;
+  fxedit?(): Promise<boolean | BatchOut>;
+  /** Vật phẩm (DV2-5b, DV2-6a): Mặc thử khớp `idle:balance`, So DPS, Luyện Bảo xác định (`full`: thêm build Lâm Thồn + 10000 lần). Thiếu = bỏ qua (qua). */
+  item?(full: boolean): Promise<boolean | BatchOut>;
   meters(): { drawCalls: number; triangles: number };
   /** Lấy rồi xóa lỗi console gom được từ lần gọi trước. */
   takeErrors(): string[];
-  /** Clip ba model (DV2-2a): Soi clip mẫu, cả ba model nạp, tua tới mốc trúng → mọi model đứng đúng mốc. true = qua. */
-  anim?(): Promise<boolean>;
+  /** Clip ba model (DV2-2a): Soi clip mẫu, cả ba model nạp, tua tới mốc trúng → mọi model đứng đúng mốc (`full`: thêm clip chạy có mốc chạm đất). true = qua. */
+  anim?(full: boolean): Promise<boolean | BatchOut>;
   /** Lớp xử lý (DV2-2b): hàng soi chạy tại chỗ, Dừng; tắt từng lớp đang áp → khung xương đổi, bật lại → về như cũ; lớp vẽ có nét. true = qua. */
-  layers?(): Promise<boolean>;
-  /** Mô-đun Quái (DV2-4a): duyệt mẫu rút gọn (`sweepSample`) → mọi mục tải được, đo được chiều cao, không lỗi console. true = qua. */
-  mon?(): Promise<boolean>;
-  /** Phòng di chuyển (DV2-2c, ở Chơi tay): kịch bản chạy thẳng → đủ khung, mô phỏng có bước, số đo trôi chân/nhún chậu là số. Thiếu = bỏ qua (qua). */
-  loco?(): Promise<boolean>;
+  layers?(): Promise<boolean | BatchOut>;
+  /** Mô-đun Quái (DV2-4a): duyệt mẫu rút gọn (`sweepSample`; `full` = Chạy tất cả quái) → mọi mục tải được, đo được chiều cao, không lỗi console; cờ = cảnh báo. */
+  mon?(full: boolean): Promise<boolean | BatchOut>;
+  /** Phòng di chuyển (DV2-2c, ở Chơi tay): kịch bản chạy thẳng (`full` = cả bộ) → đủ khung, mô phỏng có bước, số đo là số. Thiếu = bỏ qua (qua). */
+  loco?(full: boolean): Promise<boolean | BatchOut>;
   /** Ở đấu trường Chơi tay: bật Tự lái (xem trận chạy thật khi đo). */
   warmAction?(): void;
   /** Soi một đối tượng mẫu của loại `k` (sân sang Soi; từ Chơi tay thì trang tải lại: hàm không trả về). */
@@ -245,7 +358,8 @@ export async function runCheck(
   onStep?: (r: CheckRun) => void,
   store: Store | null = session(),
 ): Promise<CheckResult[] | null> {
-  const steps = checkSteps();
+  const steps = checkSteps(run.scope);
+  const full = !!run.full;
   deps.takeErrors();
   while (run.next < steps.length) {
     const st = steps[run.next]!;
@@ -287,31 +401,35 @@ export async function runCheck(
       await deps.pickLib(st.mod);
       await deps.wait(SEC_SETTLE_MS);
     }
-    const inspOk =
+    const out = batchOut(
       st.kind === 'insp'
         ? await deps.inspect()
         : st.kind === 'ab'
           ? await deps.ab()
           : st.kind === 'anim'
-            ? ((await deps.anim?.()) ?? false)
+            ? ((await deps.anim?.(full)) ?? false)
             : st.kind === 'layers'
               ? ((await deps.layers?.()) ?? false)
               : st.kind === 'mon'
-                ? ((await deps.mon?.()) ?? false)
+                ? ((await deps.mon?.(full)) ?? false)
                 : st.kind === 'fx'
-                  ? ((await deps.fx?.()) ?? true)
+                  ? ((await deps.fx?.(full)) ?? true)
                   : st.kind === 'fxedit'
                     ? ((await deps.fxedit?.()) ?? true)
                     : st.kind === 'loco'
-                      ? ((await deps.loco?.()) ?? true)
-                      : true;
+                      ? ((await deps.loco?.(full)) ?? true)
+                      : st.kind === 'item'
+                        ? ((await deps.item?.(full)) ?? true)
+                        : true,
+    );
+    const inspOk = out.ok;
     const m = deps.meters();
     const r = deps.running();
     const res = verdict(st, {
       errors: deps.takeErrors(),
       drawCalls: m.drawCalls,
       triangles: m.triangles,
-      sceneError: st.kind === 'soi' || st.kind === 'time' || st.kind === 'anim' || st.kind === 'layers' || st.kind === 'mon' ? '' : r.error,
+      sceneError: st.kind === 'soi' || st.kind === 'time' || st.kind === 'anim' || st.kind === 'layers' || st.kind === 'mon' || st.kind === 'item' ? '' : r.error,
       arenaOk: st.kind !== 'arena' || r.arena === st.arena,
       panelOk:
         st.kind === 'sec'
@@ -325,13 +443,14 @@ export async function runCheck(
                 st.kind === 'mon' ||
                 st.kind === 'fx' ||
                 st.kind === 'fxedit' ||
-                st.kind === 'loco'
+                st.kind === 'loco' ||
+                st.kind === 'item'
               ? inspOk
               : true,
       ...(soiOk !== undefined ? { soiOk } : {}),
       ...(timeOk !== undefined ? { timeOk } : {}),
-    });
-    run = { next: run.next + 1, results: [...run.results, res] };
+    }, out.warn);
+    run = { ...run, next: run.next + 1, results: [...run.results, res] };
     saveRun(run, store);
     onStep?.(run);
   }

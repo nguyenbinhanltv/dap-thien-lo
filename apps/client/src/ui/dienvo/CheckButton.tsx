@@ -2,7 +2,7 @@ import { useEffect, useSyncExternalStore } from 'react';
 import { t } from '@dtl/content';
 import { BrushButton } from '../u2/tm';
 import type { DienVoCtx } from '../../game/dienvo/mount';
-import { checkSteps, loadRun, runCheck, stepLabel, summarize, type CheckDeps, type CheckResult, type CheckRun } from '../../game/dienvo/check';
+import { checkSteps, loadRun, runCheck, stepLabel, summarize, warnList, type CheckDeps, type CheckResult, type CheckRun, type CheckScope, type CheckSummary, type WarnCode } from '../../game/dienvo/check';
 import { takeErrors } from '../../game/dienvo/errlog';
 import { runVerdict } from '../../game/dienvo/fxbenchData';
 import { fxEditCheck } from '../../game/dienvo/fxEditCheck';
@@ -10,7 +10,9 @@ import { STEP_SEC } from '../../game/dienvo/transport';
 import { soiSample } from '../../game/dienvo/viewer';
 import { labCheck } from '../../game/dienvo/clipLab';
 import { LAYER_CHECK_CLIP, layersCheck } from '../../game/dienvo/layerCtl';
-import { locoCheck } from '../../game/dienvo/locomotion';
+import { locoAllCheck, locoCheck } from '../../game/dienvo/locomotion';
+import { sweepSummary } from '../../game/dienvo/monSweep';
+import { itemCheck } from '../../game/dienvo/itemLab';
 import { moduleOfKind, pickItem } from '../../game/dienvo/library';
 import { dvSelection } from '../../game/dienvo/selection';
 import { labBench } from '../../game/dienvo/itemLab';
@@ -104,16 +106,24 @@ function depsOf(ctx: DienVoCtx): CheckDeps {
       if (!r.ok) logger('dienvo').warn(`Kiểm Bộ chỉnh: núm ${r.knob} hỏng ${r.why.join(', ')}`);
       return r.ok;
     },
-    fx: async () => {
-      // Bàn thử FX (DV2-3a): Chạy hết rút gọn (mỗi chiêu một timeline game phát) ở Soi chiêu chế độ Phát FX.
-      // DV2-3c: mỗi dòng còn phải đọc được điểm ảnh (bộ đo chói chạy được); cờ chói/pool/draw chỉ ghi lại, không làm hỏng bước
+    fx: async (full) => {
+      // Bàn thử FX (DV2-3a): Chạy hết rút gọn (mỗi chiêu một timeline game phát; bản đủ = Chạy tất cả chiêu) ở Soi chiêu chế độ Phát FX.
+      // DV2-3c: mỗi dòng còn phải đọc được điểm ảnh (bộ đo chói chạy được); cờ chói/pool/draw không làm hỏng bước, thành cảnh báo của nhóm Chiêu (DV2-6a)
       if (!ctx.fx) return true;
-      const rows = await ctx.fx.runAll(ctx.lib, { quick: true });
+      const rows = await ctx.fx.runAll(ctx.lib, { quick: !full });
       const v = runVerdict(rows);
       const ok = v.ok && v.measured === v.total;
+      const cnt: Partial<Record<WarnCode, number>> = {};
+      for (const r of rows) for (const f of r.flags) cnt[f] = (cnt[f] ?? 0) + 1;
       if (!ok) logger('dienvo').warn(`Kiểm Phát FX: ${v.played}/${v.total} phát được, ${v.errors} lỗi console, ${v.measured}/${v.total} đo được chói`);
       else if (v.flagged || v.warned) logger('dienvo').info(`Kiểm Phát FX: cờ ${rows.filter((r) => r.flags.length).map((r) => `${r.id}[${r.flags.join(',')}]`).join(' ')}`);
-      return ok;
+      return { ok, warn: warnList(cnt) };
+    },
+    item: async (full) => {
+      // Vật phẩm (DV2-5b, DV2-6a): Mặc thử/So DPS/Luyện Bảo bằng công thức thật, không cần sân
+      const why = itemCheck(full);
+      if (why) logger('dienvo').warn(`Kiểm Vật phẩm hỏng: ${why}`);
+      return !why;
     },
     fxedit: async () => {
       // Sự kiện FX (DV2-3b): chọn sự kiện của timeline mẫu → đổi cường độ → lặp đoạn → Ctrl+Z thật → lưu thử (không đổi file)
@@ -168,7 +178,7 @@ function depsOf(ctx: DienVoCtx): CheckDeps {
       return d > 0 ? d : d === 0 ? 0 : -STEP_SEC;
     },
     inSoi: () => ctx.field.mode === 'soi',
-    anim: async () => {
+    anim: async (full) => {
       const why = await labCheck(ctx.anim.lab, {
         select: async (clip) => {
           await ctx.select('clip', clip, 'kiem_tu');
@@ -176,6 +186,7 @@ function depsOf(ctx: DienVoCtx): CheckDeps {
           await soiSettled(ctx);
         },
         sleep,
+        full,
       });
       // bước tua Dừng Transport: chạy lại cho các bước sau
       ctx.time.setPaused(false);
@@ -211,8 +222,8 @@ function depsOf(ctx: DienVoCtx): CheckDeps {
       if (r.err) logger('dienvo').warn(`Kiểm lớp xử lý hỏng: ${r.err} (đã thử ${r.tried.join(', ')})`);
       return !r.err;
     },
-    mon: async () => {
-      const rows = await ctx.mon.sweep({ sample: true });
+    mon: async (full) => {
+      const rows = await ctx.mon.sweep({ sample: !full });
       // mục đầu của bước kế chọn lại từ đầu: bỏ khung camera game đã bật (nếu có)
       ctx.viewer?.setFrame(false);
       // DV2-4b (bản rút gọn của "Chạy tất cả quái"): mỗi mục mẫu phải đo được đòn thường trên mô phỏng cục bộ (cue → sát thương)
@@ -220,10 +231,24 @@ function depsOf(ctx: DienVoCtx): CheckDeps {
       if (bad.length) logger('dienvo').warn(`Kiểm quái hỏng: ${bad.map((r) => `${r.id}(${r.why || r.errors.length || (r.top > 0 ? 'atk' : 'h0')})`).join(', ')}`);
       const skew = rows.filter((r) => r.flags.includes('skew'));
       if (skew.length) logger('dienvo').info(`Kiểm quái: lệch khung trúng > 50 ms ở ${skew.map((r) => r.id).join(', ')} (cờ, không làm hỏng bước)`);
-      return rows.length > 0 && !bad.length;
+      // DV2-6a: cờ (lệch, cỡ lạ, thiếu clip) và mục tràn khung camera game (Chơi tay / Biển Quái) = cảnh báo của nhóm Quái
+      const sum = sweepSummary(rows);
+      const over = new Set([...sum.overIds.action, ...sum.overIds.horde]).size;
+      return { ok: rows.length > 0 && !bad.length, warn: warnList({ skew: sum.flags.skew, size: sum.flags.size, clip: sum.flags.clip, over }) };
     },
-    loco: async () => {
-      const why = ctx.loco ? locoCheck(await ctx.loco.run('straight').catch(() => null)) : 'no-loco';
+    loco: async (full) => {
+      const L = ctx.loco;
+      if (!L) {
+        logger('dienvo').warn('Kiểm phòng di chuyển hỏng: no-loco');
+        return false;
+      }
+      if (full) {
+        // bản đủ (DV2-6a): cả bộ kịch bản của sân hiện tại (Chơi tay 13, Biển Quái 9)
+        const r = locoAllCheck(await L.runAll().catch(() => null), L.scripts().length);
+        if (r.why) logger('dienvo').warn(`Kiểm phòng di chuyển (cả bộ) hỏng: ${r.why}`);
+        return { ok: !r.why, warn: warnList({ gait: r.gait }) };
+      }
+      const why = locoCheck(await L.run('straight').catch(() => null));
       if (why) logger('dienvo').warn(`Kiểm phòng di chuyển hỏng: ${why}`);
       return !why;
     },
@@ -246,7 +271,14 @@ const whyText = (w: CheckResult['why'][number]): string => WHY[w]();
  * Trạng thái lượt kiểm ở cấp module (không theo một lần gắn nút): bước Thư viện (DV2-0b) đổi mô-đun nên Thanh tra (và nút này) gỡ ra rồi gắn lại
  * giữa chừng; lượt đang chạy vẫn là một, nút gắn lại chỉ đọc tiến độ, không chạy lượt thứ hai.
  */
-let live: { started: boolean; busy: number | null; res: CheckResult[] | null } = { started: false, busy: null, res: null };
+let live: { started: boolean; busy: number | null; res: CheckResult[] | null; total: number; full: boolean; scope: CheckScope } = {
+  started: false,
+  busy: null,
+  res: null,
+  total: checkSteps().length,
+  full: false,
+  scope: 'all',
+};
 const subs = new Set<() => void>();
 const setLive = (p: Partial<typeof live>): void => {
   live = { ...live, ...p };
@@ -259,21 +291,57 @@ const subscribe = (f: () => void): (() => void) => {
 
 function go(ctx: DienVoCtx, run: CheckRun): void {
   if (live.started) return;
-  setLive({ started: true, res: null, busy: run.next });
+  const full = !!run.full;
+  const scope = run.scope ?? 'all';
+  setLive({ started: true, res: null, busy: run.next, total: checkSteps(scope).length, full, scope });
   void runCheck(depsOf(ctx), run, (r) => setLive({ busy: r.next })).then((out) => {
     if (!out) return; // trang đang tải lại: chạy tiếp sau khi bảng gắn lại
     // kết quả gồm cả phần trước lần tải lại (đã lưu trong run)
     setLive({ started: false, busy: null, res: out });
-    (window as unknown as { __dienvoCheck?: unknown }).__dienvoCheck = { results: out, summary: summarize(out) };
+    (window as unknown as { __dienvoCheck?: unknown }).__dienvoCheck = { results: out, summary: summarize(out, { full, scope }) };
   });
 }
 
-/** Bắt đầu một lượt Kiểm toàn bộ (nút ▷ của thanh trên, DV2-V); đang chạy thì bỏ qua. */
-export const startCheck = (ctx: DienVoCtx): void => go(ctx, { next: 0, results: [] });
+/** Lựa chọn "Bản đủ" (nhớ trong phiên, chỉ bộ nhớ). */
+const prefs = { full: false };
+const prefSubs = new Set<() => void>();
+
+/**
+ * Bắt đầu một lượt Kiểm toàn bộ (nút ▷ của thanh trên, DV2-V; nút ở mô-đun Trận và mô-đun Kiểm); đang chạy thì bỏ qua.
+ * `full` = bản đủ của các bước hàng loạt, `scope: 'batch'` = chỉ các nhóm hàng loạt (DV2-6a). Không ghi gì thì theo lựa chọn đang nhớ (`checkPrefs`).
+ */
+export const startCheck = (ctx: DienVoCtx, o: { full?: boolean; scope?: CheckScope } = {}): void =>
+  go(ctx, { next: 0, results: [], full: o.full ?? prefs.full, scope: o.scope ?? 'all' });
+
+export const checkPrefs = {
+  get full(): boolean {
+    return prefs.full;
+  },
+  setFull(v: boolean): void {
+    prefs.full = v;
+    for (const f of prefSubs) f();
+  },
+};
+export function useCheckFull(): boolean {
+  return useSyncExternalStore(
+    (f) => {
+      prefSubs.add(f);
+      return () => void prefSubs.delete(f);
+    },
+    () => prefs.full,
+  );
+}
+
 /** Bước đang chạy của lượt kiểm (null = rảnh) và tổng số bước, cho nút ở thanh trên. */
 export function useCheckBusy(): { busy: number | null; total: number } {
-  const { busy } = useSyncExternalStore(subscribe, () => live, () => live);
-  return { busy, total: checkSteps().length };
+  const { busy, total } = useSyncExternalStore(subscribe, () => live, () => live);
+  return { busy, total };
+}
+
+/** Kết quả lượt kiểm vừa xong (null = chưa có / đang chạy), cho mục Kiểm hàng loạt (DV2-6a). */
+export function useCheckSummary(): CheckSummary | null {
+  const { res, full, scope } = useSyncExternalStore(subscribe, () => live, () => live);
+  return res ? summarize(res, { full, scope }) : null;
 }
 
 /**
@@ -294,18 +362,23 @@ export function useCheckResume(ctx: DienVoCtx): void {
  * Đang dở mà trang tải lại (vào/ra Chơi tay) thì tự chạy tiếp khi vỏ gắn lại (tiến độ ở sessionStorage, `useCheckResume`).
  */
 export function CheckButton({ ctx }: { ctx: DienVoCtx }) {
-  const { busy, res } = useSyncExternalStore(subscribe, () => live);
-  const total = checkSteps().length;
+  const { busy, res, total, full, scope } = useSyncExternalStore(subscribe, () => live);
+  const want = useCheckFull();
 
-  const sum = res ? summarize(res) : null;
+  const sum = res ? summarize(res, { full, scope }) : null;
   return (
     <>
       <BrushButton size="s" variant="text" disabled={busy !== null} onClick={() => startCheck(ctx)} data-testid="dienvo-check">
         {busy !== null ? t('dienvo.check.busy', { n: busy, total }) : t('dienvo.check.btn')}
       </BrushButton>
+      <label className="dv-check-full" title={t('dienvo.check.full_hint')}>
+        <input type="checkbox" checked={want} disabled={busy !== null} onChange={(e) => checkPrefs.setFull(e.target.checked)} data-testid="dienvo-check-full" />
+        {t('dienvo.check.full')}
+      </label>
       {sum && (
-        <div className="dv-check" role="status" data-testid="dienvo-check-sum" data-ok={sum.failed.length === 0}>
+        <div className="dv-check" role="status" data-testid="dienvo-check-sum" data-ok={sum.failed.length === 0} data-warned={sum.warned}>
           <b>{t('dienvo.check.sum', { passed: sum.passed, total: sum.total, errors: sum.errors })}</b>
+          {sum.warned > 0 && <span className="dv-hint">{t('dienvo.check.sum_warn', { n: sum.warned })}</span>}
           {sum.failed.map((f) => (
             <span key={f.step} className="dv-hint" data-testid={`dienvo-check-fail-${f.step.replace(':', '-')}`}>
               {`${stepLabel(f.step)}: ${f.why.map(whyText).join(', ')}`}

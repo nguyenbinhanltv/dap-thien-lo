@@ -20,6 +20,15 @@ export const size = (def: string): [number, number] => opt('--size', def).split(
 export const env = (name: string, def = ''): string => process.env[name] ?? def;
 
 /**
+ * Thời gian chờ tải trang (`page.goto`, ms) của `openGame` và các kịch bản: `SHOT_GOTO_MS` nếu đặt (lần tải đầu khi ổ bận, Vite nạp module lần đầu có thể quá
+ * 30 s); không đặt thì `undefined` = mặc định của Playwright (30 s, như cũ). `pnpm shots dienvo --suite` tự đặt 180 s khi chưa có.
+ */
+export const gotoMs = (): number | undefined => {
+  const v = Number(env('SHOT_GOTO_MS', ''));
+  return Number.isFinite(v) && v > 0 ? v : undefined;
+};
+
+/**
  * Cặp cổng server/client của lần chạy: `PORT`/`CLIENT_PORT` nếu có, không thì mặc định riêng của công cụ
  * (mỗi công cụ một cặp để không đụng `pnpm dev` hay worktree khác).
  */
