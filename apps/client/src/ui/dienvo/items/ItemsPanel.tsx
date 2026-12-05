@@ -132,7 +132,7 @@ function Grid({ ctx, v, b, st }: { ctx: DienVoCtx; v: ItemView; b: ItemBench; st
       {slots.map((slot) => (
         <section key={slot} className="dv-it-slot" aria-label={slotName(slot)} data-slot={slot}>
           <h4 className="dv-it-slot-h">{slotName(slot)}</h4>
-          <div className="dv-it-tab" style={{ gridTemplateColumns: `auto repeat(${qs.length}, ${size + 10}px)` }}>
+          <div className="dv-it-tab" style={{ gridTemplateColumns: `auto repeat(${qs.length}, ${size + 6}px)` }}>
             <span className="dv-it-corner" />
             {qs.map((q) => (
               <span key={q} className="dv-it-qh" data-q={q}>

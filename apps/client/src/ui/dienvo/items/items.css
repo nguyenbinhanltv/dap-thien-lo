@@ -11,19 +11,19 @@
 .dv-it-chip[aria-pressed='true'] { color: var(--u-tm-ink); font-weight: 600; background: color-mix(in srgb, var(--u-tm-gold) 22%, var(--u-tm-paper)); border-color: var(--u-tm-gold); }
 .dv-it-chip small { font-size: 12px; font-weight: 400; color: var(--u-tm-ink-dim); font-variant-numeric: tabular-nums; }
 
-.dv-it-body { flex: 1; min-height: 0; display: grid; grid-template-columns: minmax(0, 1fr) 280px; }
+.dv-it-body { flex: 1; min-height: 0; display: grid; grid-template-columns: minmax(0, 1fr) 236px; }
 
 /* lưới: nhóm theo ô trang bị (hàng = cảnh giới, cột = phẩm chất), nhóm xếp tràn dòng */
-.dv-it-grid { min-height: 0; overflow: auto; display: flex; flex-wrap: wrap; align-content: flex-start; gap: 10px 14px; padding: 8px 10px 12px; }
+.dv-it-grid { min-height: 0; overflow: auto; display: flex; flex-wrap: wrap; align-content: flex-start; gap: 10px 14px; padding: 8px 8px 12px; }
 .dv-items[data-bg='dark'] .dv-it-grid { background: var(--u-tm-ink); color: var(--u-tm-paper); }
 .dv-it-slot { display: grid; gap: 3px; }
 .dv-it-slot-h { margin: 0; padding-bottom: 2px; font-size: 13px; font-weight: 600; letter-spacing: 0.04em; border-bottom: 1px solid var(--u-tm-gold); }
-.dv-it-tab { display: grid; align-items: center; gap: 2px; }
+.dv-it-tab { display: grid; align-items: center; gap: 1px; }
 .dv-it-qh, .dv-it-rh { font-size: 12px; color: var(--u-tm-ink-dim); white-space: nowrap; }
 .dv-it-qh { text-align: center; overflow: hidden; text-overflow: ellipsis; }
-.dv-it-rh { padding-right: 6px; }
+.dv-it-rh { padding-right: 4px; }
 .dv-items[data-bg='dark'] .dv-it-qh, .dv-items[data-bg='dark'] .dv-it-rh { color: var(--u-tm-wash); }
-.dv-it-cell { position: relative; display: grid; place-items: center; padding: 4px; background: none; border: 1px solid transparent; cursor: pointer; }
+.dv-it-cell { position: relative; display: grid; place-items: center; padding: 2px; background: none; border: 1px solid transparent; cursor: pointer; }
 .dv-it-cell:hover { border-color: var(--u-tm-wash); }
 .dv-it-cell[aria-pressed='true'] { border-color: var(--u-tm-gold); box-shadow: 0 0 0 1px var(--u-tm-gold-deep); background: color-mix(in srgb, var(--u-tm-gold) 16%, transparent); }
 .dv-it-cell.is-none { cursor: default; }
