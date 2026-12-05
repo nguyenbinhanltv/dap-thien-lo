@@ -179,9 +179,18 @@ export function poseDiff(a: Float32Array, b: Float32Array): number {
   return m;
 }
 
-/** Ngưỡng bước kiểm (m): tắt lớp phải dời ít nhất một xương ≥ `LAYER_DIFF_MIN`; bật lại phải về trong `LAYER_BACK_MAX`. */
+/**
+ * Ngưỡng bước kiểm (m): tắt lớp phải dời ít nhất một xương ≥ `LAYER_DIFF_MIN`; bật lại phải về trong `LAYER_BACK_MAX` + 2 × độ trôi lúc Dừng
+ * (playhead vẫn nhích theo dt rất nhỏ của vòng khung, `clipLab.ts`; đo bằng hai ảnh chụp cách nhau cùng số khung, không bật/tắt gì).
+ */
 export const LAYER_DIFF_MIN = 0.002;
+/** Độ dời tối thiểu khi tắt lớp (m): lớp đo bằng cm (bám đất, khóa chân, hạ hông) mà đang dời ít (ví dụ chân ghim gần đúng chỗ clip đặt) chỉ cần dời nửa số đọc. */
+export function layerDiffMin(unit: string, v: number): number {
+  return unit === 'cm' ? Math.min(LAYER_DIFF_MIN, 0.005 * Math.abs(v)) : LAYER_DIFF_MIN;
+}
 export const LAYER_BACK_MAX = 0.0005;
+/** Số khung chờ sau mỗi lần bật/tắt (lớp đổi ngay ở khung kế; chờ thêm một khung cho chắc). */
+export const LAYER_WAIT_FRAMES = 2;
 /** Lớp coi là đang áp (bước kiểm chỉ tắt thử lớp đang áp). */
 export const LAYER_ACTIVE_W = 0.02;
 /** Clip của bước kiểm (chạy tại chỗ: chân clip lùi về sau nên khóa chân trụ ghim được). */
@@ -189,6 +198,8 @@ export const LAYER_CHECK_CLIP = 'run';
 
 export interface LayerCheckOpts {
   sleep(ms: number): Promise<void>;
+  /** Chờ đúng `n` khung vẽ (requestAnimationFrame). */
+  frames(n: number): Promise<void>;
   /** Soi clip + hiện một model + bật "Chạy tại chỗ" (bên gọi dựng). */
   prepare(): Promise<boolean>;
   /** Dừng / chạy Thanh thời gian. */
@@ -197,8 +208,22 @@ export interface LayerCheckOpts {
   draw?(): Promise<number>;
 }
 
+/** Một lần thử: chụp → tắt lớp → chụp → bật lại → chụp → chờ cùng số khung → chụp (độ trôi). Trả độ lệch khi tắt, khi bật lại và ngưỡng về. */
+export async function layerFlip(L: DvLayers, id: AnimLayerId, frames: (n: number) => Promise<void>): Promise<{ off: number; back: number; drift: number; limit: number }> {
+  const base = L.snapshot();
+  L.off(id);
+  await frames(LAYER_WAIT_FRAMES);
+  const offPose = L.snapshot();
+  L.on(id);
+  await frames(LAYER_WAIT_FRAMES);
+  const back = L.snapshot();
+  await frames(LAYER_WAIT_FRAMES);
+  const drift = poseDiff(back, L.snapshot());
+  return { off: poseDiff(base, offPose), back: poseDiff(base, back), drift, limit: LAYER_BACK_MAX + 2 * drift };
+}
+
 /**
- * Bước "Lớp xử lý" của Kiểm toàn bộ: hàng soi chạy tại chỗ, Dừng; mỗi lớp đang áp: tắt → khung xương phải đổi; bật lại → về như cũ.
+ * Bước "Lớp xử lý" của Kiểm toàn bộ: hàng soi chạy tại chỗ, Dừng; mỗi lớp đang áp: tắt → khung xương phải đổi; bật lại → về như cũ (trong sai số trôi lúc Dừng).
  * Cần ít nhất 3 lớp đang áp để bài kiểm có nghĩa. Trả lý do hỏng ('' = qua) + danh sách lớp đã thử.
  */
 export async function layersCheck(L: DvLayers, o: LayerCheckOpts): Promise<{ err: string; tried: AnimLayerId[] }> {
@@ -210,21 +235,14 @@ export async function layersCheck(L: DvLayers, o: LayerCheckOpts): Promise<{ err
   await o.sleep(200);
   const w = L.weights();
   const act = ANIM_LAYER_IDS.filter((id) => w[id].w > LAYER_ACTIVE_W);
+  const need = Object.fromEntries(act.map((id) => [id, layerDiffMin(LAYER_UNIT[id], w[id].v)]));
   const bad: string[] = [];
   try {
     for (const id of act) {
-      const base = L.snapshot();
-      L.off(id);
-      await o.sleep(120);
-      const offPose = L.snapshot();
-      L.on(id);
-      await o.sleep(120);
-      const back = L.snapshot();
+      const r = await layerFlip(L, id, o.frames);
       tried.push(id);
-      const d = poseDiff(base, offPose);
-      const r = poseDiff(base, back);
-      if (!(d >= LAYER_DIFF_MIN)) bad.push(`${id}:same(${d.toFixed(4)})`);
-      else if (!(r <= LAYER_BACK_MAX)) bad.push(`${id}:back(${r.toFixed(4)})`);
+      if (!(r.off >= need[id]!)) bad.push(`${id}:same(${r.off.toFixed(4)})`);
+      else if (!(r.back <= r.limit)) bad.push(`${id}:back(${r.back.toFixed(4)}>${r.limit.toFixed(4)})`);
     }
   } finally {
     L.allOn();

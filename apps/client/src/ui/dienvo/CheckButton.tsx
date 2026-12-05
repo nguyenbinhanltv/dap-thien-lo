@@ -18,6 +18,10 @@ import { tuneRegistry } from '../../base/tune';
 import { groupsFor } from './inspect/source';
 
 const sleep = (ms: number): Promise<void> => new Promise((r) => window.setTimeout(r, ms));
+/** Chờ đúng `n` khung vẽ. */
+const frames = async (n: number): Promise<void> => {
+  for (let i = 0; i < n; i++) await new Promise<void>((r) => requestAnimationFrame(() => r()));
+};
 
 /** Chờ Soi dựng xong (tối đa ~8 s). */
 async function soiSettled(ctx: DienVoCtx): Promise<void> {
@@ -136,6 +140,7 @@ function depsOf(ctx: DienVoCtx): CheckDeps {
       const lab = ctx.anim.lab;
       const r = await layersCheck(ctx.layers, {
         sleep,
+        frames,
         prepare: async () => {
           await ctx.select('clip', LAYER_CHECK_CLIP, 'kiem_tu');
           await sleep(50);

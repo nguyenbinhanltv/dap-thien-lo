@@ -26,6 +26,16 @@ const COL: Readonly<Record<DrawKind, readonly [number, number, number]>> = {
   pins: [0.85, 0.66, 0.24],
 };
 
+/** Vết chân: lục giác (dọc bàn chân, ngang) dài 24 cm, rộng 9 cm. */
+const FOOT: readonly (readonly [number, number])[] = [
+  [0.12, 0],
+  [0.06, 0.045],
+  [-0.08, 0.04],
+  [-0.12, 0],
+  [-0.08, -0.04],
+  [0.06, -0.045],
+];
+
 interface Step {
   x: number;
   y: number;
@@ -63,8 +73,9 @@ export class DvDebugDraw {
     this.pos = new Float32Array(DRAW_MAX_SEGS * 6);
     this.col = new Float32Array(DRAW_MAX_SEGS * 6);
     const g = new THREE.BufferGeometry();
-    this.posAttr = new THREE.BufferAttribute(this.pos, 3).setUsage(THREE.DynamicDrawUsage);
-    this.colAttr = new THREE.BufferAttribute(this.col, 3).setUsage(THREE.DynamicDrawUsage);
+    this.posAttr = new THREE.BufferAttribute(this.pos, 3);
+    this.colAttr = new THREE.BufferAttribute(this.col, 3);
+    // usage tĩnh + `addUpdateRange` mỗi khung: three r178 chỉ đẩy phần đã ghi (usage động đẩy lại cả mảng, `no-dynamic-usage.test.ts`)
     g.setAttribute('position', this.posAttr);
     g.setAttribute('color', this.colAttr);
     g.setDrawRange(0, 0);
@@ -161,14 +172,7 @@ export class DvDebugDraw {
     const fz = Math.cos(s.yaw);
     const rx = fz;
     const rz = -fx;
-    const P: readonly (readonly [number, number])[] = [
-      [0.12, 0],
-      [0.06, 0.045],
-      [-0.08, 0.04],
-      [-0.12, 0],
-      [-0.08, -0.04],
-      [0.06, -0.045],
-    ];
+    const P = FOOT;
     for (let i = 0; i < P.length; i++) {
       const [f0, r0] = P[i]!;
       const [f1, r1] = P[(i + 1) % P.length]!;

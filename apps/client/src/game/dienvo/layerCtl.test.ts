@@ -3,7 +3,7 @@ import { ANIM_LAYER_IDS } from '../character/animLayers';
 import { FOOT_PIN } from '../character/ikpose';
 import { ANIM_BODY, ANIM_CHEST, ANIM_LUNGE, ULT_BODY } from '../character/ktBody';
 import { KT_SPRING, LT_SPRING, OVERLAP_TUNE } from '../character/overlap';
-import { LAYER_KNOBS, poseDiff } from './layerCtl';
+import { LAYER_DIFF_MIN, LAYER_KNOBS, layerDiffMin, poseDiff } from './layerCtl';
 import { TUNE_SOURCES } from './tuneSources';
 
 // Ngoài phòng tập `tunables()` trả object thường: khóa của object = khóa núm của nhóm.
@@ -36,6 +36,12 @@ describe('Lớp xử lý (layerCtl, DV2-2b)', () => {
     const b = LAYER_KNOBS.hipDrop[0]!.keys!;
     expect(a.filter((k) => b.includes(k))).toEqual([]);
     expect([...a, ...b].sort()).toEqual(Object.keys(FOOT_PIN).sort());
+  });
+
+  it('độ dời tối thiểu khi tắt lớp: lớp cm đang dời ít chỉ cần nửa số đọc, lớp góc giữ 2 mm', () => {
+    expect(layerDiffMin('cm', 0.2)).toBeCloseTo(0.001, 9);
+    expect(layerDiffMin('cm', 3)).toBe(LAYER_DIFF_MIN);
+    expect(layerDiffMin('°', 0.1)).toBe(LAYER_DIFF_MIN);
   });
 
   it('poseDiff: lệch lớn nhất theo xương, khác độ dài = Infinity', () => {

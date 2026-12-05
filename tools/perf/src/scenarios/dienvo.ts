@@ -212,34 +212,40 @@ export default {
       await wait(1500);
       await pg.evaluate(() => window.__dienvo!.time.setPaused(true));
       await wait(300);
-      const lay = await pg.evaluate(async () => {
-        const d = window.__dienvo!;
-        const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
-        const diff = (a: Float32Array, b: Float32Array): number => {
-          if (a.length !== b.length || !a.length) return Infinity;
-          let m = 0;
-          for (let i = 0; i < a.length; i += 3) m = Math.max(m, Math.hypot(a[i]! - b[i]!, a[i + 1]! - b[i + 1]!, a[i + 2]! - b[i + 2]!));
-          return m;
-        };
-        const rows = d.layers.list();
-        const out: { id: string; w: number; off: number; back: number }[] = [];
-        for (const r of rows.filter((x) => x.w > 0.02)) {
-          const a = d.layers.snapshot();
-          d.layers.off(r.id);
-          await sleep(150);
-          const b = d.layers.snapshot();
-          d.layers.on(r.id);
-          await sleep(150);
-          const c = d.layers.snapshot();
-          out.push({ id: r.id, w: r.w, off: diff(a, b), back: diff(a, c) });
-        }
-        return { rows: rows.map((r) => `${r.id}=${r.w.toFixed(2)}`), out };
-      });
+      // diff tính ở Node: hàm đặt tên trong `page.evaluate` bị tsx chèn `__name` (không có trong trang)
+      const snap = async (): Promise<number[]> => pg.evaluate(() => Array.from(window.__dienvo!.layers.snapshot()));
+      const diff = (a: number[], b: number[]): number => {
+        if (a.length !== b.length || !a.length) return Infinity;
+        let m = 0;
+        for (let i = 0; i < a.length; i += 3) m = Math.max(m, Math.hypot(a[i]! - b[i]!, a[i + 1]! - b[i + 1]!, a[i + 2]! - b[i + 2]!));
+        return m;
+      };
+      const rows = await pg.evaluate(() => window.__dienvo!.layers.list().map((r) => ({ id: r.id, w: r.w, v: r.v, unit: r.unit })));
+      // chờ theo KHUNG (như `layerFlip` của bước Kiểm): lúc Dừng playhead vẫn nhích rất chậm, nên "về như cũ" so với độ trôi đo cùng số khung
+      const frames = (n: number): Promise<void> =>
+        pg.evaluate(async (k) => {
+          for (let i = 0; i < k; i++) await new Promise((r) => requestAnimationFrame(() => r(0)));
+        }, n);
+      const lay = { rows: rows.map((r) => `${r.id}=${r.w.toFixed(2)}`), out: [] as { id: string; w: number; off: number; back: number; limit: number; need: number }[] };
+      for (const r of rows.filter((x) => x.w > 0.02)) {
+        const a = await snap();
+        await pg.evaluate((id) => window.__dienvo!.layers.off(id), r.id);
+        await frames(2);
+        const b = await snap();
+        await pg.evaluate((id) => window.__dienvo!.layers.on(id), r.id);
+        await frames(2);
+        const c = await snap();
+        await frames(2);
+        const drift = diff(c, await snap());
+        // như `layerDiffMin`: lớp đo bằng cm đang dời ít chỉ cần dời nửa số đọc
+        const need = r.unit === 'cm' ? Math.min(0.002, 0.005 * Math.abs(r.v)) : 0.002;
+        lay.out.push({ id: r.id, w: r.w, off: diff(a, b), back: diff(a, c), limit: 0.0005 + 2 * drift, need });
+      }
       console.log(`  lớp xử lý: trọng số ${lay.rows.join(' ')}`);
       for (const o of lay.out) {
-        console.log(`    ${o.id.padEnd(8)} w ${o.w.toFixed(2)}  tắt → lệch ${(o.off * 1000).toFixed(1)} mm  bật lại → ${(o.back * 1000).toFixed(2)} mm`);
-        if (!(o.off >= 0.002)) all.push(`lớp xử lý: tắt ${o.id} không đổi hình (${(o.off * 1000).toFixed(2)} mm)`);
-        if (!(o.back <= 0.0005)) all.push(`lớp xử lý: bật lại ${o.id} không về như cũ (${(o.back * 1000).toFixed(2)} mm)`);
+        console.log(`    ${o.id.padEnd(8)} w ${o.w.toFixed(2)}  tắt → lệch ${(o.off * 1000).toFixed(1)} mm (cần ${(o.need * 1000).toFixed(1)})  bật lại → ${(o.back * 1000).toFixed(2)} mm (ngưỡng ${(o.limit * 1000).toFixed(2)})`);
+        if (!(o.off >= o.need)) all.push(`lớp xử lý: tắt ${o.id} không đổi hình (${(o.off * 1000).toFixed(2)} mm)`);
+        if (!(o.back <= o.limit)) all.push(`lớp xử lý: bật lại ${o.id} không về như cũ (${(o.back * 1000).toFixed(2)} mm)`);
       }
       if (lay.out.length < 3) all.push(`lớp xử lý: chỉ ${lay.out.length} lớp đang áp khi chạy tại chỗ (${lay.rows.join(' ')})`);
       await tid(pg, 'dienvo-layers').waitFor({ timeout: 10_000 });
