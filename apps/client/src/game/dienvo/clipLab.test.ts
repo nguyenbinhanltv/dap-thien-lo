@@ -271,3 +271,29 @@ describe('labCheck (bước Kiểm toàn bộ)', () => {
     expect(why).toBe('models:m+a,f-,lt+a');
   });
 });
+
+describe('ClipLab: roster tiêm vào (DV2-4a, hàng soi một con quái)', () => {
+  it('một model, dữ liệu clip từ roster (lặp + mốc trúng), clip thật đọc từ cổng labAnim; nhãn track không có tên model', () => {
+    const scene = new THREE.Group();
+    const lab = new ClipLab<'mon'>(scene, () => ({ make: () => fakeView('m').view, dispose: () => undefined }), {
+      models: ['mon'],
+      meta: (_g, c) => (c === 'attack' ? { loop: false, hitAt: [0.5, 1.5] } : c === 'idle' ? { loop: true } : undefined),
+    });
+    expect(lab.models).toEqual(['mon']);
+    expect(lab.owner).toBe('mon');
+    lab.place(0, 0, 0, 0, { x: 1, z: 0 });
+    lab.start('attack');
+    lab.tick(0.1);
+    expect(scene.children).toHaveLength(1);
+    expect(lab.viewOf('mon')).not.toBeNull();
+    expect(lab.clipsOf('mon').map((c) => c.name).sort()).toEqual(['attack', 'idle', 'kt_idle', 'walk']);
+    const hits = lab.marks()[0]!.a.filter((m) => m.kind === 'hit');
+    expect(hits.map((m) => m.t)).toEqual([0.5, 1.5]);
+    expect(hits.every((m) => m.src === 'data')).toBe(true);
+    const rows = clipTrackRows<'mon'>(lab.state(), lab.marks(), () => 0, () => '');
+    expect(rows[0]!.label).toBe('attack');
+    expect(rows[0]!.marks?.filter((m) => m.kind === 'hit')).toHaveLength(2);
+    lab.dispose();
+    expect(scene.children).toHaveLength(0);
+  });
+});

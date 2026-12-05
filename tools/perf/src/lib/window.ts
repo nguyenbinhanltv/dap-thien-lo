@@ -362,6 +362,32 @@ export interface DienVoDebug {
     dirtyPaths(): string[];
   };
   lib: Record<string, { items: { kind: string; id: string; owner?: string; fx?: string[] }[] }[]>;
+  /** Mô-đun Quái (DV2-4a, game/dienvo/monApi.ts + monLab.ts + monSweep.ts). */
+  mon: {
+    pick(id: string, kind?: 'monster' | 'boss'): Promise<boolean>;
+    state(): {
+      id: string;
+      rigged: boolean;
+      ready: boolean;
+      size: { height: number; top: number; radius: number } | null;
+      fits: Partial<Record<'horde' | 'action' | 'replay', { fits: boolean; fill: number; over: number }>>;
+      clip: string;
+      t: number;
+      dur: number;
+      missing: string[];
+      frame: { on: boolean; cam: string };
+    };
+    clips(): { name: string; dur: number; roles: string[]; loop: boolean; hits: number[] }[];
+    play(clip?: string): boolean;
+    seek(t: number): number;
+    marks(): { g: string; a: { kind: string; t: number; src: string }[]; b: { kind: string; t: number; src: string }[] }[];
+    frame(on?: boolean, cam?: 'horde' | 'action' | 'replay'): { w: number; h: number; cam: string; dist: number; fits: boolean | null; fill: number } | null;
+    measure(): void;
+    sweep(o?: { sample?: boolean; ids?: readonly string[]; timeout?: number }): Promise<DienVoMonRow[]>;
+    rows: DienVoMonRow[];
+    summary(): { total: number; loaded: number; block: number; errors: number; over: Record<'horde' | 'action' | 'replay', number>; missing: number };
+    markdown(): string;
+  };
   /** Spike Biển Quái H0 (game/dienvo/crowd.ts). */
   crowd: {
     error: string | null;
@@ -382,6 +408,25 @@ export interface DienVoDebug {
       uploadBytes: number;
     } | null;
   };
+}
+
+/** Một hàng của bảng duyệt quái (game/dienvo/monSweep.ts `SweepRow`). */
+export interface DienVoMonRow {
+  kind: 'monster' | 'boss';
+  id: string;
+  enemy: string;
+  loaded: boolean;
+  block: boolean;
+  errors: string[];
+  height: number;
+  top: number;
+  radius: number;
+  fits: Partial<Record<'horde' | 'action' | 'replay', boolean>>;
+  fill: number;
+  clips: number;
+  missing: string[];
+  ms: number;
+  why: string;
 }
 
 /** `window.__dienvoCheck`: kết quả nút "Kiểm toàn bộ" của phòng tập (game/dienvo/check.ts). */

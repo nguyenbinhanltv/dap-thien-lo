@@ -34,6 +34,7 @@ import { Probe, attachMeterChannels } from './probe';
 import { dvUndo, type UndoStack } from './undo';
 import { DvPresets, urlState } from './presets';
 import { installLiveHot, liveData, type LiveData } from './liveData';
+import { DvMonApi } from './monApi';
 
 export interface DienVoCtx {
   eng: Game;
@@ -82,6 +83,11 @@ export interface DienVoCtx {
   /** JSON sống (DV2-1c, liveData.ts; `live()` là trạng thái trận): `load(path)`, `edit(path, ptr, v)`, `patches(path)`, `save(path)` (cổng dev `/__dienvo/json`), `revert(path)`. */
   liveJson: LiveData;
   /**
+   * Mô-đun Quái (DV2-4a, monApi.ts) cho agent: `pick(id)`, `state()`, `clips()`, `play(clip)`, `seek(t)`, `blend(b)`, `marks()`, `frame(on, cam)`,
+   * `measure()`, `sweep({ sample })` (Mở tất cả), `stop()`, `rows`, `summary()`, `markdown()`. Ở Chơi tay/Biển Quái không có Soi: chọn quái tải lại trang.
+   */
+  mon: DvMonApi;
+  /**
    * Bàn thử FX (DV2-3a, fxbench.ts; null ở Chơi tay/Biển Quái và `?dienvo=gm`): `play(id)`, `setView(k, v)` (trạng thái xem), `setOpts({count, layout, dist})`,
    * `runAll(lib, {quick})` (Chạy hết), `report`, `lastWarm`. Agent: `__dienvo.fx`.
    */
@@ -95,7 +101,7 @@ function initSelection(): void {
 }
 
 /** Phần ngữ cảnh do từng loại sân khấu dựng; Thư viện + lựa chọn do khung chung gắn thêm. */
-type StageCtx = Omit<DienVoCtx, 'lib' | 'select' | 'selection' | 'undo' | 'probe' | 'knobs' | 'tune' | 'presets' | 'liveJson'> & { dispose(): void };
+type StageCtx = Omit<DienVoCtx, 'lib' | 'select' | 'selection' | 'undo' | 'probe' | 'knobs' | 'tune' | 'presets' | 'liveJson' | 'mon'> & { dispose(): void };
 
 /** Bầy quái giả của spike H0: theo `?crowd=` lúc mở (kèm camera xa), không thì chờ núm ở bảng. */
 function makeCrowd(eng: Game, target: () => { x: number; z: number }, cam: DvCamHost): DvCrowd {
@@ -146,6 +152,7 @@ function mountPanel(eng: Game, make: (fps: () => number) => StageCtx): void {
     return true;
   };
   Object.defineProperty(ctx, 'selection', { get: () => dvSelection.get(), enumerable: true });
+  ctx.mon = new DvMonApi({ select: (kind, id) => ctx.select(kind, id), viewer: () => ctx.viewer });
   // chọn đối tượng (không phải cảnh) ở Thư viện/palette/`select` → sân sang Soi (DV2-0c). Gắn SAU khi khôi phục lựa chọn đã nhớ:
   // mở URL cũ (Phát lại, Chơi tay) không tự nhảy sang Soi
   const dropFollow = dvSelection.on((s) => {
@@ -181,6 +188,7 @@ function mountPanel(eng: Game, make: (fps: () => number) => StageCtx): void {
     if (!eng.disposed) return;
     window.clearInterval(stopWhenGone);
     cancelAnimationFrame(raf);
+    ctx.mon.stop();
     ctx.dispose();
     dropFollow();
     dropProbe();
