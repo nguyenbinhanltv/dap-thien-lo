@@ -4,11 +4,13 @@ import { BrushButton } from '../u2/tm';
 import type { DienVoCtx } from '../../game/dienvo/mount';
 import { checkSteps, loadRun, runCheck, stepLabel, summarize, type CheckDeps, type CheckResult, type CheckRun } from '../../game/dienvo/check';
 import { takeErrors } from '../../game/dienvo/errlog';
+import { runVerdict } from '../../game/dienvo/fxbenchData';
 import { STEP_SEC } from '../../game/dienvo/transport';
 import { soiSample } from '../../game/dienvo/viewer';
 import { labCheck } from '../../game/dienvo/clipLab';
 import { moduleOfKind, pickItem } from '../../game/dienvo/library';
 import { dvSelection } from '../../game/dienvo/selection';
+import { labBench } from '../../game/dienvo/itemLab';
 import { logger } from '../../base/log';
 import { openBlock } from './inspect/InspectBody';
 import { abCheck, knobUndoCheck, probeCheck } from './inspect/selfCheck';
@@ -40,13 +42,18 @@ function depsOf(ctx: DienVoCtx): CheckDeps {
       ctx.shell.setShown(true);
       if (!ctx.shell.cols.lib) ctx.shell.toggleCol('lib');
       const first = ctx.lib[m][0]?.items[0];
+      // Vật phẩm (DV2-5b): ô xem trước 3D tắt thì canvas dừng vẽ (draw 0 = "khung trống"); bước kiểm luôn mở ô xem trước
+      if (m === 'item') labBench().set({ preview: true });
       ctx.shell.setMod(m);
       if (first) await pickItem(ctx, first);
     },
     libShown: (m) => {
       const s = dvSelection.get();
       const el = document.querySelector('[data-testid="dienvo-lib-item"][aria-selected="true"]');
-      return !!s && moduleOfKind(s.kind) === m && (el?.getClientRects().length ?? 0) > 0;
+      const shown = (q: string): boolean => (document.querySelector(q)?.getClientRects().length ?? 0) > 0;
+      // Vật phẩm (DV2-5a): tấm lưới + thẻ món đồ của mục vừa chọn cũng phải hiện
+      const items = m !== 'item' || (shown('[data-testid="dienvo-items-grid"]') && shown(`[data-testid="dienvo-items-card"][data-bp="${CSS.escape(s?.id ?? '')}"]`));
+      return !!s && moduleOfKind(s.kind) === m && (el?.getClientRects().length ?? 0) > 0 && items;
     },
     inspect: async () => {
       // Thanh tra mô-đun Trận, mục Núm mở; sổ núm chưa có nhóm cam./stage. thì dùng tạm nguồn mẫu (không đổi gì trên sân)
@@ -89,6 +96,14 @@ function depsOf(ctx: DienVoCtx): CheckDeps {
       });
       if (!r.ok) logger('dienvo').warn(`Kiểm Bộ chỉnh: núm ${r.knob} hỏng ${r.why.join(', ')}`);
       return r.ok;
+    },
+    fx: async () => {
+      // Bàn thử FX (DV2-3a): Chạy hết rút gọn (mỗi chiêu một timeline game phát) ở Soi chiêu chế độ Phát FX
+      if (!ctx.fx) return true;
+      const rows = await ctx.fx.runAll(ctx.lib, { quick: true });
+      const v = runVerdict(rows);
+      if (!v.ok) logger('dienvo').warn(`Kiểm Phát FX: ${v.played}/${v.total} phát được, ${v.errors} lỗi console`);
+      return v.ok;
     },
     meters: () => ctx.meters(),
     takeErrors,

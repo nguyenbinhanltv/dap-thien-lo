@@ -126,3 +126,16 @@
 .dv-live-f small { font-size: 12px; color: var(--u-tm-ink-dim); }
 .dv-live-row[data-n]:not([data-n='0']) .dv-live-f small { color: var(--u-tm-gold-deep); }
 .dv-live-msg { grid-column: 1 / -1; font-size: 12px; color: var(--u-tm-jade); }
+
+/* Bàn thử FX (DV2-3a): biến trạng thái xem, số làm nóng/đỉnh, bảng Chạy hết */
+.dv-fx { display: grid; gap: 2px; padding: 4px 2px; border-bottom: 1px solid var(--u-tm-paper-line); }
+.dv-fx-sub { margin: 4px 0 0; padding-bottom: 2px; font-size: 12px; font-weight: 600; letter-spacing: 0.03em; border-bottom: 1px solid var(--u-tm-paper-line); }
+.dv-fx-stat { margin: 2px 0; font-size: 12px; font-variant-numeric: tabular-nums; color: var(--u-tm-ink-dim); }
+.dv-fx-run { display: grid; gap: 3px; }
+.dv-fx-run[data-ok='false'] > .dv-hint { color: var(--u-tm-gold-deep); }
+.dv-fx-tblw { max-height: 240px; overflow: auto; border: 1px solid var(--u-tm-paper-line); }
+.dv-fx-tbl { width: 100%; border-collapse: collapse; font-size: 12px; font-variant-numeric: tabular-nums; }
+.dv-fx-tbl th { position: sticky; top: 0; padding: 1px 4px; font-weight: 600; text-align: left; background: var(--u-tm-paper); border-bottom: 1px solid var(--u-tm-paper-line); }
+.dv-fx-tbl td { padding: 1px 4px; border-bottom: 1px solid var(--u-tm-paper-line); }
+.dv-fx-tbl td code { font-size: 12px; overflow-wrap: anywhere; }
+.dv-fx-tbl tr[data-ok='false'] td { color: var(--u-tm-gold-deep); background: color-mix(in srgb, var(--u-tm-gold) 10%, transparent); }

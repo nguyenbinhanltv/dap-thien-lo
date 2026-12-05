@@ -9,6 +9,18 @@ export interface FrameStats {
   std: number;
 }
 
+/** Ngưỡng điểm "chói" (độ sáng ≥ 250 trên 255): cách đo của polish #C80 (tỉ lệ điểm chói của cả khung). */
+export const GLARE_LUMA = 250;
+
+/** Phần trăm điểm ảnh có độ sáng ≥ `thr` trên cả khung (0–100, hai chữ số thập phân). */
+export async function glarePct(png: Buffer, thr = GLARE_LUMA): Promise<number> {
+  const { data, info } = await sharp(png).greyscale().raw().toBuffer({ resolveWithObject: true });
+  const n = info.width * info.height;
+  let hot = 0;
+  for (let i = 0; i < data.length; i += info.channels) if (data[i]! >= thr) hot++;
+  return n ? Number(((hot / n) * 100).toFixed(2)) : 0;
+}
+
 export const BLACK_MIN_LUM = 25;
 export const BLACK_MIN_STD = 4;
 

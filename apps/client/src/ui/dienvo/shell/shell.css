@@ -52,6 +52,20 @@
   background-image: radial-gradient(ellipse at 4% 0%, var(--u-tm-bleed-a), transparent 40%), radial-gradient(ellipse at 100% 100%, var(--u-tm-bleed-b), transparent 46%), var(--dv-paper-img);
   background-size: auto, auto, 320px 320px;
 }
+/* DV2-V2: giấy xuyến vẽ tay (`DecoArt.tsx`, ô lát xám trung tính liền mép) NHÂN lên màu giấy token, thay giấy của kit khi manifest đã về */
+.dienvo[data-paper='art'] :is(.dv-bar, .dv-col, .dv-foot) {
+  background-image: radial-gradient(ellipse at 4% 0%, var(--u-tm-bleed-a), transparent 40%), radial-gradient(ellipse at 100% 100%, var(--u-tm-bleed-b), transparent 46%), var(--dv-art-paper, var(--dv-paper-img));
+  background-size: auto, auto, 384px 384px;
+  background-blend-mode: normal, normal, multiply;
+}
+/* tranh mực vẽ tay (`InkArt`): hiện dần khi tải xong (SVG thủ tục dưới nó tới lúc đó), mực nhân lên giấy */
+.dv-art { height: auto; opacity: 0; mix-blend-mode: multiply; user-select: none; transition: opacity 0.35s ease; }
+.dv-art[data-ready='true'] { opacity: var(--dv-art-op, 0.8); }
+.dv-bar-pine-art { --dv-art-op: 0.85; left: 0; top: -2px; width: 92px; }
+.dv-bar-mtn-art { --dv-art-op: 0.5; left: 50%; bottom: -3px; width: 360px; }
+.dv-lib-mtn-art { --dv-art-op: 0.42; left: 46px; bottom: 0; width: 250px; }
+.dv-lib-bamboo-art { --dv-art-op: 0.64; left: 0; bottom: 0; width: 96px; }
+.dv-insp-corner-art { --dv-art-op: 0.62; right: 0; bottom: 0; width: 270px; }
 
 /* ── thanh mô-đun ── */
 .dv-bar { grid-area: bar; display: flex; align-items: center; gap: 12px; min-height: 46px; margin: 0 calc(-1 * var(--dv-gap)); padding: 0 12px 0 84px; overflow: hidden; border-bottom: 1px solid var(--u-tm-paper-line); box-shadow: 0 1px 0 color-mix(in srgb, var(--u-tm-gold) 35%, transparent); }
@@ -271,7 +285,7 @@
   .dv-bar { gap: 9px; padding-left: 76px; }
   .dv-title { font-size: 19px; }
   .dv-mod { padding: 3px 9px; font-size: 14px; }
-  .dv-bar-mtn { display: none; }
+  .dv-bar-mtn, .dv-bar-mtn-art { display: none; }
   .dv-bar-f > span { display: none; }
   .dv-colbtn > span { display: none; }
   .dv-bar-tools2 { gap: 4px; }
@@ -282,7 +296,7 @@
 /* màn ≤ 1300 px (1280×720): thanh trên chật → bỏ tùng mực, mô-đun "sắp có" chỉ còn mờ (chú thích ở tooltip) */
 @media (min-width: 701px) and (max-width: 1300px) {
   .dv-bar { padding-left: 12px; }
-  .dv-bar-pine { display: none; }
+  .dv-bar-pine, .dv-bar-pine-art { display: none; }
   .dv-mod { padding: 3px 7px; }
   .dv-mod small { display: none; }
   .dv-mod[data-soon='true'] { color: var(--u-tm-ink-dim); }

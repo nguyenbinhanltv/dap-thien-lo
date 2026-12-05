@@ -9,6 +9,7 @@ import { startCheck, useCheckBusy } from '../CheckButton';
 import { usePresets } from '../inspect/PresetPanel';
 import { copyShare } from '../share';
 import { DvIco, InkMountains, InkPine, type DvIcoName } from './Deco';
+import { InkArt } from './DecoArt';
 
 const colLabel = (c: DvCol): string => (c === 'lib' ? t('dienvo.col.lib') : c === 'insp' ? t('dienvo.col.insp') : t('dienvo.col.dock'));
 const COL_ICO: Record<DvCol, DvIcoName> = { lib: 'colLib', insp: 'colInsp', dock: 'colDock' };
@@ -126,8 +127,8 @@ export function ModuleBar({ shell, actionMode, ctx }: { shell: DvShell; actionMo
   };
   return (
     <header className="dv-bar">
-      <InkPine className="dv-deco dv-bar-pine" />
-      <InkMountains className="dv-deco dv-bar-mtn" seed={21} />
+      <InkArt id="pine" artClass="dv-bar-pine-art" fallback={<InkPine className="dv-deco dv-bar-pine" />} />
+      <InkArt id="mountains" artClass="dv-bar-mtn-art" fallback={<InkMountains className="dv-deco dv-bar-mtn" seed={21} />} />
       <b className="dv-title">{t('dienvo.title')}</b>
       <i className="dv-bar-sep" aria-hidden="true" />
       <nav className="dv-mods" role="tablist" aria-label={t('dienvo.mod.label')} onKeyDown={onKey}>

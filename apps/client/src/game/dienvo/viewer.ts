@@ -20,6 +20,7 @@ import { MON_G, MonBench, frameBox, gameCamDist, gameCamPose, gameProbe, monDef,
 import { clipsOf, v4KeyOf } from '../character/tripoV4';
 import type { ClipMark } from './clipMarks';
 import type { DvCamera } from './camera';
+import type { DvFxBench } from './fxbench';
 import { timelineIdsOf } from './layers';
 import { DEFAULT_SCENARIO, DV_LEVEL_MAX, DV_PATHS, buildRuns, skillIds, type DvPath } from './scene';
 import { clipNamesOf } from './library';
@@ -227,9 +228,14 @@ export interface SoiPlan {
   monster: string;
 }
 
-/** Dựng trận cho lựa chọn (thuần dữ liệu, test được). */
-export async function soiPlan(sel: DvSel, o: { dummies: number; loop: boolean }): Promise<SoiPlan> {
+/** Dựng trận cho lựa chọn (thuần dữ liệu, test được). `fx` = chiêu ở chế độ Phát FX (DV2-3a): chỉ người ra chiêu đứng yên, hình nộm + FX do bàn thử dựng. */
+export async function soiPlan(sel: DvSel, o: { dummies: number; loop: boolean; fx?: boolean }): Promise<SoiPlan> {
   const base = { ...DEFAULT_SCENARIO, level: SOI_LEVEL, dummies: Math.max(1, Math.min(3, o.dummies)) };
+  if (sel.kind === 'skill' && o.fx) {
+    const path = await ownerOfSkill(sel.id, sel.owner);
+    const [r] = await buildRuns({ ...base, arena: 'dummy', path, skill: '' });
+    return { run: freezeRun(r!, false), casts: [], hitDelay: 0, rows: [], hidePlayer: false, note: '', monster: '' };
+  }
   if (sel.kind === 'skill') {
     const path = await ownerOfSkill(sel.id, sel.owner);
     const [r] = await buildRuns({ ...base, arena: 'dummy', path, skill: sel.id });
@@ -254,12 +260,40 @@ const unit = (x: number, z: number): Pt => {
   return { x: x / d, z: z / d };
 };
 const rot = (v: Pt, a: number): Pt => ({ x: v.x * Math.cos(a) - v.z * Math.sin(a), z: v.x * Math.sin(a) + v.z * Math.cos(a) });
+/**
+ * Khung Soi chiêu (thuần, test được): điểm giữa và bề rộng cần thấy của tuyến người ra chiêu `me` → các mục tiêu `pts` (vị trí thật); mục tiêu xa hơn
+ * `FOLLOW_MAX` m kéo về trần theo hướng của nó. Bề rộng đo dọc hướng `face` (tuyến người → hình nộm), không âm.
+ */
+export function skillFrame(me: Pt, pts: readonly Pt[], face: Pt, cap = FOLLOW_MAX): { mid: Pt; span: number } {
+  let lo = 0;
+  let hi = 0;
+  let side = 0;
+  for (const q of pts) {
+    let dx = q.x - me.x;
+    let dz = q.z - me.z;
+    const d = Math.hypot(dx, dz);
+    if (d > cap) {
+      dx *= cap / d;
+      dz *= cap / d;
+    }
+    const along = dx * face.x + dz * face.z;
+    lo = Math.min(lo, along);
+    hi = Math.max(hi, along);
+    side = Math.max(side, Math.abs(dx * face.z - dz * face.x));
+  }
+  const c = (lo + hi) / 2;
+  return { mid: { x: me.x + face.x * c, z: me.z + face.z * c }, span: Math.max(hi - lo, side * 2) };
+}
+
 /** Hướng nhìn → yaw của `DirectorPose` (camera nhìn về (sin yaw, cos yaw)). */
 const yawOf = (look: Pt): number => Math.atan2(look.x, look.z);
 /** Bên phải màn hình khi nhìn theo `look` (quy ước freeCam: yaw π nhìn −z thì phải là +x). */
 const rightOf = (look: Pt): Pt => ({ x: -look.z, z: look.x });
 
 const FOV = 40;
+/** Soi chiêu ở Trận mô phỏng: camera bám vị trí THẬT của mục tiêu (bị đẩy lùi 8–12 m vẫn trong khung), mượt theo tốc độ này (1/s), mục tiêu xa hơn trần (m) tính như ở trần. */
+const FOLLOW_RATE = 3;
+export const FOLLOW_MAX = 16;
 const FIT = 2 * Math.tan(((FOV / 2) * Math.PI) / 180);
 
 /** Ô sân so với canvas: `hf` = cao ô / cao canvas (FOV dọc tính theo cả canvas), `aspect` = rộng/cao của ô. */
@@ -308,9 +342,13 @@ export class DvViewer {
   frameCam: GameCam = 'horde';
   /** Hướng nhìn của camera Soi ở quái (yaw), để thử khung cùng phía. */
   private foeYaw = 0;
+  /** Tư thế camera do Soi đặt lần gần nhất (bám mục tiêu); người dùng xoay/kéo/lăn camera thì thôi bám tới lần dựng khung kế. */
+  private auto: { tx: number; tz: number; ty: number; dist: number } | null = null;
   private readonly foeAt = new THREE.Vector3();
   /** Ô sân so với canvas (mount nối với `DvViewOffset.fit`); mặc định cả canvas 16:9. */
   cellFit: () => CellFit = () => ({ hf: 1, aspect: 16 / 9 });
+  /** Bàn thử FX (DV2-3a, mount gắn): chiêu ở chế độ Phát FX phát timeline thẳng qua `FxRunner`; Trận mô phỏng dùng nó để làm nóng shader. */
+  fx: DvFxBench | null = null;
 
   constructor(
     private readonly eng: Game,
@@ -337,6 +375,19 @@ export class DvViewer {
   /** Lựa chọn thật sự đang soi. */
   get shown(): DvSel {
     return this.sel ?? DEFAULT_SEL;
+  }
+
+  /** Chiêu đang soi ở chế độ Phát FX (bàn thử đang hiện). */
+  get fxOn(): boolean {
+    return !!this.fx?.active && this.shown.kind === 'skill';
+  }
+
+  /** Đổi chế độ Soi của chiêu: Phát FX ↔ Trận mô phỏng (dựng lại lựa chọn). */
+  setFxMode(m: 'fx' | 'sim'): void {
+    if (!this.fx || this.fx.mode === m) return;
+    this.fx.setMode(m);
+    if (this.shown.kind === 'skill') void this.show(this.sel);
+    this.emit();
   }
 
   /** Bật Soi: dựng bộ cảnh đo, ẩn level, nghe lựa chọn, Lặp của Thanh thời gian đi qua Soi. */
@@ -374,6 +425,7 @@ export class DvViewer {
     this.offTick = this.offSel = null;
     for (const h of this.hide) h.o.visible = h.v;
     this.hide = [];
+    this.fx?.close();
     if (this.grassWas !== null) this.eng.grass?.setEnabled(this.grassWas);
     this.grassWas = null;
     this.eng.ents.tagsHidden = this.tagsWas;
@@ -427,7 +479,12 @@ export class DvViewer {
     this.busy = true;
     this.emit();
     try {
-      const plan = await soiPlan(sel ?? DEFAULT_SEL, { dummies: this.dummies, loop: this.loop });
+      const s = sel ?? DEFAULT_SEL;
+      const fxMode = s.kind === 'skill' && this.fx?.mode === 'fx';
+      const plan = await soiPlan(s, { dummies: this.dummies, loop: this.loop, fx: fxMode });
+      if (my !== this.seq || !this.active) return;
+      // chiêu: làm nóng shader của timeline game phát TRƯỚC khi trận chạy (lần ra chiêu đầu không khựng vì biên dịch)
+      if (s.kind === 'skill') await this.fx?.warmSkill(s.id);
       if (my !== this.seq || !this.active) return;
       this.plan = plan;
       this.error = '';
@@ -446,6 +503,10 @@ export class DvViewer {
       this.stage.next = async () => plan.run;
       this.stage.start(plan.run);
       this.framed = '';
+      if (fxMode && this.fx) {
+        this.fx.loop = this.loop;
+        await this.fx.open(s.id, s.owner ?? '');
+      } else this.fx?.close();
     } catch (e) {
       if (my !== this.seq) return;
       this.error = e instanceof Error ? e.message : String(e);
@@ -514,6 +575,7 @@ export class DvViewer {
   async restart(): Promise<void> {
     const p = this.plan;
     if (!this.active || !p) return;
+    if (this.fxOn) return this.fx!.fire();
     this.stage.start(p.run);
     if (this.shown.kind === 'clip') this.anim.lab.rewind();
     this.mon?.lab.rewind();
@@ -523,7 +585,8 @@ export class DvViewer {
     this.loop = on;
     this.anim.lab.setLoop(on);
     this.mon?.lab.setLoop(on);
-    if (this.shown.kind === 'skill') void this.show(this.sel);
+    if (this.fxOn) this.fx!.loop = on;
+    else if (this.shown.kind === 'skill') void this.show(this.sel);
     else if (this.shown.kind === 'clip') this.anim.lab.rewind();
     else if (this.mon) this.mon.lab.rewind();
     else if (on) void this.restart();
@@ -611,16 +674,38 @@ export class DvViewer {
         });
     } else {
       set.setFoe(null);
-      if (a) {
+      if (a && this.fxOn) {
+        // Phát FX: hình nộm của bàn thử trước mặt nhân vật (hàng/vòng cung); nhìn ngang tuyến người → hình nộm như Trận mô phỏng
+        const o = this.fx!.opts;
+        const me = this.eng.ents.players.get(this.eng.sid);
+        const yaw = me?.yaw ?? 0;
+        const fwd = { x: Math.sin(yaw), z: Math.cos(yaw) };
+        const far = o.dist + (Math.ceil(o.count / 10) - 1) * 1.6;
+        const span = Math.min(10, o.count) * 1.6;
+        const side = rot(fwd, Math.PI / 2);
+        // một bia: nhìn ngang tuyến; nhiều bia: chếch 3/4 từ sau lưng nhân vật, cao hơn, để hàng/vòng cung không chồng lên nhau theo chiều sâu
+        const many = o.count > 1;
+        const look = many ? unit(side.x * 0.6 - fwd.x, side.z * 0.6 - fwd.z) : unit(side.x - fwd.x * 0.45, side.z - fwd.z * 0.45);
+        const mid = { x: a.home.x + fwd.x * far * 0.5, z: a.home.z + fwd.z * far * 0.5 };
+        this.frame(`${this.seq}:fx:${o.count}:${o.layout}:${o.dist}`, () => ({ tx: mid.x, tz: mid.z, ty: 1, dist: Math.max(6, fitDist(Math.max(far + 3, span), 2.6, this.cellFit()) * 1.1), yaw: yawOf({ x: -look.x, z: -look.z }), pitch: many ? 0.5 : 0.3 }));
+      } else if (a) {
         if (k === 'skill' && !foe) {
           // hình nộm chưa vào sân (đợt đầu): chờ để khung cả tuyến người → hình nộm
         } else if (k === 'skill' && foe) {
           // chiêu: nhìn ngang tuyến người → hình nộm, hơi từ phía trước
-          const far = pl.ents.filter((e) => e.side === 'B').reduce((m, e) => Math.max(m, Math.hypot(e.home.x - a.home.x, e.home.z - a.home.z)), 0);
           const look = unit(rot(face, Math.PI / 2).x - face.x * 0.45, rot(face, Math.PI / 2).z - face.z * 0.45);
-          const mid = { x: a.home.x + face.x * far * 0.5, z: a.home.z + face.z * far * 0.5 };
-          // khung theo vị trí đứng (home), không theo model: nhân vật cận chiến lao tới hình nộm rồi quay về
-          this.frame(`${this.seq}:skill`, () => ({ tx: mid.x, tz: mid.z, ty: 1, dist: Math.max(6, fitDist(far + 3, 2.6, this.cellFit()) * 1.1), yaw: yawOf({ x: -look.x, z: -look.z }), pitch: 0.26 }));
+          // khung bao chỗ đứng (home) của nhân vật + vị trí VẼ thật của từng mục tiêu (bị đẩy lùi thì camera lùi theo, mượt, có trần FOLLOW_MAX);
+          // nhân vật theo home, không theo model: cận chiến lao tới hình nộm rồi quay về
+          const pts = pl.ents
+            .filter((e) => e.side === 'B' && e.visible)
+            .map((e) => {
+              const at = this.eng.ents.monsters.get(`i${e.idx}`)?.model.root.position;
+              return { x: at?.x ?? e.x, z: at?.z ?? e.z };
+            });
+          const box = skillFrame(a.home, pts.length ? pts : pl.ents.filter((e) => e.side === 'B').map((e) => e.home), face);
+          const fit = (): { tx: number; tz: number; ty: number; dist: number } => ({ tx: box.mid.x, tz: box.mid.z, ty: 1, dist: Math.max(6, fitDist(box.span + 3, 2.6, this.cellFit()) * 1.1) });
+          this.frame(`${this.seq}:skill`, () => ({ ...fit(), yaw: yawOf({ x: -look.x, z: -look.z }), pitch: 0.26 }));
+          this.follow(dt, fit());
         } else if (k === 'clip') {
           // hàng soi clip (DV2-2a): model xếp ngang trước mặt hình nộm, hướng như nhân vật của trận; camera gần chính diện để không che nhau
           const lab = this.anim.lab;
@@ -631,6 +716,10 @@ export class DvViewer {
           const from = rot(face, 0.22);
           const w = (n - 1) * LINEUP_GAP + 1.6;
           this.frame(`${this.seq}:clip:${n}`, () => ({ tx: a.home.x, tz: a.home.z, ty: 0.95, dist: fitDist(w, HUMAN_H * 1.3, this.cellFit()) + 0.4, yaw: yawOf({ x: -from.x, z: -from.z }), pitch: 0.12 }));
+        } else if (k === 'item') {
+          // món đồ (DV2-5b): nhân vật ẩn, khung rộng quanh chỗ đứng để thấy viên đồ nảy ra 0,9–1,6 m và chân cột sáng khi bấm thử rơi
+          const from = rot(face, 0.6);
+          this.frame(`${this.seq}:item`, () => ({ tx: a.home.x, tz: a.home.z, ty: 1.1, dist: fitDist(4.2, 3.2, this.cellFit()) + 0.6, yaw: yawOf({ x: -from.x, z: -from.z }), pitch: 0.22 }));
         } else {
           // nhân vật: chân dung 3/4 trước mặt
           const from = rot(face, 0.6);
@@ -668,6 +757,25 @@ export class DvViewer {
     const f = this.cam.freeCam;
     if (!f) return;
     Object.assign(f.pose, pose(), { fov: FOV });
+    this.auto = { tx: f.pose.tx, tz: f.pose.tz, ty: f.pose.ty, dist: f.pose.dist };
+  }
+
+  /** Bám mượt tư thế đích (chỉ điểm nhìn + khoảng cách; giữ hướng nhìn) khi camera còn đúng như Soi đặt; người dùng đã chỉnh camera thì thôi. */
+  private follow(dt: number, to: { tx: number; tz: number; ty: number; dist: number }): void {
+    const f = this.cam.freeCam;
+    const a = this.auto;
+    if (!f || !a) return;
+    const p = f.pose;
+    if (Math.abs(p.tx - a.tx) > 1e-3 || Math.abs(p.tz - a.tz) > 1e-3 || Math.abs(p.ty - a.ty) > 1e-3 || Math.abs(p.dist - a.dist) > 1e-3) {
+      this.auto = null;
+      return;
+    }
+    const k = 1 - Math.exp(-Math.max(0, dt) * FOLLOW_RATE);
+    p.tx += (to.tx - p.tx) * k;
+    p.tz += (to.tz - p.tz) * k;
+    p.ty += (to.ty - p.ty) * k;
+    p.dist += (to.dist - p.dist) * k;
+    this.auto = { tx: p.tx, tz: p.tz, ty: p.ty, dist: p.dist };
   }
 
   /** Nhãn đỉnh model trên trục (chữ DOM cạnh thước): vị trí trang + chữ "x,xx m"; null khi không soi quái hoặc chưa đo. */
@@ -686,6 +794,7 @@ export class DvViewer {
   track(): DvTrack {
     const k = this.shown.kind;
     const p = this.plan;
+    if (this.fxOn) return this.fx!.track();
     if (k === 'skill' && p) {
       const dur = Math.max(1, ...p.rows.map((r) => r.t0 + r.dur));
       const now = this.stage.player.time;
@@ -714,6 +823,7 @@ export class DvViewer {
   /** Kéo playhead tới `t` giây trên trục. Clip: tua (dừng clip ở đó). Chiêu: chạy tới mốc đó của lần ra chiêu gần nhất bằng Bước (tự dừng). */
   scrub(t: number): void {
     const k = this.shown.kind;
+    if (this.fxOn) return this.fx!.scrub(t);
     if (k === 'clip') this.anim.lab.seek(t);
     else if (isFoeKind(k) && this.mon) this.mon.lab.seek(t);
     else if (k === 'skill' && this.plan) {

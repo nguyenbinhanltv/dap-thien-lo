@@ -24,6 +24,7 @@ describe('Kiểm toàn bộ: trình tự', () => {
     expect(names.indexOf('insp')).toBeLessThan(names.indexOf('arena:action'));
     // Bộ chỉnh A/B (DV2-1c) ngay sau Thanh tra, trước Chơi tay
     expect(names.indexOf('ab')).toBe(names.indexOf('insp') + 1);
+    expect(names.indexOf('fx')).toBe(names.indexOf('ab') + 1);
     expect(names.indexOf('ab')).toBeLessThan(names.indexOf('arena:action'));
     // Chơi tay đi sau mọi đấu trường phát lại (chỉ một lần tải lại trang)
     const iAct = names.indexOf('arena:action');
@@ -177,6 +178,21 @@ describe('Kiểm toàn bộ: bộ chạy', () => {
     expect(await runCheck(deps(true, log), { next: iMon, results: [] }, undefined, s2)).toBeNull();
     expect(log).toEqual(['soi:monster']);
     expect(loadRun(s2)).toEqual({ next: iMon, results: [] });
+  });
+
+  it('bước Phát FX: chạy sau Bộ chỉnh; Chạy hết rút gọn hỏng thì báo "panel"', async () => {
+    const s = mem();
+    const log: string[] = [];
+    const d = deps(false, log);
+    d.fx = async () => {
+      log.push('fx');
+      return false;
+    };
+    await runCheck(d, { next: 0, results: [] }, undefined, s);
+    expect(log.indexOf('fx')).toBe(log.indexOf('ab') + 1);
+    const r = loadRun(s)!.results.find((x) => x.step === 'fx')!;
+    expect(r.ok).toBe(false);
+    expect(r.why).toEqual(['panel']);
   });
 
   it('từ Chơi tay: bước Soi lưu tiến độ rồi dừng để tải lại sang sân khấu phát lại', async () => {
