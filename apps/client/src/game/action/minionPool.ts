@@ -195,6 +195,11 @@ export class MinionPool {
     const a = 1 - Math.exp(-dt * MINION_FX.follow);
     const at = 1 - Math.exp(-dt * MINION_FX.turn);
     const damp = Math.exp(-dt * MINION_FX.knockDamp);
+    // đọc núm một lần mỗi khung (vòng dưới chạy cho từng con)
+    const dieSec = MINION_FX.dieSec;
+    const dFrom = MINION_FX.dissolveFrom;
+    const dSpan = 1 - dFrom;
+    const riseSec = MINION_FX.riseSec;
     // duyệt ngược: trả ô chép bản thể cuối (đã xử lý) vào chỗ trống
     for (let k = this.n - 1; k >= 0; k--) {
       const p = k * 4;
@@ -212,8 +217,8 @@ export class MinionPool {
         pose[p + 2] = pose[p + 2]! + kz[k]! * dt;
         kx[k] = kx[k]! * damp;
         kz[k] = kz[k]! * damp;
-        const u = 1 - left / MINION_FX.dieSec;
-        fx[p + 1] = u <= MINION_FX.dissolveFrom ? 0 : (u - MINION_FX.dissolveFrom) / (1 - MINION_FX.dissolveFrom);
+        const u = 1 - left / dieSec;
+        fx[p + 1] = u <= dFrom ? 0 : (u - dFrom) / dSpan;
         continue;
       }
       const s = slot[k]!;
@@ -225,7 +230,7 @@ export class MinionPool {
       if (st !== POOL_RUN) {
         const left = timer[k]! - dt;
         timer[k] = left;
-        if (st === POOL_RISE) fx[p + 1] = left > 0 ? left / MINION_FX.riseSec : 0;
+        if (st === POOL_RISE) fx[p + 1] = left > 0 ? left / riseSec : 0;
         if (left <= 0) {
           state[k] = POOL_RUN;
           if (st === POOL_BITE) m.setClip(k, this.o.clips.run, this.o.runRate);
