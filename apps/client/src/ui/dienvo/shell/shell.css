@@ -262,7 +262,18 @@
   .dv-bar-mtn { display: none; }
   .dv-bar-f > span { display: none; }
   .dv-colbtn > span { display: none; }
-  .dv-bar-tools2 { gap: 6px; }
+  .dv-bar-tools2 { gap: 4px; }
+  .dv-bar-f select { max-width: 104px; }
+  .dv-bar-tools2 .dv-bar-sep { display: none; }
+}
+
+/* màn ≤ 1300 px (1280×720): thanh trên chật → bỏ tùng mực, mô-đun "sắp có" chỉ còn mờ (chú thích ở tooltip) */
+@media (min-width: 701px) and (max-width: 1300px) {
+  .dv-bar { padding-left: 12px; }
+  .dv-bar-pine { display: none; }
+  .dv-mod { padding: 3px 7px; }
+  .dv-mod small { display: none; }
+  .dv-mod[data-soon='true'] { color: var(--u-tm-ink-dim); }
 }
 
 /* điện thoại: ngăn kéo đáy như Đ2 (thanh + Thanh tra + chân), mặc định thu gọn; Thư viện/Thanh thời gian ẩn */

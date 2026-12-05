@@ -173,6 +173,7 @@ Vỏ được vẽ lại cho khớp concept `dv2-1-shell` / `dv2-4-monster`. Ch�
   - Thêm **bộ nhớ** (heap JS, `performance.memory`, chỉ Chromium; không có thì ẩn). Không có CPU% vì trình duyệt không cho đọc rẻ.
 - **Token mới** (`ui/u2/tokens.css`): `--u-tm-frame`, `--u-tm-gold-soft`, `--u-tm-celadon`, `--u-tm-ok-dot`, `--u-tm-font-head`, `--u-tm-font-body`.
 - **Bo góc**: CSS vỏ chỉ bo qua `--dv-r`/`--dv-r-s`/`--dv-r-pill` (test `shell.test.tsx`, `inspect.test.tsx`).
+- **Màn 701–1366 px**: bỏ núi xa và nhãn chữ của ô Cảnh/Bộ chỉnh, ô chọn hẹp lại. **701–1300 px** (1280×720): bỏ thêm tùng mực; mô-đun "sắp có" chỉ mờ, chú thích ở tooltip.
 - **Màn ≤ 700 px**: ẩn tranh mực và cụm công cụ thanh trên; ngăn kéo đáy giữ như cũ.
 - **Khác concept, có chủ ý**:
   - Không vòng đỏ dưới hình nộm.

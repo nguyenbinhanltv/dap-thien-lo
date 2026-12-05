@@ -139,6 +139,7 @@ export function ModuleBar({ shell, actionMode, ctx }: { shell: DvShell; actionMo
             className="dv-mod"
             aria-selected={cur === k}
             data-soon={moduleSoon(k)}
+            title={moduleSoon(k) ? t('dienvo.bar.soon_of', { name: moduleLabel(k) }) : undefined}
             onClick={() => shell.setMod(k)}
             data-testid={`dienvo-mod-${k}`}
           >
