@@ -43,11 +43,16 @@ export interface Stats {
   min: number;
 }
 
-/** p95 theo hạng gần nhất (nearest-rank): phần tử thứ ⌈0,95·n⌉ của dãy đã sắp. Dãy rỗng → mọi số 0. */
+/**
+ * p95 theo hạng gần nhất (nearest-rank): phần tử thứ ⌈0,95·n⌉ của dãy đã sắp. Dãy rỗng → mọi số 0. Mẫu không phải số (NaN của kênh thưa, DV2-2c:
+ * khung không áp dụng) bị bỏ, không tính vào `n`.
+ */
 export function stats(xs: ArrayLike<number>): Stats {
-  const n = xs.length;
+  let s = Float64Array.from(xs as ArrayLike<number>);
+  if (s.some((v) => !Number.isFinite(v))) s = s.filter((v) => Number.isFinite(v));
+  const n = s.length;
   if (!n) return { n: 0, mean: 0, p95: 0, max: 0, min: 0 };
-  const s = Float64Array.from(xs as ArrayLike<number>).sort();
+  s.sort();
   let sum = 0;
   for (let i = 0; i < n; i++) sum += s[i]!;
   return { n, mean: sum / n, p95: s[Math.max(0, Math.ceil(0.95 * n) - 1)]!, max: s[n - 1]!, min: s[0]! };
@@ -59,6 +64,8 @@ export interface ProbeChannel {
   /** Đọc một mẫu; `dt` = ms từ khung trước (khung đầu của lần chạy không lấy mẫu). */
   read: (dt: number) => number;
   ring: Ring;
+  /** Kênh thưa (DV2-2c): mẫu NaN = khung không áp dụng, giữ NaN (không vẽ, không tính tb/p95/max); kênh thường đổi số hỏng thành 0. */
+  sparse?: boolean;
 }
 
 /** Một lần chạy đã dừng: mẫu của từng kênh (đã chép, theo thứ tự thời gian). */
@@ -117,9 +124,9 @@ export class Probe {
   ) {}
 
   /** Đăng ký kênh (trùng tên thì thay hàm đọc). Trả hàm gỡ. */
-  channel(name: string, read: (dt: number) => number, unit = ''): () => void {
+  channel(name: string, read: (dt: number) => number, unit = '', opts: { sparse?: boolean } = {}): () => void {
     const old = this.chans.findIndex((c) => c.name === name);
-    const c: ProbeChannel = { name, unit, read, ring: new Ring(this.cap) };
+    const c: ProbeChannel = { name, unit, read, ring: new Ring(this.cap), ...(opts.sparse ? { sparse: true } : {}) };
     if (old >= 0) this.chans[old] = c;
     else this.chans.push(c);
     this.emit();
@@ -150,7 +157,7 @@ export class Probe {
     for (let i = 0; i < this.chans.length; i++) {
       const c = this.chans[i]!;
       const v = c.read(dt);
-      c.ring.push(Number.isFinite(v) ? v : 0);
+      c.ring.push(Number.isFinite(v) ? v : c.sparse ? NaN : 0);
     }
   }
 
@@ -185,13 +192,22 @@ export class Probe {
     this.running = false;
     const data: Record<string, Float32Array> = {};
     for (const c of this.chans) data[c.name] = c.ring.toArray();
-    const run: ProbeRun = { id: ++this.seq, ms: Math.round(this.clock.now() - this.t0), data };
-    if (!this.pinned || !this.a) this.a = this.b;
-    this.b = run;
-    if (this.pinned && !this.a) this.a = run;
+    const run = this.put(data, Math.round(this.clock.now() - this.t0));
     const ws = this.waiters;
     this.waiters = [];
     for (const w of ws) w(run);
+    return run;
+  }
+
+  /**
+   * Nạp một lần chạy đã đo ở nơi khác (phòng di chuyển DV2-2c: kênh `loco.*` ghi theo khung mô phỏng, không theo rAF) như một lần dừng: B mới,
+   * B cũ sang A trừ khi đã ghim A. Kênh không có trong `data` thì lần chạy này không có mẫu.
+   */
+  put(data: Record<string, Float32Array>, ms: number): ProbeRun {
+    const run: ProbeRun = { id: ++this.seq, ms, data };
+    if (!this.pinned || !this.a) this.a = this.b;
+    this.b = run;
+    if (this.pinned && !this.a) this.a = run;
     this.emit();
     return run;
   }
@@ -234,7 +250,7 @@ export class Probe {
     for (const [tag, r] of runs) for (const c of this.chans) if (r.data[c.name]) cols.push({ h: `${tag}:${c.name}`, d: r.data[c.name]! });
     const rows = Math.max(0, ...cols.map((c) => c.d.length));
     const out = [['frame', ...cols.map((c) => c.h)].join(',')];
-    for (let i = 0; i < rows; i++) out.push([String(i), ...cols.map((c) => (i < c.d.length ? fmtNum(c.d[i]!) : ''))].join(','));
+    for (let i = 0; i < rows; i++) out.push([String(i), ...cols.map((c) => (i < c.d.length && Number.isFinite(c.d[i]!) ? fmtNum(c.d[i]!) : ''))].join(','));
     return out.join('\n') + '\n';
   }
 
@@ -264,7 +280,7 @@ export function fmtNum(v: number, sign = false): string {
   return sign && v > 0 ? `+${s}` : s;
 }
 
-/** Thu một dãy về tối đa `n` điểm bằng max theo ô (giữ đỉnh nhọn: giật khung không bị làm mượt mất). */
+/** Thu một dãy về tối đa `n` điểm bằng max theo ô (giữ đỉnh nhọn: giật khung không bị làm mượt mất). Ô chỉ có NaN (kênh thưa) cho NaN. */
 export function downsample(xs: ArrayLike<number>, n: number): number[] {
   const len = xs.length;
   if (len <= n) return Array.from(xs);
@@ -273,8 +289,8 @@ export function downsample(xs: ArrayLike<number>, n: number): number[] {
     const a = Math.floor((i * len) / n);
     const b = Math.max(a + 1, Math.floor(((i + 1) * len) / n));
     let m = -Infinity;
-    for (let j = a; j < b; j++) m = Math.max(m, xs[j]!);
-    out.push(m);
+    for (let j = a; j < b; j++) if (Number.isFinite(xs[j]!)) m = Math.max(m, xs[j]!);
+    out.push(m === -Infinity ? NaN : m);
   }
   return out;
 }

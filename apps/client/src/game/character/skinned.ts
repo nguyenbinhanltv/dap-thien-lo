@@ -6,7 +6,7 @@ import { groundAt } from '../../base/levelCtx';
 import { tmBossMarkPlace } from '../../render/style/thuymac/bossRead';
 import { HitReact, type HitOpts } from '../combat/hitreact';
 import { ANIM_FX } from './animFx';
-import { ANIM_LAYERS, type LabPose, type LayerRead, putLayer } from './animLayers';
+import { ANIM_LAYERS, type GaitFoot, type GaitPt, type GaitRead, type LabPose, type LayerRead, putLayer } from './animLayers';
 import { backRunOf, FOOT_PIN, FootPin, IkRig, maskedPair, type PinFoot, slantOf } from './ikpose';
 import { RagRig } from './ragdollRig';
 import { type PoseClips, type PoseLibrary, libraryClips } from './poseLib';
@@ -225,6 +225,24 @@ const MIXER_SLACK = 0.0015;
 export function mixerDue(acc: number, interval: number): boolean {
   return acc > 0 && acc >= interval - MIXER_SLACK;
 }
+// số đọc dáng đi của phòng di chuyển (DV2-2c, `readGait`): đệm dùng lại, không cấp phát mỗi khung
+const _gaitM = new THREE.Matrix4();
+const _gaitV = new THREE.Vector3();
+const _gaitS = new THREE.Vector3();
+const _gaitQ = new THREE.Quaternion();
+const _gaitA: GaitPt = { x: 0, y: 0, z: 0 };
+const _gaitB: GaitPt = { x: 0, y: 0, z: 0 };
+/** Trọng số hiệu dụng của một action đang chạy (0 nếu không có / không chạy). */
+function gaitW(a: THREE.AnimationAction | undefined): number {
+  return a && a.isRunning() ? a.getEffectiveWeight() : 0;
+}
+/** Chép trạng thái ghim + độ nhấc/đi tới của cổ chân theo clip (như `FootPin.debug()` của harness #C66–#C78). */
+function gaitFoot(o: GaitFoot, f: PinFoot | undefined): void {
+  o.locked = !!f?.locked;
+  o.w = f?.w ?? 0;
+  o.lift = f?.lift ?? 0;
+  o.fwd = f?.fwd ?? 0;
+}
 /** Chép chỗ ghim của một chân vào số đọc của lớp vẽ kiểm tra (DV2-2b; không cấp phát). */
 function pinMark(m: LabPose['pinR'], f: PinFoot | undefined): void {
   m.locked = !!f?.locked;
@@ -338,7 +356,75 @@ export class SkinnedCharacter implements CharacterView {
       hook: this.labHook,
       layers: (out) => this.readLayers(out),
       pose: (out) => this.readPose(out),
+      gait: (out) => this.readGait(out),
     };
+  }
+
+  /**
+   * Dáng đi cho phòng di chuyển (DV2-2c, chỉ phòng tập đọc): vị trí thế giới của cổ chân/chậu/đầu, độ duỗi chân, ghim theo clip, hạ hông, hướng
+   * ngực (Spine02) / vai / đùi / lưỡi kiếm. Đọc ma trận xương đã có sau mọi lớp của khung, không tính lại lớp nào, không cấp phát.
+   */
+  protected readGait(out: GaitRead): GaitRead {
+    const feet = this.feet;
+    const sp = this.labSpace;
+    const r = this.root.position;
+    out.root.x = r.x;
+    out.root.y = r.y;
+    out.root.z = r.z;
+    out.yaw = this.root.rotation.y;
+    out.run = Math.max(gaitW(this.actions.get(this.map.run ?? 'run')), gaitW(this.actions.get('run')), gaitW(this.actions.get('kt_run')));
+    out.walk = Math.max(gaitW(this.actions.get(this.map.walk ?? 'walk')), gaitW(this.actions.get('walk')));
+    const b = feet?.bones;
+    out.ok = !!(feet && sp && b?.footR && b.footL && b.hips && b.upLegR && b.upLegL && b.legR && b.legL);
+    if (!out.ok || !feet || !sp || !b) return out;
+    sp.updateWorldMatrix(true, false);
+    const at = (bone: THREE.Object3D | null, o: GaitPt): GaitPt => {
+      if (!bone) return o;
+      _gaitV.setFromMatrixPosition(_gaitM.multiplyMatrices(sp.matrixWorld, bone.matrixWorld));
+      o.x = _gaitV.x;
+      o.y = _gaitV.y;
+      o.z = _gaitV.z;
+      return o;
+    };
+    at(b.footR, out.rf);
+    at(b.footL, out.lf);
+    at(b.hips, out.hips);
+    at(b.head, out.head);
+    const reach = (up: THREE.Object3D, mid: THREE.Object3D, end: GaitPt): number => {
+      at(up, _gaitA);
+      at(mid, _gaitB);
+      const a = Math.hypot(end.x - _gaitA.x, end.y - _gaitA.y, end.z - _gaitA.z);
+      const l = Math.hypot(_gaitB.x - _gaitA.x, _gaitB.y - _gaitA.y, _gaitB.z - _gaitA.z) + Math.hypot(end.x - _gaitB.x, end.y - _gaitB.y, end.z - _gaitB.z);
+      return l > 1e-6 ? a / l : 0;
+    };
+    out.reachR = reach(b.upLegR!, b.legR!, out.rf);
+    out.reachL = reach(b.upLegL!, b.legL!, out.lf);
+    const pin = this.footPin;
+    gaitFoot(out.pinR, pin?.side.R);
+    gaitFoot(out.pinL, pin?.side.L);
+    out.drop = pin ? pin.drop * this.scaleS : 0;
+    // hướng trước của ngực trong hệ rig (#C75) → thế giới qua (asset × gốc cây xương)
+    const cy = feet.chestYaw();
+    _gaitM.multiplyMatrices(sp.matrixWorld, this.rig.matrixWorld);
+    _gaitV.set(Math.sin(cy), 0, Math.cos(cy)).transformDirection(_gaitM);
+    out.chest = Math.atan2(_gaitV.x, _gaitV.z);
+    // đường vai / đùi: (trái − phải) xoay −90° = hướng trước
+    const lr = (l: THREE.Object3D | null, rr: THREE.Object3D | null, fb: number): number => {
+      if (!l || !rr) return fb;
+      at(l, _gaitA);
+      at(rr, _gaitB);
+      return Math.atan2(-(_gaitA.z - _gaitB.z), _gaitA.x - _gaitB.x);
+    };
+    out.shoulder = lr(b.armL, b.armR, out.chest);
+    out.hip = lr(b.upLegL, b.upLegR, out.yaw);
+    const hand = b.handR;
+    if (hand) {
+      _gaitM.multiplyMatrices(sp.matrixWorld, hand.matrixWorld).decompose(_gaitV, _gaitQ, _gaitS);
+      _gaitV.copy(feet.bladeLocal).applyQuaternion(_gaitQ);
+      out.blade = Math.atan2(_gaitV.x, _gaitV.z);
+      out.bladeH = Math.hypot(_gaitV.x, _gaitV.z);
+    } else out.bladeH = 0;
+    return out;
   }
 
   /**

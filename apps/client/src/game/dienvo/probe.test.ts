@@ -162,3 +162,38 @@ describe('bộ đo Diễn Võ (DV2-1b): chạy, A/B, xuất', () => {
     expect(fmtNum(-2, true)).toBe('-2');
   });
 });
+
+describe('bộ đo: kênh thưa + nạp lần chạy (DV2-2c)', () => {
+  it('kênh thưa giữ NaN (không vẽ, không tính tb/p95/max); CSV để ô trống; downsample bỏ NaN', () => {
+    const { clock, frame } = fakeClock();
+    const p = new Probe(clock, 16);
+    let i = 0;
+    const xs = [NaN, 2, NaN, 4, 6];
+    p.channel('s', () => xs[i++] ?? NaN, 'mm', { sparse: true });
+    p.start();
+    for (let k = 0; k <= xs.length; k++) frame(16);
+    const r = p.stop()!;
+    expect(Array.from(r.data.s!).map((v) => (Number.isNaN(v) ? 'n' : v))).toEqual(['n', 2, 'n', 4, 6]);
+    expect(stats(r.data.s!)).toEqual({ n: 3, mean: 4, p95: 6, max: 6, min: 2 });
+    expect(p.csv().split(/\n/)[1]).toBe('0,');
+    expect(downsample([NaN, NaN, 1, 3], 2)).toEqual([NaN, 3]);
+  });
+
+  it('put: lần chạy đo ở nơi khác thành B (A = B cũ, giữ khi ghim); không đánh thức lần đo đang chờ', () => {
+    const { clock } = fakeClock();
+    const p = new Probe(clock, 16);
+    p.channel('loco.slip', () => NaN, 'mm', { sparse: true });
+    const a = p.put({ 'loco.slip': Float32Array.from([1, 2]) }, 10);
+    expect(p.b).toBe(a);
+    expect(p.a).toBeNull();
+    p.pinA(true);
+    expect(p.a).toBe(a);
+    const b = p.put({ 'loco.slip': Float32Array.from([3]) }, 5);
+    const c = p.put({ 'loco.slip': Float32Array.from([4]) }, 5);
+    expect(p.a).toBe(a);
+    expect(p.b).toBe(c);
+    expect(b.id).toBeLessThan(c.id);
+    expect(p.summary()[0]!.a!.mean).toBe(1.5);
+    expect(p.summary()[0]!.b!.mean).toBe(4);
+  });
+});

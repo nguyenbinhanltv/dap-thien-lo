@@ -471,6 +471,29 @@ export interface DienVoDebug {
       uploadBytes: number;
     } | null;
   };
+  /** Phòng di chuyển (DV2-2c, game/dienvo/locomotion.ts); null ở Soi/Phát lại. */
+  loco: {
+    busy: boolean;
+    scripts(): { id: string }[];
+    run(id: string): Promise<DienVoLocoRun>;
+    runAll(): Promise<DienVoLocoRun>;
+    markdown(): string;
+    pip(on?: boolean): boolean;
+    sheet(id?: string, o?: { every?: number; cols?: number; max?: number; from?: number }): Promise<string | null>;
+    stillCheck(o?: { standSec?: number; waitSec?: number; off?: string[] }): Promise<{ creep: number; creepAt: string; accumulates: boolean; cases: unknown[] }>;
+  } | null;
+  /** Khung nhỏ bên hông (DV2-2c, game/dienvo/sideView.ts). */
+  side: { on: boolean; stats(): { on: boolean; draws: number; tris: number; ms: number } } | null;
+}
+
+/** Một lần chạy của phòng di chuyển (giữ khớp LocoRun/GaitDigest của game/dienvo/locomotion.ts + gait.ts, phần shots đọc). */
+export interface DienVoLocoRun {
+  id: string;
+  frames: number;
+  steps: number;
+  ms: number;
+  digest: Record<string, number>;
+  per: { id: string; digest: Record<string, number> }[];
 }
 
 /** Kết quả G1 của bầy trong phòng (game/dienvo/monHorde.ts `G1Result`). */
