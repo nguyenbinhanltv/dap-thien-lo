@@ -4,7 +4,9 @@ import type { DienVoCtx } from '../../../game/dienvo/mount';
 import { DV_RATES, type DvRate } from '../../../game/dienvo/transport';
 import type { DvMark, DvTrack } from '../../../game/dienvo/viewer';
 import { DvIco, eventIco } from './Deco';
+import { FxLane, type FxDrag } from './FxLane';
 import './clip.css';
+import './fxedit.css';
 
 /** Giây với 3 số lẻ, dấu phẩy thập phân (giữ cột thẳng). */
 const sec = (v: number): string => v.toFixed(3).replace('.', ',');
@@ -38,6 +40,8 @@ interface DockState {
   rate: DvRate;
   loop: boolean;
   track: DvTrack | null;
+  /** Phiên bản trạng thái của bộ chỉnh sự kiện FX (DV2-3b: chọn, mắt/solo/khóa). */
+  ev: number;
 }
 
 const read = (ctx: DienVoCtx): DockState => ({
@@ -47,13 +51,16 @@ const read = (ctx: DienVoCtx): DockState => ({
   rate: ctx.time.rate,
   loop: ctx.time.loop,
   track: ctx.viewer?.active ? ctx.viewer.track() : null,
+  ev: ctx.fxEdit?.ver ?? 0,
 });
 
 /** Chữ ký hàng + mốc của track (mốc chạm đất hiện muộn khi model nạp xong). */
-const sig = (tk: DvTrack | null): string => (tk ? tk.rows.map((r) => `${r.key}:${r.label}:${r.t0}:${r.dur}:${r.marks?.length ?? 0}`).join('|') : '');
+const sig = (tk: DvTrack | null): string =>
+  tk ? tk.rows.map((r) => `${r.key}:${r.label}:${r.t0}:${r.dur}:${r.marks?.length ?? 0}:${r.segs?.map((g) => g.t0).join(',') ?? ''}`).join('|') + `|${tk.dur}|${tk.span ? `${tk.span.a}-${tk.span.b}` : ''}` : '';
 
+/** So trạng thái trừ chữ ký track (chữ ký tính một lần mỗi khung ở vòng rAF, không dựng lại cho bản cũ). */
 const same = (a: DockState, b: DockState): boolean =>
-  sig(a.track) === sig(b.track) &&
+  a.ev === b.ev &&
   a.frames === b.frames && a.paused === b.paused && a.rate === b.rate && a.loop === b.loop && Math.abs((a.track?.t ?? 0) - (b.track?.t ?? 0)) < 1e-3 && a.track?.rows.length === b.track?.rows.length && a.track?.active === b.track?.active && a.track?.kind === b.track?.kind;
 
 /** Chú thích của một mốc (loại, chân, nguồn, giây). */
@@ -63,9 +70,10 @@ const markTitle = (m: DvMark): string =>
     : (m.kind === 'hit' ? t('dienvo.anim.mark_hit', { t: sec(m.t) }) : t('dienvo.anim.mark_foot', { side: t(`dienvo.anim.side.${m.side ?? 'L'}`), t: sec(m.t) })) + ` · ${t(m.src === 'data' ? 'dienvo.anim.src_data' : 'dienvo.anim.src_infer')}`;
 
 /**
- * Thanh thời gian dưới sân (DV2-0c): Transport thật (Chạy/Dừng, Bước 1 khung, tốc độ 0,1–2×, Lặp, Phát lại, đồng hồ phòng tập) và track CHỈ ĐỌC của
- * đối tượng đang Soi: chiêu = các sự kiện timeline FX (thanh theo mốc/thời lượng), clip = một track độ dài clip, quái = các clip đòn (bấm để lặp).
- * Playhead kim tuyến kéo được (tua clip; chiêu chạy tới mốc bằng Bước). Chỉnh sự kiện là DV2-3. Ở Chơi tay dải thu gọn chỉ còn hàng Transport.
+ * Thanh thời gian dưới sân (DV2-0c): Transport thật (Chạy/Dừng, Bước 1 khung, tốc độ 0,1–2×, Lặp, Phát lại, đồng hồ phòng tập) và track của đối tượng
+ * đang Soi: chiêu = các sự kiện timeline FX, clip = một track độ dài clip, quái = các clip đòn (bấm để lặp). Playhead kim tuyến kéo được (tua clip; chiêu
+ * chạy tới mốc bằng Bước). Chiêu ở Phát FX (DV2-3b, `track.edit`): mỗi hàng = một sự kiện thật — mắt tắt/bật, Solo, khóa, bấm chọn (viền kim, Thanh tra
+ * hiện tham số), kéo thân dời mốc, kéo mép đổi thời lượng (hít 1/60 s, hoàn tác). Ở Chơi tay dải thu gọn chỉ còn hàng Transport.
  */
 export function TimelineDock({ ctx }: { ctx: DienVoCtx }) {
   const [s, setS] = useState<DockState>(() => read(ctx));
@@ -79,13 +87,20 @@ export function TimelineDock({ ctx }: { ctx: DienVoCtx }) {
     setHid(n);
   };
   const lane = useRef<HTMLDivElement>(null);
+  const fe = ctx.fxEdit;
+  // kéo thanh sự kiện (DV2-3b): giữ mốc/thời lượng lúc nhấn + tỉ lệ px→giây của lúc nhấn (trục đổi độ dài trong lúc kéo)
+  const edrag = useRef<FxDrag | null>(null);
+  const rowOrder = useRef<string[]>([]);
   useEffect(() => {
     let raf = 0;
     let last = read(ctx);
+    let lastSig = sig(last.track);
     const loop = (): void => {
       const n = read(ctx);
-      if (!same(n, last)) {
+      const ns = sig(n.track);
+      if (ns !== lastSig || !same(n, last)) {
         last = n;
+        lastSig = ns;
         setS(n);
       }
       raf = requestAnimationFrame(loop);
@@ -101,6 +116,12 @@ export function TimelineDock({ ctx }: { ctx: DienVoCtx }) {
   const compact = !!ctx.act;
   const tk = s.track;
   const dur = tk?.dur ?? 1;
+  // Đang kéo một thanh sự kiện: giữ thứ tự hàng của lúc nhấn (hàng xếp theo mốc; React dời nút DOM khi thứ tự đổi làm Chromium bỏ pointer capture, cú kéo đứt).
+  let rows = tk?.rows ?? [];
+  if (edrag.current && rowOrder.current.length) {
+    const pos = new Map(rowOrder.current.map((k, i) => [k, i]));
+    rows = [...rows].sort((a, b) => (pos.get(a.key) ?? Infinity) - (pos.get(b.key) ?? Infinity));
+  } else rowOrder.current = rows.map((r) => r.key);
   const at = drag ?? tk?.t ?? 0;
   const pct = (v: number): string => `${Math.max(0, Math.min(100, (v / dur) * 100))}%`;
   const tAt = (e: PointerEvent): number => {
@@ -193,8 +214,16 @@ export function TimelineDock({ ctx }: { ctx: DienVoCtx }) {
             </p>
           ) : (
             <div className="dv-tl-grid" data-testid="dienvo-tl-tracks" data-kind={tk.kind}>
-              <span className="dv-tl-corner">{tk.kind === 'monster' || tk.kind === 'boss' ? t('dienvo.mon.dock_corner') : ''}</span>
+              <span className="dv-tl-corner">
+                {tk.kind === 'monster' || tk.kind === 'boss' ? t('dienvo.mon.dock_corner') : ''}
+                {tk.edit && fe && (
+                  <button type="button" className="dv-tl-mini dv-fe-screen" aria-pressed={fe.screenOff} onClick={() => fe.setScreenOff(!fe.screenOff)} title={t('dienvo.fxedit.screen_off')} aria-label={t('dienvo.fxedit.screen_off')} data-testid="dienvo-fe-screen">
+                    <DvIco name="flash" size={15} />
+                  </button>
+                )}
+              </span>
               <div className="dv-tl-ruler" ref={lane} onPointerDown={down} onPointerMove={move} onPointerUp={up} onPointerCancel={up} data-scrub={tk.scrub} data-testid="dienvo-tl-ruler">
+                {tk.span && <span className="dv-fe-span" style={{ left: pct(tk.span.a), width: pct(tk.span.b - tk.span.a) }} aria-hidden="true" data-testid="dienvo-fe-span" />}
                 {minorTicks(dur).map((v) => (
                   <i key={`m${v}`} className="dv-tl-minor" style={{ left: pct(v) }} />
                 ))}
@@ -204,7 +233,10 @@ export function TimelineDock({ ctx }: { ctx: DienVoCtx }) {
                   </i>
                 ))}
               </div>
-              {tk.rows.map((r, i) => (
+              {rows.map((r, i) =>
+                tk.edit && fe && r.idx !== undefined ? (
+                  <FxLane key={r.key} fe={fe} row={r} n={i + 1} dur={dur} drag={edrag} ver={s.ev} />
+                ) : (
                 <div key={r.key} className="dv-tl-row" data-active={r.key === tk.active} data-hidden={hid.has(r.key)}>
                   <span className="dv-tl-hc">
                     <button type="button" className="dv-tl-mini" aria-pressed={!hid.has(r.key)} onClick={() => eye(r.key)} title={t('dienvo.dock.eye')} aria-label={`${t('dienvo.dock.eye')}: ${r.label}`} data-testid={`dienvo-tl-eye-${r.key}`}>
@@ -242,7 +274,8 @@ export function TimelineDock({ ctx }: { ctx: DienVoCtx }) {
                     ))}
                   </div>
                 </div>
-              ))}
+                ),
+              )}
               <div className="dv-tl-head" style={{ left: `calc(var(--dv-tl-name) + (100% - var(--dv-tl-name)) * ${Math.max(0, Math.min(1, at / dur))})` }} aria-hidden="true" data-testid="dienvo-tl-head" />
             </div>
           )}

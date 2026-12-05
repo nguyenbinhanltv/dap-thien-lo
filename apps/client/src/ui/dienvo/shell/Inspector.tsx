@@ -11,7 +11,6 @@ import { CheckButton } from '../CheckButton';
 import { CrowdGroup } from '../CrowdGroup';
 import { GmGroup } from '../GmGroup';
 import { HudGroup } from '../HudGroup';
-import { LayersGroup } from '../LayersGroup';
 import { SceneGroup } from '../SceneGroup';
 import { ShareButton } from '../ShareButton';
 import { StatusBar } from '../StatusBar';
@@ -19,6 +18,7 @@ import { SwordGroup } from '../SwordGroup';
 import { CameraGroup, TimeGroup } from '../TimeGroup';
 import { UiGroup } from '../UiGroup';
 import { FxBenchPanel } from '../inspect/FxBenchPanel';
+import { FxEventPanel } from '../inspect/FxEventPanel';
 import { InspectBlocks, SelTitle } from '../inspect/InspectBody';
 import { ItemsInspector } from '../items/ItemsInspector';
 import { TryOnPanel } from '../items/TryOnPanel';
@@ -49,7 +49,6 @@ function SectionBody({ ctx, k }: { ctx: DienVoCtx; k: DvSection }) {
     case 'fx':
       return (
         <>
-          {!GM && ctx.stage && <LayersGroup scene={ctx.scene} restart={() => void ctx.time.restart()} />}
           <SwordGroup />
           <AnimGroup bench={ctx.anim} cam={ctx.cam} />
         </>
@@ -158,7 +157,12 @@ export function Inspector({ ctx, shell }: { ctx: DienVoCtx; shell: DvShell }) {
             </div>
           </>
         )}
-        {mod === 'skill' && <FxBenchPanel ctx={ctx} />}
+        {mod === 'skill' && (
+          <>
+            <FxEventPanel ctx={ctx} />
+            <FxBenchPanel ctx={ctx} />
+          </>
+        )}
         {mod === 'char' && <ClipPanel ctx={ctx} />}
         {mod === 'char' && <LayersPanel ctx={ctx} />}
         {mod === 'monster' && <MonPanel ctx={ctx} />}
