@@ -6,7 +6,7 @@ import { UndoStack } from '../../../game/dienvo/undo';
 import { Probe, type FrameClock } from '../../../game/dienvo/probe';
 import { KnobRow } from './controls';
 import { KnobPanel } from './KnobPanel';
-import { ProbePanel, yRange } from './ProbePanel';
+import { linePath, ProbePanel, yRange } from './ProbePanel';
 import { NOTE_PREFIX, loadNote, saveNote } from './NotesPanel';
 import { PALETTE, decimalsOf, fmtVal, hexOf, knobMatch, palOf, parseNum, scrubValue, snap, stepOf } from './num';
 import { knobUndoCheck, nudge, probeCheck } from './selfCheck';
@@ -208,10 +208,14 @@ describe('Thanh tra: điều khiển (render)', () => {
     const h = renderToStaticMarkup(<ProbePanel probe={p} />);
     expect(h).toContain('data-testid="dienvo-probe-sum"');
     expect(h.match(/data-testid="dienvo-probe-chart"/g)?.length).toBe(2);
-    expect(h.match(/<polyline/g)?.length).toBe(4);
-    // trục dọc min → max (nới 10%), dãy phẳng nới ±1
+    expect(h.match(/<path class="dv-pr-[ab]"/g)?.length).toBe(4);
+    // trục dọc min → max (nới 10%), dãy phẳng nới ±1; mẫu NaN (kênh thưa DV2-2c) bị bỏ
     expect(yRange([8, 10])).toEqual([7.8, 10.2]);
     expect(yRange([5, 5])).toEqual([4, 6]);
+    expect(yRange([NaN, 8, NaN, 10])).toEqual([7.8, 10.2]);
+    expect(yRange([NaN])).toEqual([0, 1]);
+    // NaN ngắt nét: hai đoạn M…L / M
+    expect(linePath([0, 1, NaN, 1], 0, 1, 30, 10)).toBe('M0.0,8.0L10.0,2.0M30.0,2.0');
     expect(yRange([])).toEqual([0, 1]);
   });
   it('ghi chú: lưu theo khóa, rỗng thì xóa, kho ném lỗi không vỡ', () => {

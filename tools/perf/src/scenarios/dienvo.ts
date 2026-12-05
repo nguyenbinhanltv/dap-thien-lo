@@ -6,7 +6,8 @@
 // (cùng trình tự, chạy trong trình duyệt) và ghi tóm tắt. Báo cáo: <out>/report.json + report.md.
 // Thoát khác 0 khi có lỗi console, khung đen hoặc bước "Kiểm toàn bộ" hỏng.
 // Bàn thử FX (DV2-3a): Phát FX lên bia, ảnh mốc trúng + % điểm chói, Chạy hết mọi timeline Kiếm tu + Lâm Thồn (bảng trong report).
-//   pnpm shots dienvo --out <thư mục> [--renderer webgl2] [--style thuymac|goc] [--level 20] [--nocheck 1] [--nofx 1]
+// Phòng di chuyển (DV2-2c): cả bộ kịch bản lái tự động ở Chơi tay (<tag>-loco.md + bảng trong report), ảnh khung nhỏ bên hông, tờ ảnh bên hông (`--noloco 1` bỏ qua).
+//   pnpm shots dienvo --out <thư mục> [--renderer webgl2] [--style thuymac|goc] [--level 20] [--nocheck 1] [--nofx 1] [--noloco 1]
 // Luôn tắt tiếng (?mute=1, Chrome --mute-audio). Trình tự trong client: apps/client/src/game/dienvo/check.ts.
 import fs from 'node:fs';
 import path from 'node:path';
@@ -52,6 +53,7 @@ export default {
     const level = opt('--level', '20');
     const runCheck = opt('--nocheck', '0') !== '1';
     const runFx = opt('--nofx', '0') !== '1';
+    const runLoco = opt('--noloco', '0') !== '1';
     const ctx = await r.browser.newContext({ viewport: { width: 1280, height: 720 } });
     const pg = await ctx.newPage();
     const all = watchErrors(pg, { into: r.errors });
@@ -824,6 +826,37 @@ export default {
       }
     }
 
+    // 3b) Phòng di chuyển (DV2-2c): mô-đun Nhân vật, cả bộ kịch bản lái tự động (bảng → <tag>-loco.md), khung nhỏ bên hông (ảnh + draw riêng),
+    //     tờ ảnh bên hông chạy thẳng (PNG ra thư mục out, không ghi vào repo)
+    const loco: { md: string; frames: number; ms: number; pip: { draws: number; tris: number; ms: number } | null; sheet: string } = { md: '', frames: 0, ms: 0, pip: null, sheet: '' };
+    if (runLoco) {
+      const from = all.length;
+      await tid(pg, 'dienvo-mod-char').click();
+      await tid(pg, 'dienvo-loco').waitFor({ timeout: 10_000 });
+      const res = await pg.evaluate(async () => {
+        const L = window.__dienvo!.loco!;
+        const r = await L.runAll();
+        return { md: L.markdown(), frames: r.frames, ms: r.ms };
+      });
+      Object.assign(loco, res);
+      fs.writeFileSync(path.join(r.out, `${tag}-loco.md`), res.md);
+      console.log(`  phòng di chuyển: ${res.frames} khung, ${Math.round(res.ms / 1000)} s → ${tag}-loco.md`);
+      await shoot('loco:strip', from);
+      const f2 = all.length;
+      await pg.evaluate(() => window.__dienvo!.loco!.pip(true));
+      await wait(1500);
+      loco.pip = await pg.evaluate(() => window.__dienvo!.side!.stats());
+      await shoot('loco:pip', f2);
+      const png = await pg.evaluate(() => window.__dienvo!.loco!.sheet('straight', { every: 4, cols: 8, max: 32, from: 30 }));
+      if (png) {
+        loco.sheet = `${tag}-loco-sheet.png`;
+        fs.writeFileSync(path.join(r.out, loco.sheet), Buffer.from(png.split(',')[1] ?? '', 'base64'));
+      } else all.push('phòng di chuyển: tờ ảnh bên hông rỗng');
+      await pg.evaluate(() => window.__dienvo!.loco!.pip(false));
+      console.log(`  khung nhỏ bên hông: ${loco.pip?.draws ?? '?'} draw, ${loco.pip?.ms.toFixed(2) ?? '?'} ms; tờ ảnh ${loco.sheet || 'KHÔNG'}`);
+      await tid(pg, 'dienvo-mod-battle').click();
+    }
+
     // 4) nút Kiểm toàn bộ của bảng (tải lại trang hai lần: ra phát lại rồi vào lại Chơi tay)
     let check: Window['__dienvoCheck'] | null = null;
     if (runCheck) {
@@ -859,6 +892,15 @@ export default {
             '| Ảnh mốc trúng | Mốc (s) | Chói ≥250 (%) | Draw |',
             '| --- | --- | --- | --- |',
             ...fxShots.map((x) => `| ${x.file} | ${x.t} | ${x.glare} | ${x.draw} |`),
+            '',
+          ]
+        : []),
+      ...(loco.md
+        ? [
+            `## Phòng di chuyển: cả bộ kịch bản (${loco.frames} khung, ${Math.round(loco.ms / 1000)} s)`,
+            '',
+            loco.md,
+            `Khung nhỏ bên hông: ${loco.pip ? `${loco.pip.draws} draw, ${loco.pip.tris} tam giác, ${loco.pip.ms.toFixed(2)} ms` : '–'} · tờ ảnh: ${loco.sheet || '–'}`,
             '',
           ]
         : []),

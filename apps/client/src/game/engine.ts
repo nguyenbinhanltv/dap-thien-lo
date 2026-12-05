@@ -908,6 +908,8 @@ export class Game {
   devTick: ((dt: number) => void) | null = null;
   /** Phòng tập Diễn Võ (chỉ dev, DV2-5b): true = bỏ bước vẽ canvas (mô-đun Vật phẩm không có ô xem trước 3D); game thường luôn false. */
   devHoldRender = false;
+  /** Phòng tập Diễn Võ (chỉ dev, DV2-2c): gọi mỗi khung NGAY SAU khi vẽ cảnh chính và chốt số đo (khung nhỏ nhìn bên hông); null = game thường. */
+  devPostRender: (() => void) | null = null;
   /**
    * Phòng thử: ping giả (ms khứ hồi, 0 = tắt). Trễ lệnh GỬI lên server và tin NHẬN về (chiêu, sát thương, hiệu ứng...) mỗi chiều một nửa;
    * state đồng bộ vị trí/máu của Colyseus KHÔNG bị trễ. Chỉ có tác dụng khi được phép gỡ lỗi (`debugOk`).

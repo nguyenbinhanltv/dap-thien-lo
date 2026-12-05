@@ -8,21 +8,34 @@ const PTS = 120;
 const W = 300;
 const H = 44;
 
-function line(xs: readonly number[], lo: number, hi: number): string {
+/** Đường SVG (`d`) của một dãy trên khung w × h; mẫu NaN (kênh thưa, DV2-2c) ngắt nét. */
+export function linePath(xs: readonly number[], lo: number, hi: number, w = W, h = H): string {
   if (!xs.length) return '';
-  const dx = xs.length > 1 ? W / (xs.length - 1) : 0;
-  return xs.map((v, i) => `${(i * dx).toFixed(1)},${(H - 2 - ((v - lo) / (hi - lo)) * (H - 4)).toFixed(1)}`).join(' ');
+  const dx = xs.length > 1 ? w / (xs.length - 1) : 0;
+  let d = '';
+  let pen = false;
+  for (let i = 0; i < xs.length; i++) {
+    const v = xs[i]!;
+    if (!Number.isFinite(v)) {
+      pen = false;
+      continue;
+    }
+    d += `${pen ? 'L' : 'M'}${(i * dx).toFixed(1)},${(h - 2 - ((v - lo) / (hi - lo)) * (h - 4)).toFixed(1)}`;
+    pen = true;
+  }
+  return d;
 }
 
-/** Khoảng trục dọc của cả hai lần chạy (min → max, nới 10% hai đầu; dãy phẳng thì nới ±1) để thấy rõ dao động nhỏ. */
+/** Khoảng trục dọc của cả hai lần chạy (min → max, nới 10% hai đầu; dãy phẳng thì nới ±1) để thấy rõ dao động nhỏ. Bỏ mẫu NaN. */
 export function yRange(xs: readonly number[]): [number, number] {
-  if (!xs.length) return [0, 1];
   let lo = Infinity;
   let hi = -Infinity;
   for (const v of xs) {
+    if (!Number.isFinite(v)) continue;
     lo = Math.min(lo, v);
     hi = Math.max(hi, v);
   }
+  if (lo === Infinity) return [0, 1];
   const pad = hi - lo > 1e-6 ? (hi - lo) * 0.1 : 1;
   return [lo - pad, hi + pad];
 }
@@ -35,13 +48,14 @@ export function ProbeChart({ name, a, b }: { name: string; a: ProbeRun | null; b
   return (
     <svg className="dv-pr-chart" viewBox={`0 0 ${W} ${H}`} preserveAspectRatio="none" role="img" aria-label={t('dienvo.inspect.probe_chart', { name })} data-testid="dienvo-probe-chart">
       <line className="dv-pr-axis" x1="0" y1={H - 2} x2={W} y2={H - 2} />
-      {pa.length > 0 && <polyline className="dv-pr-a" points={line(pa, lo, hi)} />}
-      {pb.length > 0 && <polyline className="dv-pr-b" points={line(pb, lo, hi)} />}
+      {pa.length > 0 && <path className="dv-pr-a" d={linePath(pa, lo, hi)} />}
+      {pb.length > 0 && <path className="dv-pr-b" d={linePath(pb, lo, hi)} />}
     </svg>
   );
 }
 
-const cells = (s: Stats | null) => (s ? [fmtNum(s.mean), fmtNum(s.p95), fmtNum(s.max)] : ['–', '–', '–']);
+/** Ô tb/p95/max; lần chạy không có mẫu nào của kênh (kênh thưa `loco.*` ngoài phòng di chuyển) thì gạch. */
+const cells = (s: Stats | null) => (s && s.n ? [fmtNum(s.mean), fmtNum(s.p95), fmtNum(s.max)] : ['–', '–', '–']);
 
 /** Chép văn bản; trình duyệt chặn clipboard thì trả false (bảng hiện ô để tự chép). */
 async function copy(text: string): Promise<boolean> {

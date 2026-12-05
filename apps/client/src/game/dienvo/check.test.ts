@@ -29,8 +29,10 @@ describe('Kiểm toàn bộ: trình tự', () => {
     // Chơi tay đi sau mọi đấu trường phát lại (chỉ một lần tải lại trang)
     const iAct = names.indexOf('arena:action');
     expect(names.slice(0, iAct).every((n) => n !== 'arena:action')).toBe(true);
-    expect(names.slice(iAct + 1).every((n) => n.startsWith('sec:'))).toBe(true);
-    expect(names.slice(iAct + 1)).toContain('sec:play');
+    // Phòng di chuyển (DV2-2c) ngay sau Chơi tay (cần ActionSim cục bộ), rồi các mục riêng của Chơi tay
+    expect(names[iAct + 1]).toBe('loco');
+    expect(names.slice(iAct + 2).every((n) => n.startsWith('sec:'))).toBe(true);
+    expect(names.slice(iAct + 2)).toContain('sec:play');
   });
   it('Soi mỗi loại đối tượng rồi Thanh thời gian đi đầu (trước mọi đấu trường)', () => {
     const names = checkSteps().map(stepName);

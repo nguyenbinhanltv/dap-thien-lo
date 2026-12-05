@@ -2,7 +2,7 @@ import type * as THREE from 'three/webgpu';
 import type { LocoDir, MonsterDef, SkillTiming } from '@dtl/shared';
 import type { HitOpts, HitReact } from '../combat/hitreact';
 import { FLAGS, readFlags } from '../../base/flags';
-import type { LabPose, LayerRead } from './animLayers';
+import type { GaitRead, LabPose, LayerRead } from './animLayers';
 
 /** Trạng thái hiển thị một nhân vật/quái nhận mỗi khung (chỉ trình bày, suy từ trạng thái server). */
 /** Tùy chọn `playClip` (#C58). */
@@ -153,6 +153,8 @@ export interface LabAnimPort {
   layers?(out: LayerRead): LayerRead;
   /** Hướng hông / ngực / hướng ngắm + chỗ ghim chân cho lớp vẽ kiểm tra (DV2-2b). */
   pose?(out: LabPose): LabPose;
+  /** Dáng đi mỗi khung cho phòng di chuyển (DV2-2c): chân, chậu, đầu, ghim, độ duỗi, hướng ngực/vai/hông/lưỡi kiếm. Chỉ đọc, không cấp phát. */
+  gait?(out: GaitRead): GaitRead;
 }
 
 /** Sự kiện từ máy trạng thái chiêu (K-4), phát đúng khung hình: VFX, âm thanh, rung camera đăng ký ở đây (K-6, K-7). */

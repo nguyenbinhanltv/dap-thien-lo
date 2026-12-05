@@ -115,6 +115,8 @@ export class DvAction {
   private cur: Scenario | null = null;
   private queue: ((sim: ActionSim) => void)[] = [];
   private readonly subs = new Set<() => void>();
+  /** Phòng di chuyển (DV2-2c, `locomotion.ts`): gọi trước MỖI bước mô phỏng sau núm (kéo về giữa sân, giấu/giữ quái, bất tử của kịch bản); null = không lái. */
+  drive: ((sim: ActionSim) => void) | null = null;
 
   constructor(
     readonly stage: ActionStage,
@@ -137,6 +139,7 @@ export class DvAction {
     for (const f of q) f(sim);
     if (this.knobs.immortal) healMe(sim);
     if (this.knobs.instantCd) resetCd(sim);
+    this.drive?.(sim);
   }
 
   /** Kế hoạch của kịch bản sau khi áp núm mật độ / nhảy đợt. */

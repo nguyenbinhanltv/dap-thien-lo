@@ -223,6 +223,7 @@ export function runFrame(eng: Game): void {
     const ri = eng.renderer.info.render;
     eng.lastRender.drawCalls = ri.drawCalls ?? ri.calls;
     eng.lastRender.triangles = ri.triangles;
+    eng.devPostRender?.();
   }
   eng.budget.mark('render');
   // Xem trước nhân vật (bảng mở): vẽ sau khi đã chốt số đo của cảnh chính để draw call của nó không lẫn vào.

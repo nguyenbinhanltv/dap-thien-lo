@@ -1,0 +1,53 @@
+/* Phòng di chuyển (DV2-2c): mục Thanh tra + lớp phủ ô sân (viền khung nhỏ bên hông, dải đồ thị A/B dưới ô sân như concept dv2-3-anim).
+   Chỉ token --u-tm-*; nét A mực, B ngọc (như bộ đo); không đỏ/cam; chữ ≥ 12 px. */
+.dv-loco { display: grid; gap: 6px; }
+.dv-loco-list { display: flex; flex-wrap: wrap; gap: 2px; }
+.dv-loco-list .dv-tl-btn[aria-checked='true'] { font-weight: 700; border-color: var(--u-tm-gold); background: color-mix(in srgb, var(--u-tm-gold) 18%, var(--u-tm-paper)); }
+.dv-loco-dl { font-size: 12px; color: var(--u-tm-gold-deep); }
+.dv-loco-err { color: var(--u-tm-ink); border-left: 2px solid var(--u-tm-gold-deep); padding-left: 6px; }
+.dv-loco-sum { width: 100%; border-collapse: collapse; font-size: 12px; font-variant-numeric: tabular-nums; }
+.dv-loco-sum th, .dv-loco-sum td { padding: 2px 3px; text-align: right; border-bottom: 1px solid var(--u-tm-paper-line); white-space: nowrap; }
+.dv-loco-sum thead th { font-weight: 600; color: var(--u-tm-ink-dim); text-align: center; }
+.dv-loco-sum tbody th { font-weight: 600; text-align: left; white-space: normal; }
+
+/* viền khung nhỏ (ảnh vẽ thẳng lên canvas; DOM chỉ viền + nhãn), toạ độ màn hình như sideView */
+.dv-loco-pip {
+  position: fixed;
+  z-index: 0;
+  pointer-events: none;
+  box-shadow: 0 0 0 1px var(--u-tm-ink), 0 0 0 3px var(--u-tm-paper), 0 0 0 4px var(--u-tm-gold);
+}
+.dv-loco-pip span {
+  position: absolute;
+  left: 0;
+  bottom: 100%;
+  margin-bottom: 4px;
+  padding: 0 6px;
+  font-size: 12px;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+  color: var(--u-tm-ink);
+  background: color-mix(in srgb, var(--u-tm-paper) 90%, transparent);
+  border: 1px solid var(--u-tm-paper-line);
+}
+
+/* dải đồ thị A/B dưới ô sân */
+.dv-loco-strip {
+  position: absolute;
+  left: 16px;
+  right: 16px;
+  bottom: 12px;
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px;
+  padding: 6px 8px;
+  pointer-events: auto;
+  background: color-mix(in srgb, var(--u-tm-paper) 92%, transparent);
+  border: 1px solid var(--u-tm-paper-line);
+  box-shadow: 0 1px 3px color-mix(in srgb, var(--u-tm-ink) 15%, transparent);
+}
+.dv-loco-graph { display: grid; gap: 2px; min-width: 0; }
+.dv-loco-gh { display: flex; flex-wrap: wrap; align-items: center; gap: 2px 10px; font-size: 12px; color: var(--u-tm-ink); }
+.dv-loco-gh b { font-family: var(--u-tm-font-head); font-size: 13px; }
+.dv-loco-chips { display: inline-flex; align-items: center; gap: 6px; font-variant-numeric: tabular-nums; color: var(--u-tm-ink-dim); }
+.dv-loco-chips span { padding: 0 4px; border: 1px solid var(--u-tm-paper-line); background: var(--u-tm-paper-lo); }

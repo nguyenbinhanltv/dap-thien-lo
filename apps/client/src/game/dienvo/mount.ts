@@ -37,6 +37,8 @@ import { installLiveHot, liveData, type LiveData } from './liveData';
 import { DvLayers } from './layerCtl';
 import { DvDebugDraw } from './debugDraw';
 import { DvMonApi } from './monApi';
+import { DvLoco } from './locomotion';
+import { DvSideView, sideRect } from './sideView';
 
 export interface DienVoCtx {
   eng: Game;
@@ -101,6 +103,13 @@ export interface DienVoCtx {
    * `runAll(lib, {quick})` (Chạy hết), `report`, `lastWarm`. Agent: `__dienvo.fx`.
    */
   fx: DvFxBench | null;
+  /**
+   * Phòng di chuyển (DV2-2c, locomotion.ts; null ở Soi/Phát lại): `run(id)`, `runAll()`, `ab(id|'all')`, `markdown()`, `pip(on)`, `sheet(id)` (PNG data URL),
+   * `stillCheck()` (soát DV2-2b), `a`/`b` (tóm tắt + kênh mỗi khung). Kịch bản: `LOCO_SCRIPTS`.
+   */
+  loco: DvLoco | null;
+  /** Khung nhỏ nhìn bên hông (DV2-2c, sideView.ts; null ở Soi/Phát lại): `set(on)`, `stats()` (draw call / ms riêng của khung nhỏ). */
+  side: DvSideView | null;
 }
 
 /** Lựa chọn từ URL (`sel=`, `owner=`) đặt một lần khi gắn bảng (trước lựa chọn đã nhớ của Thư viện). */
@@ -110,7 +119,7 @@ function initSelection(): void {
 }
 
 /** Phần ngữ cảnh do từng loại sân khấu dựng; Thư viện + lựa chọn do khung chung gắn thêm. */
-type StageCtx = Omit<DienVoCtx, 'lib' | 'select' | 'selection' | 'undo' | 'probe' | 'knobs' | 'tune' | 'presets' | 'liveJson' | 'layers' | 'debugDraw' | 'mon'> & {
+type StageCtx = Omit<DienVoCtx, 'lib' | 'select' | 'selection' | 'undo' | 'probe' | 'knobs' | 'tune' | 'presets' | 'liveJson' | 'layers' | 'debugDraw' | 'mon' | 'loco' | 'side'> & {
   dispose(): void;
 };
 
@@ -200,6 +209,17 @@ function mountPanel(eng: Game, make: (fps: () => number) => StageCtx): void {
   ctx.liveJson = liveData;
   const dropHot = installLiveHot(liveData);
   ctx.presets = new DvPresets({ src: () => tuneRegistry, undo: dvUndo, live: liveData });
+  // Phòng di chuyển + khung nhỏ bên hông (DV2-2c): chỉ sân khấu Chơi tay / Biển Quái (cần `ActionSim` cục bộ)
+  const me = () => eng.ents.players.get(eng.sid)?.model ?? null;
+  const side = ctx.act
+    ? new DvSideView(eng, me, () => {
+        const r = document.querySelector('[data-testid="dienvo-stage"]')?.getBoundingClientRect() ?? null;
+        return sideRect(r && r.width > 0 ? r : null, window.innerWidth);
+      })
+    : null;
+  if (side) eng.devPostRender = () => side.render(1 / 60);
+  ctx.side = side;
+  ctx.loco = ctx.act && side ? new DvLoco({ eng, act: ctx.act, time: ctx.time, probe, presets: ctx.presets, side, me }) : null;
   const fromUrl = urlState(location.search);
   if (fromUrl.snap) void ctx.presets.applySnap(fromUrl.snap, false);
   if (fromUrl.sel) {
@@ -217,6 +237,9 @@ function mountPanel(eng: Game, make: (fps: () => number) => StageCtx): void {
     window.clearInterval(stopWhenGone);
     cancelAnimationFrame(raf);
     ctx.mon.stop();
+    ctx.loco?.dispose();
+    ctx.side?.dispose();
+    eng.devPostRender = null;
     ctx.dispose();
     dropDbgSub();
     dropDbgTick();

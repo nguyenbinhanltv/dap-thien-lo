@@ -9,6 +9,7 @@ import { STEP_SEC } from '../../game/dienvo/transport';
 import { soiSample } from '../../game/dienvo/viewer';
 import { labCheck } from '../../game/dienvo/clipLab';
 import { LAYER_CHECK_CLIP, layersCheck } from '../../game/dienvo/layerCtl';
+import { locoCheck } from '../../game/dienvo/locomotion';
 import { moduleOfKind, pickItem } from '../../game/dienvo/library';
 import { dvSelection } from '../../game/dienvo/selection';
 import { labBench } from '../../game/dienvo/itemLab';
@@ -187,6 +188,11 @@ function depsOf(ctx: DienVoCtx): CheckDeps {
       const bad = rows.filter((r) => !r.loaded || r.errors.length || !(r.top > 0));
       if (bad.length) logger('dienvo').warn(`Kiểm quái hỏng: ${bad.map((r) => `${r.id}(${r.why || r.errors.length || 'h0'})`).join(', ')}`);
       return rows.length > 0 && !bad.length;
+    },
+    loco: async () => {
+      const why = ctx.loco ? locoCheck(await ctx.loco.run('straight').catch(() => null)) : 'no-loco';
+      if (why) logger('dienvo').warn(`Kiểm phòng di chuyển hỏng: ${why}`);
+      return !why;
     },
     wait: (ms) => new Promise((r) => window.setTimeout(r, ms)),
   };
