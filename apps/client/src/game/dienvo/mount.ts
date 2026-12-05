@@ -1,6 +1,7 @@
 // Điểm vào duy nhất của phòng tập Diễn Võ Trường. Chỉ được gọi sau cổng `import.meta.env.DEV && FLAGS.dienvo` (frameLoop.ts),
 // nên toàn bộ thư mục này và ui/dienvo bị loại khỏi bundle production. Không ghi gì lên server hay nhân vật thật.
 // Hai sân khấu: phát lại (`mountDienVo`, `IdleStage`) và Chơi tay (`mountDienVoAction`, `ActionStage`, Đ3); cùng một vỏ "Xưởng" (DV2-0a, ui/dienvo/shell).
+// Chế độ sân (DV2-0c, field.ts): Soi + Phát lại chạy trên `IdleStage` (đổi tại chỗ), Chơi tay + Biển Quái trên `ActionStage`.
 import { createRoot, type Root } from 'react-dom/client';
 import { createElement } from 'react';
 import type { Game } from '../engine';
@@ -18,6 +19,11 @@ import { DvAction } from './action';
 import { DV_CROWD_MON, DvCrowd } from './crowd';
 import { installErrLog } from './errlog';
 import type { DvLive } from './status';
+import { DvFieldCtl, fieldFromQuery, selFromQuery, type DvField } from './field';
+import { dvSelection, type DvKind } from './selection';
+import { addDevTick } from './ticks';
+import { DvViewer } from './viewer';
+import { DvViewOffset } from './viewOffset';
 import { Workbench } from '../../ui/dienvo/shell/Workbench';
 
 export interface DienVoCtx {
@@ -39,6 +45,32 @@ export interface DienVoCtx {
   shell: DvShell;
   /** Spike Biển Quái H0: bầy quái giả vẽ bằng VAT (`?crowd=<n>`, núm ở mục Chơi tay). */
   crowd: DvCrowd;
+  /** Chế độ sân (DV2-0c): Soi · Phát lại · Chơi tay · Biển Quái. */
+  field: DvFieldCtl;
+  /** Chế độ Soi (null ở sân khấu Chơi tay/Biển Quái và `?dienvo=gm`). */
+  viewer: DvViewer | null;
+  /** Căn tâm camera vào ô sân (`camera.setViewOffset`). */
+  view: DvViewOffset;
+  /**
+   * Chọn đối tượng để Soi (tạm cho tới khi có Thư viện DV2-0b; agent/console dùng được): đặt `dvSelection` và chuyển sân sang Soi
+   * (ở Chơi tay/Biển Quái thì tải lại trang vào Soi).
+   */
+  select(kind: DvKind, id: string, owner?: string): void;
+}
+
+/** Lựa chọn từ URL (`sel=`, `owner=`) đặt một lần khi gắn bảng. */
+function initSelection(): void {
+  const s = selFromQuery(location.search);
+  if (s) dvSelection.set(s);
+}
+
+/** `select` chung: đặt lựa chọn rồi sang Soi. */
+function selectFn(field: () => DvFieldCtl): DienVoCtx['select'] {
+  return (kind, id, owner) => {
+    const sel = { kind, id, ...(owner ? { owner } : {}) };
+    dvSelection.set(sel);
+    field().set('soi', sel);
+  };
 }
 
 /** Bầy quái giả của spike H0: theo `?crowd=` lúc mở (kèm camera xa), không thì chờ núm ở bảng. */
@@ -110,23 +142,46 @@ export function mountDienVo(eng: Game, stage: IdleStage): void {
       camHost,
     );
     const time = new Transport(eng, stage);
+    const offClock = addDevTick(eng, (dt) => time.tick(dt));
     // bảng bắt đầu từ đúng kịch bản của trận đầu (frameLoop dựng theo cùng tham số URL)
     const scene = new Scene(stage, scenarioFromQuery(location.search));
-    // URL chia sẻ (`?arena=` khác Hình nộm): dựng lại ngay để trận đầu đúng kịch bản (frameLoop chỉ dựng được Hình nộm/Ải Chủ kiểu cũ)
-    if (!FLAGS.dienvoGm) void scene.init().then(() => (needsApplyOnMount(location.search, scene.s) ? scene.apply() : undefined));
     const anim = new AnimBench(eng);
+    // Soi (DV2-0c): mặc định khi mở `?dienvo=1` không có tham số cảnh; `?dienvo=gm` luôn Phát lại (trận của server)
+    const viewer = FLAGS.dienvoGm ? null : new DvViewer(eng, stage, cam, anim, time);
+    const start: DvField = FLAGS.dienvoGm ? 'replay' : fieldFromQuery(location.search);
+    const field = new DvFieldCtl(start, {
+      swap: (to, rebuild) => {
+        if (to === 'soi') viewer?.activate();
+        else {
+          viewer?.deactivate();
+          if (rebuild) void scene.apply();
+        }
+      },
+      scenario: () => scene.s,
+    });
+    // chọn đấu trường ở nhóm Cảnh (hay Kiểm toàn bộ) khi đang Soi: rời Soi rồi dựng trận kịch bản
+    scene.preApply = () => field.markReplay();
+    initSelection();
+    if (start === 'soi') viewer?.activate();
+    // URL chia sẻ (`?arena=` khác Hình nộm): dựng lại ngay để trận đầu đúng kịch bản (frameLoop chỉ dựng được Hình nộm/Ải Chủ kiểu cũ)
+    else if (!FLAGS.dienvoGm) void scene.init().then(() => (needsApplyOnMount(location.search, scene.s) ? scene.apply() : undefined));
     const hud = new DvHud(eng, stage, () => (FLAGS.dienvoGm ? (stage.myPath?.() ?? 'kiem_tu') : scene.s.path));
     // nối server thật (`?dienvo=gm`): sân khấu phát trận của server, phòng tập không dựng trận mock
     if (FLAGS.dienvoGm) time.restartable = false;
-    else time.onRestart = () => scene.apply();
+    else time.onRestart = () => (field.mode === 'soi' && viewer ? viewer.restart() : scene.apply());
     const live = (): DvLive => {
       const st = stage.status();
       return { ended: st.ended, winner: st.winner, time: st.time };
     };
-    const ctx = { eng, stage, act: null, live, meters: () => sampleMeters(eng, fps()), cam, time, scene, anim, hud, shell: new DvShell(), crowd };
+    const view = new DvViewOffset(eng.camera, eng.renderer.domElement);
+    if (viewer) viewer.cellFit = () => view.fit();
+    const ctx = { eng, stage, act: null, live, meters: () => sampleMeters(eng, fps()), cam, time, scene, anim, hud, shell: new DvShell(), crowd, field, viewer, view, select: selectFn(() => field) };
     return {
       ...ctx,
       dispose: () => {
+        viewer?.dispose();
+        view.dispose();
+        offClock();
         crowd.dispose();
         cam.dispose();
         time.dispose();
@@ -157,16 +212,23 @@ export function mountDienVoAction(eng: Game, stage: ActionStage): void {
       camHost,
     );
     const time = new Transport(eng, null);
+    const offClock = addDevTick(eng, (dt) => time.tick(dt));
     const scene = new Scene(null, { ...scenarioFromQuery(location.search), arena: 'action' }, { action: true, runner: (s) => act.load(s) });
+    // Chơi tay / Biển Quái: đổi sang Soi hay Phát lại là sân khấu khác loại → tải lại trang (field.ts)
+    const field = new DvFieldCtl(FLAGS.horde ? 'horde' : 'action', { swap: () => undefined, scenario: () => scene.s });
+    initSelection();
     // frameLoop dựng trận đầu theo mặc định riêng của `?play=action` (cấp 8…): dựng lại ngay theo kịch bản của bảng
     void scene.apply();
     time.onRestart = () => act.restart();
     const anim = new AnimBench(eng);
     const hud = new DvHud(eng, stage, () => scene.s.path);
-    const ctx = { eng, stage: null, act, live: () => act.live(), meters: () => sampleMeters(eng, fps()), cam, time, scene, anim, hud, shell: new DvShell(), crowd };
+    const view = new DvViewOffset(eng.camera, eng.renderer.domElement);
+    const ctx = { eng, stage: null, act, live: () => act.live(), meters: () => sampleMeters(eng, fps()), cam, time, scene, anim, hud, shell: new DvShell(), crowd, field, viewer: null, view, select: selectFn(() => field) };
     return {
       ...ctx,
       dispose: () => {
+        view.dispose();
+        offClock();
         crowd.dispose();
         act.dispose();
         cam.dispose();

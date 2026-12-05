@@ -1,4 +1,4 @@
-// Diễn Võ Trường (Đ4): đi qua mọi đấu trường (kể cả Chơi tay) và mọi mục của Thanh tra ở mô-đun Trận (= thẻ cũ; vỏ "Xưởng" DV2-0a), mỗi bước một ảnh,
+// Diễn Võ Trường (Đ4, DV2-0c): Soi mỗi loại đối tượng (mặc định khi mở), Thanh thời gian (Dừng → Bước = đúng một khung), rồi đi qua mọi đấu trường (kể cả Chơi tay) và mọi mục của Thanh tra ở mô-đun Trận (= thẻ cũ; vỏ "Xưởng" DV2-0a), mỗi bước một ảnh,
 // đo khung đen (độ sáng/độ lệch chuẩn vùng giữa), gom lỗi console theo bước, rồi bấm nút "Kiểm toàn bộ" của bảng
 // (cùng trình tự, chạy trong trình duyệt) và ghi tóm tắt. Báo cáo: <out>/report.json + report.md.
 // Thoát khác 0 khi có lỗi console, khung đen hoặc bước "Kiểm toàn bộ" hỏng.
@@ -18,6 +18,9 @@ const REPLAY_ARENAS = ['dummy', 'stage', 'monster', 'boss', 'tower', 'pvp'];
 const SECTIONS = ['scene', 'play', 'fx', 'time', 'hud', 'ui'];
 const ACTION_SECTIONS = ['play', 'time', 'hud'];
 const MODULES = ['battle', 'skill', 'char', 'monster', 'item', 'check'];
+/** Giữ khớp SOI_STEPS (check.ts) và STEP_SEC (transport.ts). */
+const SOI_KINDS = ['char', 'clip', 'skill', 'monster', 'boss', 'item'];
+const STEP_SEC = 1 / 60;
 
 interface Row {
   step: string;
@@ -66,7 +69,8 @@ export default {
     const arenaOn = (a: string) =>
       pg.waitForFunction((x) => window.__dienvo?.scene.running.arena === x, a, { timeout: 60_000, polling: 250 });
 
-    const url = gameUrl(r.clientPort, { dienvo: 1, auto: `dvshot${Date.now() % 10000}`, style, level }, { renderer: r.renderer });
+    // `field=soi`: mở Soi dù có `level` (tham số cảnh mở Phát lại); `?dienvo=1` trơn vào Soi đã có test ở field.test.ts
+    const url = gameUrl(r.clientPort, { dienvo: 1, field: 'soi', auto: `dvshot${Date.now() % 10000}`, style, level }, { renderer: r.renderer });
     await pg.goto(url, { waitUntil: 'load' });
     await pg.waitForFunction(() => !!window.__dienvo, undefined, { timeout: 120_000, polling: 250 });
     await wait(3000);
@@ -91,11 +95,61 @@ export default {
       await shoot('shell', from);
     }
 
-    // 1) đấu trường phát lại
+    // 0b) Soi: mỗi loại đối tượng một ảnh (chọn qua `__dienvo.select` như Thư viện sẽ làm), chờ dựng xong, không lỗi
+    {
+      const mode = await pg.evaluate(() => window.__dienvo!.field.mode);
+      if (mode !== 'soi') all.push(`soi: sân mở ở ${mode}, không phải Soi`);
+      await tid(pg, 'dienvo-field-soi').waitFor({ timeout: 10_000 });
+      for (const k of SOI_KINDS) {
+        const from = all.length;
+        await pg.evaluate(async (x) => {
+          const d = window.__dienvo!;
+          const s = await d.viewer!.sample(x);
+          d.select(s.kind, s.id, s.owner);
+        }, k);
+        await pg.waitForFunction(
+          (x) => {
+            const v = window.__dienvo?.viewer;
+            return !!v && v.active && !v.busy && v.shown.kind === x;
+          },
+          k,
+          { timeout: 60_000, polling: 250 },
+        );
+        await wait(k === 'skill' ? 6500 : 2500);
+        const err = await pg.evaluate(() => window.__dienvo!.viewer!.error);
+        if (err) all.push(`soi ${k}: lỗi dựng ${err}`);
+        await shoot(`soi:${k}`, from);
+      }
+    }
+
+    // 0c) Thanh thời gian: Dừng → Bước 1 khung → đồng hồ tăng đúng 1/60 s → Chạy lại
+    {
+      const from = all.length;
+      await pg.evaluate(async (x) => {
+        const d = window.__dienvo!;
+        const s = await d.viewer!.sample(x);
+        d.select(s.kind, s.id, s.owner);
+      }, 'skill');
+      await wait(2500);
+      const clock = async (): Promise<number> => Number(await tid(pg, 'dienvo-tl-clock').getAttribute('data-clock'));
+      if (!(await pg.evaluate(() => window.__dienvo!.time.paused))) await tid(pg, 'dienvo-tl-play').click();
+      await wait(400);
+      const c0 = await clock();
+      await tid(pg, 'dienvo-tl-step').click();
+      await wait(500);
+      const d = (await clock()) - c0;
+      if (Math.abs(d - STEP_SEC) > 0.002) all.push(`thời gian: Bước 1 khung cộng ${d.toFixed(4)} s (cần ${STEP_SEC.toFixed(4)})`);
+      console.log(`  thời gian: Bước 1 khung → đồng hồ +${d.toFixed(4)} s`);
+      await shoot('time', from);
+      await tid(pg, 'dienvo-tl-play').click();
+    }
+
+    // 1) đấu trường phát lại (bấm đấu trường ở Soi tự sang Phát lại)
     for (const a of REPLAY_ARENAS) {
       const from = all.length;
       await openSec('scene');
       await tid(pg, `dienvo-arena-${a}`).click();
+      await pg.waitForFunction(() => window.__dienvo?.field.mode === 'replay', undefined, { timeout: 30_000, polling: 250 });
       await arenaOn(a);
       await wait(3000);
       const err = await pg.evaluate(() => window.__dienvo!.scene.error);
