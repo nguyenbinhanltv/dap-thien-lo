@@ -161,8 +161,8 @@ export const STRIKE_IMPACT: Readonly<Record<string, number>> = {
 };
 
 const strikeMoves = new Map<MonsterSkin, MonsterSkin['moves']>();
-/** `moves` của skin kèm `strike` từ `STRIKE_IMPACT` (nếu skin chưa có); nhớ theo skin, không cấp phát mỗi lần dựng. */
-function movesOf(s: MonsterSkin): MonsterSkin['moves'] {
+/** `moves` của skin kèm `strike` từ `STRIKE_IMPACT` (nếu skin chưa có); nhớ theo skin, không cấp phát mỗi lần dựng. Phòng tập (Diễn Võ, DV2-4a) đọc để vẽ mốc trúng của clip quái. */
+export function movesOf(s: MonsterSkin): MonsterSkin['moves'] {
   if (s.moves?.strike) return s.moves;
   let m = strikeMoves.get(s);
   if (m === undefined) {

@@ -19,6 +19,8 @@ const SKY_TOP = new THREE.Color(0.93, 0.92, 0.89);
 const INK = new THREE.Color(0.16, 0.15, 0.13);
 const STONE = new THREE.Color(0.55, 0.53, 0.49);
 const GHOST = new THREE.Color(0.32, 0.45, 0.42);
+/** Vạch đỉnh model (DV2-4a): kim tuyến (màu số đo/được chọn của kit), không đỏ. */
+const GOLD = new THREE.Color(0.62, 0.45, 0.16);
 
 /** Một vạch lưới: 1 ở sát đường kẻ (nửa bề dày `halfW` m), mờ khử răng cưa theo `fwidth`. */
 function gridLine(p: ReturnType<typeof positionWorld.xz.sub>, step: number, halfW: number) {
@@ -90,6 +92,8 @@ export interface SoiFoe {
   radius: number;
   /** Bên phải màn hình (vector đơn vị trên mặt sàn): bóng người và thước đứng ở phía này của quái. */
   right: { x: number; z: number };
+  /** Đỉnh model đo từ hộp bao (m trên mặt đất; DV2-4a): vạch kim từ đỉnh quái sang thước. 0 = chưa đo (ẩn vạch). */
+  top?: number;
 }
 
 export class SoiSet {
@@ -104,6 +108,10 @@ export class SoiSet {
   private readonly figure: THREE.Mesh;
   private ruler: THREE.Sprite | null = null;
   private rulerH = 0;
+  /** Vạch đỉnh model: từ đỉnh quái ngang sang thước (2 đỉnh, cập nhật khi đổi). */
+  private readonly topLine: THREE.Line;
+  private readonly topAt = new THREE.Vector3();
+  private topOn = false;
   private readonly owned: { dispose(): void }[] = [];
 
   constructor(
@@ -148,10 +156,17 @@ export class SoiSet {
     const gm = new THREE.MeshBasicNodeMaterial({ color: GHOST, transparent: true, opacity: 0.32, depthWrite: false, fog: false });
     this.figure = new THREE.Mesh(figureGeometry(), gm);
     this.figure.renderOrder = 3;
-    this.group.add(this.dome, this.floor, this.catcher, this.pedestal, this.figure);
+    const lg = new THREE.BufferGeometry();
+    lg.setAttribute('position', new THREE.BufferAttribute(new Float32Array(6), 3));
+    this.topLine = new THREE.Line(lg, new THREE.LineBasicNodeMaterial({ color: GOLD, transparent: true, opacity: 0.95, depthTest: false, fog: false }));
+    this.topLine.renderOrder = 5;
+    this.topLine.frustumCulled = false;
+    this.group.add(this.dome, this.floor, this.catcher, this.pedestal, this.figure, this.topLine);
     this.pedestal.visible = false;
     this.figure.visible = false;
+    this.topLine.visible = false;
     for (const m of [this.floor, this.catcher, this.dome, this.pedestal, this.figure]) this.owned.push(m.geometry, m.material as THREE.Material);
+    this.owned.push(lg, this.topLine.material as THREE.Material);
   }
 
   /** Bật/tắt lưới đo trên sàn. */
@@ -171,6 +186,8 @@ export class SoiSet {
   setFoe(f: SoiFoe | null): void {
     this.pedestal.visible = this.figure.visible = !!f;
     if (this.ruler) this.ruler.visible = !!f;
+    this.topOn = !!f && (f.top ?? 0) > 0;
+    this.topLine.visible = this.topOn;
     if (!f) return;
     this.pedestal.position.set(f.x, f.y + 0.006, f.z);
     this.pedestal.scale.setScalar(f.radius);
@@ -181,6 +198,23 @@ export class SoiSet {
     if (h !== this.rulerH) this.buildRuler(h);
     this.ruler!.position.set(f.x + f.right.x * (d + 0.55), f.y, f.z + f.right.z * (d + 0.55));
     this.ruler!.visible = true;
+    if (this.topOn) {
+      const y = f.y + f.top!;
+      const a = this.topLine.geometry.getAttribute('position') as THREE.BufferAttribute;
+      const ex = f.x + f.right.x * (d + 0.55);
+      const ez = f.z + f.right.z * (d + 0.55);
+      if (a.getX(1) !== ex || a.getY(1) !== y || a.getZ(1) !== ez || a.getX(0) !== f.x || a.getZ(0) !== f.z) {
+        a.setXYZ(0, f.x, y, f.z);
+        a.setXYZ(1, ex, y, ez);
+        a.needsUpdate = true;
+      }
+      this.topAt.set(ex, y, ez);
+    }
+  }
+
+  /** Điểm cuối vạch đỉnh (ở thước, thế giới) để đặt nhãn DOM "x,xx m"; null khi chưa đo/ẩn. */
+  topAnchor(): THREE.Vector3 | null {
+    return this.topOn ? this.topAt.clone() : null;
   }
 
   private buildRuler(h: number): void {

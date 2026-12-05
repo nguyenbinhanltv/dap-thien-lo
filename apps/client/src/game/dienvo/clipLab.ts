@@ -4,6 +4,8 @@
 // Model dựng riêng bằng `TripoV4Players` (cùng đường nạp với người chơi, KHÔNG đi qua EntityManager), mỗi khung gọi `update` như game
 // (máy trạng thái + các lớp sau mixer chạy nguyên), còn mixer bị ép qua cổng `labAnim` (móc `pre`): action của clip A/B đứng yên ở đúng
 // mốc playhead, mọi action khác của game tạm tắt. Lớp xử lý sau mixer/vẽ xương là DV2-2b. Chỉ phòng tập dev; không đổi game.
+// DV2-4a: hàng soi không gắn cứng vào ba model v4: `LabRoster` (danh sách model + dữ liệu clip: độ dài, lặp, mốc trúng) và hàm dựng model được tiêm
+// vào, nên cùng lớp này phát clip của MỘT con quái (`monLab.ts`: roster `'mon'`, model dựng từ skin quái của game). Mặc định vẫn là ba model v4.
 import * as THREE from 'three/webgpu';
 import type { CharacterView, LabAnimPort, AnimState } from '../character/view';
 import { TripoV4Players, clipsOf, v4KeyOf } from '../character/tripoV4';
@@ -24,8 +26,25 @@ import {
 /** Model của hàng soi: giới v4 (`m` nam, `f` nữ) và Lâm Thồn (`lt`); khóa thật (low-poly hay không) do `v4KeyOf` quyết. */
 export type LabModel = 'm' | 'f' | 'lt';
 export const LAB_MODELS: readonly LabModel[] = ['m', 'f', 'lt'];
-/** Hiện cả ba hay một model. */
-export type LabShow = 'all' | LabModel;
+/** Hiện cả hàng hay một model. */
+export type LabShow<K extends string = LabModel> = 'all' | K;
+
+/** Dữ liệu một clip của một model (bỏ trống = chưa biết: độ dài lấy khi model nạp xong, lặp đoán theo tên, không có mốc trúng). */
+export interface LabClipMeta {
+  duration?: number;
+  loop?: boolean;
+  /** Mốc trúng (giây trong clip, dữ liệu): một hoặc nhiều. */
+  hitAt?: number | readonly number[];
+}
+
+/** Danh sách model của hàng soi (thứ tự trái → phải) + dữ liệu clip của từng model. */
+export interface LabRoster<K extends string> {
+  readonly models: readonly K[];
+  meta(g: K, clip: string): LabClipMeta | undefined;
+}
+
+/** Ba model nhân vật v4: dữ liệu clip từ `tripoV4Clips.json` (`clipsOf`). */
+export const V4_ROSTER: LabRoster<LabModel> = { models: LAB_MODELS, meta: (g, c) => clipsOf(v4KeyOf(g))[c] };
 /** Model của hướng tu sở hữu clip (Lâm Thồn = Tuyệt Thức Kiếm Tu). */
 export const modelOfPath = (p: string | undefined): LabModel => (p === 'tuyet_thuc' ? 'lt' : 'm');
 /** Khoảng cách giữa hai model trong hàng (m). */
@@ -61,8 +80,8 @@ interface Bound {
   loop: boolean;
 }
 
-interface Slot {
-  g: LabModel;
+interface Slot<K extends string> {
+  g: K;
   view: CharacterView | null;
   port: LabAnimPort | null;
   a: Bound | null;
@@ -85,8 +104,8 @@ export interface LabBlend {
   at: number;
 }
 
-export interface LabModelState {
-  g: LabModel;
+export interface LabModelState<K extends string = LabModel> {
+  g: K;
   /** Model đã nạp xong. */
   ready: boolean;
   /** Model có clip A / clip B. */
@@ -100,9 +119,9 @@ export interface LabModelState {
   w: number;
 }
 
-export interface LabState {
+export interface LabState<K extends string = LabModel> {
   active: boolean;
-  show: LabShow;
+  show: LabShow<K>;
   clip: string;
   blend: LabBlend | null;
   dir: 1 | -1;
@@ -110,21 +129,26 @@ export interface LabState {
   /** Playhead (giây trên trục) và độ dài trục. */
   t: number;
   dur: number;
-  models: LabModelState[];
+  models: LabModelState<K>[];
 }
 
 /** Mốc của một model: clip A (từ 0) và clip B (đã dời theo mốc bắt đầu hòa). */
-export interface LabMarks {
-  g: LabModel;
+export interface LabMarks<K extends string = LabModel> {
+  g: K;
   a: ClipMark[];
   b: ClipMark[];
 }
 
 /** Dựng model của hàng: null khi asset còn đang nạp (hỏi lại khung sau). */
-export type LabMaker = (g: LabModel) => CharacterView | null;
+export type LabMaker<K extends string = LabModel> = (g: K) => CharacterView | null;
+/** Hàm dựng + nhả tài nguyên (gọi khi hàng tắt). */
+export interface LabMakerKit<K extends string = LabModel> {
+  make: LabMaker<K>;
+  dispose(): void;
+}
 
 /** Dựng bằng `TripoV4Players` (cùng đường nạp/khuôn với người chơi), kiếm Long Uyên theo kiểu "của mình" như nhân vật của người chơi. */
-export function v4Maker(): { make: LabMaker; dispose(): void } {
+export function v4Maker(): LabMakerKit<LabModel> {
   const kits = new TripoV4Players();
   return {
     make: (g) => {
@@ -154,13 +178,13 @@ function findBone(rig: THREE.Object3D, names: readonly string[]): THREE.Object3D
   return hit;
 }
 
-export class ClipLab {
+export class ClipLab<K extends string = LabModel> {
   active = false;
-  show: LabShow = 'all';
+  show: LabShow<K> = 'all';
   /** Clip A (tên trong thư viện clip của model). */
   clip = '';
   /** Model của hướng tu sở hữu clip (hiện khi chọn một model mà chưa chỉ định). */
-  owner: LabModel = 'm';
+  owner: K;
   blend: LabBlend | null = null;
   /** Chiều phát: 1 xuôi, -1 ngược (playhead do phòng tập tự đẩy nên phát ngược đúng từng khung, không phụ thuộc mixer). */
   dir: 1 | -1 = 1;
@@ -169,16 +193,25 @@ export class ClipLab {
   t = 0;
   /** Bên ngoài gán: giữ playhead ở chỗ vừa tua (viewer: Dừng Transport). */
   onSeek: (() => void) | null = null;
-  private readonly slots = new Map<LabModel, Slot>();
-  private maker: { make: LabMaker; dispose(): void } | null = null;
+  private readonly slots = new Map<K, Slot<K>>();
+  private maker: LabMakerKit<K> | null = null;
   private readonly marksCache = new Map<string, ClipMark[]>();
   private anchor = { x: 0, y: 0, z: 0, yaw: 0, rx: 1, rz: 0 };
   private readonly subs = new Set<() => void>();
 
+  private readonly makeMaker: () => LabMakerKit<K>;
+  private readonly roster: LabRoster<K>;
+
+  /** Mặc định: ba model v4 (`v4Maker`, `V4_ROSTER`); quái truyền roster + hàm dựng riêng (`monLab.ts`). */
   constructor(
     private readonly scene: THREE.Object3D,
-    private readonly makeMaker: () => { make: LabMaker; dispose(): void } = v4Maker,
-  ) {}
+    makeMaker?: () => LabMakerKit<K>,
+    roster?: LabRoster<K>,
+  ) {
+    this.makeMaker = makeMaker ?? (v4Maker as unknown as () => LabMakerKit<K>);
+    this.roster = roster ?? (V4_ROSTER as unknown as LabRoster<K>);
+    this.owner = this.roster.models[0]!;
+  }
 
   onChange(f: () => void): () => void {
     this.subs.add(f);
@@ -189,13 +222,18 @@ export class ClipLab {
     for (const f of this.subs) f();
   }
 
+  /** Model của hàng (thứ tự trái → phải). */
+  get models(): readonly K[] {
+    return this.roster.models;
+  }
+
   /** Model đang hiện theo lựa chọn 1/3. */
-  visible(): LabModel[] {
-    return this.show === 'all' ? [...LAB_MODELS] : [this.show];
+  visible(): K[] {
+    return this.show === 'all' ? [...this.roster.models] : [this.show as K];
   }
 
   /** Bật hàng soi với clip `clip` của hướng tu `owner` (giữ model đã dựng, playhead về 0). */
-  start(clip: string, owner: LabModel = 'm'): void {
+  start(clip: string, owner: K = this.roster.models[0]!): void {
     this.active = true;
     this.owner = owner;
     if (clip !== this.clip) {
@@ -218,7 +256,7 @@ export class ClipLab {
     this.emit();
   }
 
-  setShow(s: LabShow): void {
+  setShow(s: LabShow<K>): void {
     this.show = s;
     this.emit();
   }
@@ -268,7 +306,7 @@ export class ClipLab {
     let d = 0;
     for (const g of this.visible()) {
       const s = this.slots.get(g);
-      const dur = s?.a?.dur ?? clipsOf(v4KeyOf(g))[this.clip]?.duration ?? 0;
+      const dur = s?.a?.dur ?? this.roster.meta(g, this.clip)?.duration ?? 0;
       d = Math.max(d, dur);
     }
     return d || 1;
@@ -280,7 +318,7 @@ export class ClipLab {
     let d = 0;
     for (const g of this.visible()) {
       const s = this.slots.get(g);
-      d = Math.max(d, s?.b?.dur ?? clipsOf(v4KeyOf(g))[b.clip]?.duration ?? 0);
+      d = Math.max(d, s?.b?.dur ?? this.roster.meta(g, b.clip)?.duration ?? 0);
     }
     return d || 1;
   }
@@ -333,9 +371,9 @@ export class ClipLab {
   }
 
   /** Model đang hiện và đã nạp (lớp xử lý, lớp vẽ kiểm tra). */
-  views(): { g: LabModel; view: CharacterView }[] {
+  views(): { g: K; view: CharacterView }[] {
     if (!this.active) return [];
-    const out: { g: LabModel; view: CharacterView }[] = [];
+    const out: { g: K; view: CharacterView }[] = [];
     for (const g of this.visible()) {
       const v = this.slots.get(g)?.view;
       if (v) out.push({ g, view: v });
@@ -344,7 +382,7 @@ export class ClipLab {
   }
 
   /** Ô của model `g`, dựng model nếu asset đã nạp. */
-  private slot(g: LabModel): Slot | null {
+  private slot(g: K): Slot<K> | null {
     let s = this.slots.get(g);
     if (!s) {
       s = { g, view: null, port: null, a: null, b: null, aKey: '', bKey: '', muted: new Set(), tA: 0, tB: 0, w: 0 };
@@ -362,7 +400,7 @@ export class ClipLab {
     return s;
   }
 
-  private mkBound(port: LabAnimPort, name: string, g: LabModel): Bound | null {
+  private mkBound(port: LabAnimPort, name: string, g: K): Bound | null {
     const src = port.clips.get(name);
     if (!src) return null;
     const clip = src.clone();
@@ -370,7 +408,7 @@ export class ClipLab {
     action.setLoop(THREE.LoopRepeat, Infinity);
     action.play();
     action.paused = true;
-    const loop = clipsOf(v4KeyOf(g))[name]?.loop ?? /idle|run|walk|loop|meditate|fly/i.test(name);
+    const loop = this.roster.meta(g, name)?.loop ?? /idle|run|walk|loop|meditate|fly/i.test(name);
     return { name, action, clip, dur: src.duration, loop };
   }
 
@@ -381,7 +419,7 @@ export class ClipLab {
   }
 
   /** Gắn action của clip A/B (đổi clip thì thả action cũ), cài móc ép mốc. */
-  private bind(s: Slot): void {
+  private bind(s: Slot<K>): void {
     const p = s.port;
     if (!p) return;
     if (s.aKey !== this.clip) {
@@ -400,7 +438,7 @@ export class ClipLab {
   }
 
   /** Mốc của clip A/B và trọng số hòa ở playhead hiện tại. */
-  private times(s: Slot): void {
+  private times(s: Slot<K>): void {
     const b = this.blend;
     if (!s.a) return;
     s.tA = clipTime(this.t, s.a.dur, s.a.loop);
@@ -415,7 +453,7 @@ export class ClipLab {
   }
 
   /** Móc `pre` (ngay trước `mixer.update`): tắt action của game, action A/B đứng yên ở đúng mốc + trọng số. */
-  private enforce(s: Slot): void {
+  private enforce(s: Slot<K>): void {
     const p = s.port;
     if (!p || !s.a) return;
     for (const a of actionsOf(p.mixer)) {
@@ -439,13 +477,13 @@ export class ClipLab {
     }
   }
 
-  private unhook(s: Slot): void {
+  private unhook(s: Slot<K>): void {
     if (s.port) s.port.hook.pre = null;
     for (const a of s.muted) a.enabled = true;
     s.muted.clear();
   }
 
-  private dropSlot(s: Slot): void {
+  private dropSlot(s: Slot<K>): void {
     this.unhook(s);
     if (s.port) {
       this.freeBound(s.port, s.a);
@@ -466,8 +504,8 @@ export class ClipLab {
    * không qua lớp chân/IK của game) rồi đọc độ cao xương bàn chân trong hệ của rig (`footContacts`). Chạy một lần mỗi (model, clip), trong cùng
    * khung nên không thấy nháy (khung sau móc `pre` đặt lại tư thế).
    */
-  private inferMarks(s: Slot, b: Bound): ClipMark[] {
-    const out = dataMarks(clipsOf(v4KeyOf(s.g))[b.name], b.dur);
+  private inferMarks(s: Slot<K>, b: Bound): ClipMark[] {
+    const out = dataMarks(this.roster.meta(s.g, b.name), b.dur);
     const p = s.port;
     if (!p) return out;
     const feet = { L: findBone(p.rig, ['l_foot', 'leftfoot']), R: findBone(p.rig, ['r_foot', 'rightfoot']) };
@@ -506,7 +544,7 @@ export class ClipLab {
   }
 
   /** Mốc của các model đang hiện (đã nạp). B dời theo mốc bắt đầu hòa. */
-  marks(): LabMarks[] {
+  marks(): LabMarks<K>[] {
     const at = this.blend?.at ?? 0;
     return this.visible().map((g) => {
       const s = this.slots.get(g);
@@ -517,7 +555,7 @@ export class ClipLab {
   }
 
   /** Tua tới mốc thứ `i` loại `kind` (theo thứ tự thời gian, gộp mọi model đang hiện hoặc chỉ model `g`); trả mốc trục hoặc -1. */
-  seekMark(kind: ClipMark['kind'] = 'hit', i = 0, g?: LabModel): number {
+  seekMark(kind: ClipMark['kind'] = 'hit', i = 0, g?: K): number {
     const ts = this.marks()
       .filter((m) => !g || m.g === g)
       .flatMap((m) => [...m.a, ...m.b])
@@ -528,7 +566,7 @@ export class ClipLab {
     return t === undefined ? -1 : this.seek(t);
   }
 
-  state(): LabState {
+  state(): LabState<K> {
     return {
       active: this.active,
       show: this.show,
@@ -556,9 +594,20 @@ export class ClipLab {
   }
 
   /** Vị trí thế giới của model `g` (camera, kiểm). */
-  positionOf(g: LabModel): THREE.Vector3 | null {
+  positionOf(g: K): THREE.Vector3 | null {
     const v = this.slots.get(g)?.view;
     return v ? v.root.getWorldPosition(new THREE.Vector3()) : null;
+  }
+
+  /** Model đã dựng của `g` (null khi chưa nạp): đo hộp bao, đọc clip (DV2-4a). */
+  viewOf(g: K): CharacterView | null {
+    return this.slots.get(g)?.view ?? null;
+  }
+
+  /** Clip thật của model `g` (tên = khóa trong thư viện clip của cổng `labAnim`, độ dài); rỗng khi chưa nạp hoặc model không có xương/clip (model khối). */
+  clipsOf(g: K): { name: string; dur: number }[] {
+    const p = this.slots.get(g)?.port;
+    return p ? [...p.clips].map(([name, c]) => ({ name, dur: c.duration })) : [];
   }
 
   dispose(): void {
