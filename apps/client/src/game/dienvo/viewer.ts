@@ -14,6 +14,7 @@ import type { IdleStage } from '../idle/stage';
 import type { IdleRun } from '../idle/mock';
 import type { AnimBench } from './anim';
 import type { DvCamera } from './camera';
+import type { DvFxBench } from './fxbench';
 import { timelineIdsOf } from './layers';
 import { DEFAULT_SCENARIO, DV_LEVEL_MAX, DV_PATHS, buildRuns, skillIds, type DvPath } from './scene';
 import { clipNamesOf } from './library';
@@ -162,9 +163,14 @@ export interface SoiPlan {
   note: '' | 'item' | 'scene';
 }
 
-/** Dựng trận cho lựa chọn (thuần dữ liệu, test được). */
-export async function soiPlan(sel: DvSel, o: { dummies: number; loop: boolean }): Promise<SoiPlan> {
+/** Dựng trận cho lựa chọn (thuần dữ liệu, test được). `fx` = chiêu ở chế độ Phát FX (DV2-3a): chỉ người ra chiêu đứng yên, hình nộm + FX do bàn thử dựng. */
+export async function soiPlan(sel: DvSel, o: { dummies: number; loop: boolean; fx?: boolean }): Promise<SoiPlan> {
   const base = { ...DEFAULT_SCENARIO, level: SOI_LEVEL, dummies: Math.max(1, Math.min(3, o.dummies)) };
+  if (sel.kind === 'skill' && o.fx) {
+    const path = await ownerOfSkill(sel.id, sel.owner);
+    const [r] = await buildRuns({ ...base, arena: 'dummy', path, skill: '' });
+    return { run: freezeRun(r!, false), casts: [], hitDelay: 0, rows: [], hidePlayer: false, note: '' };
+  }
   if (sel.kind === 'skill') {
     const path = await ownerOfSkill(sel.id, sel.owner);
     const [r] = await buildRuns({ ...base, arena: 'dummy', path, skill: sel.id });
@@ -236,6 +242,8 @@ export class DvViewer {
   private readonly foeAt = new THREE.Vector3();
   /** Ô sân so với canvas (mount nối với `DvViewOffset.fit`); mặc định cả canvas 16:9. */
   cellFit: () => CellFit = () => ({ hf: 1, aspect: 16 / 9 });
+  /** Bàn thử FX (DV2-3a, mount gắn): chiêu ở chế độ Phát FX phát timeline thẳng qua `FxRunner`; Trận mô phỏng dùng nó để làm nóng shader. */
+  fx: DvFxBench | null = null;
 
   constructor(
     private readonly eng: Game,
@@ -264,6 +272,19 @@ export class DvViewer {
     return this.sel ?? DEFAULT_SEL;
   }
 
+  /** Chiêu đang soi ở chế độ Phát FX (bàn thử đang hiện). */
+  get fxOn(): boolean {
+    return !!this.fx?.active && this.shown.kind === 'skill';
+  }
+
+  /** Đổi chế độ Soi của chiêu: Phát FX ↔ Trận mô phỏng (dựng lại lựa chọn). */
+  setFxMode(m: 'fx' | 'sim'): void {
+    if (!this.fx || this.fx.mode === m) return;
+    this.fx.setMode(m);
+    if (this.shown.kind === 'skill') void this.show(this.sel);
+    this.emit();
+  }
+
   /** Bật Soi: dựng bộ cảnh đo, ẩn level, nghe lựa chọn, Lặp của Thanh thời gian đi qua Soi. */
   activate(): void {
     if (this.active) return;
@@ -290,6 +311,7 @@ export class DvViewer {
     this.offTick = this.offSel = null;
     for (const h of this.hide) h.o.visible = h.v;
     this.hide = [];
+    this.fx?.close();
     if (this.grassWas !== null) this.eng.grass?.setEnabled(this.grassWas);
     this.grassWas = null;
     this.eng.ents.tagsHidden = this.tagsWas;
@@ -336,7 +358,12 @@ export class DvViewer {
     this.busy = true;
     this.emit();
     try {
-      const plan = await soiPlan(sel ?? DEFAULT_SEL, { dummies: this.dummies, loop: this.loop });
+      const s = sel ?? DEFAULT_SEL;
+      const fxMode = s.kind === 'skill' && this.fx?.mode === 'fx';
+      const plan = await soiPlan(s, { dummies: this.dummies, loop: this.loop, fx: fxMode });
+      if (my !== this.seq || !this.active) return;
+      // chiêu: làm nóng shader của timeline game phát TRƯỚC khi trận chạy (lần ra chiêu đầu không khựng vì biên dịch)
+      if (s.kind === 'skill') await this.fx?.warmSkill(s.id);
       if (my !== this.seq || !this.active) return;
       this.plan = plan;
       this.error = '';
@@ -353,6 +380,10 @@ export class DvViewer {
       this.stage.next = async () => plan.run;
       this.stage.start(plan.run);
       this.framed = '';
+      if (fxMode && this.fx) {
+        this.fx.loop = this.loop;
+        await this.fx.open(s.id, s.owner ?? '');
+      } else this.fx?.close();
     } catch (e) {
       if (my !== this.seq) return;
       this.error = e instanceof Error ? e.message : String(e);
@@ -365,6 +396,7 @@ export class DvViewer {
   async restart(): Promise<void> {
     const p = this.plan;
     if (!this.active || !p) return;
+    if (this.fxOn) return this.fx!.fire();
     this.stage.start(p.run);
     if (this.meClip) this.anim.hold(this.meClip, 0, true);
     if (this.foeClip) this.anim.hold(this.foeClip, 0, true);
@@ -373,7 +405,8 @@ export class DvViewer {
 
   setLoop(on: boolean): void {
     this.loop = on;
-    if (this.shown.kind === 'skill') void this.show(this.sel);
+    if (this.fxOn) this.fx!.loop = on;
+    else if (this.shown.kind === 'skill') void this.show(this.sel);
     else if (on) void this.restart();
     this.emit();
   }
@@ -421,7 +454,19 @@ export class DvViewer {
       });
     } else {
       set.setFoe(null);
-      if (a) {
+      if (a && this.fxOn) {
+        // Phát FX: hình nộm của bàn thử trước mặt nhân vật (hàng/vòng cung); nhìn ngang tuyến người → hình nộm như Trận mô phỏng
+        const o = this.fx!.opts;
+        const me = this.eng.ents.players.get(this.eng.sid);
+        const yaw = me?.yaw ?? 0;
+        const fwd = { x: Math.sin(yaw), z: Math.cos(yaw) };
+        const far = o.dist + (Math.ceil(o.count / 10) - 1) * 1.6;
+        const span = Math.min(10, o.count) * 1.6;
+        const side = rot(fwd, Math.PI / 2);
+        const look = unit(side.x - fwd.x * 0.45, side.z - fwd.z * 0.45);
+        const mid = { x: a.home.x + fwd.x * far * 0.5, z: a.home.z + fwd.z * far * 0.5 };
+        this.frame(`${this.seq}:fx:${o.count}:${o.layout}:${o.dist}`, () => ({ tx: mid.x, tz: mid.z, ty: 1, dist: Math.max(6, fitDist(Math.max(far + 3, span), 2.6, this.cellFit()) * 1.1), yaw: yawOf({ x: -look.x, z: -look.z }), pitch: 0.3 }));
+      } else if (a) {
         if (k === 'skill' && !foe) {
           // hình nộm chưa vào sân (đợt đầu): chờ để khung cả tuyến người → hình nộm
         } else if (k === 'skill' && foe) {
@@ -469,6 +514,7 @@ export class DvViewer {
   track(): DvTrack {
     const k = this.shown.kind;
     const p = this.plan;
+    if (this.fxOn) return this.fx!.track();
     if (k === 'skill' && p) {
       const dur = Math.max(1, ...p.rows.map((r) => r.t0 + r.dur));
       const now = this.stage.player.time;
@@ -505,6 +551,7 @@ export class DvViewer {
   /** Kéo playhead tới `t` giây trên trục. Clip: tua (dừng clip ở đó). Chiêu: chạy tới mốc đó của lần ra chiêu gần nhất bằng Bước (tự dừng). */
   scrub(t: number): void {
     const k = this.shown.kind;
+    if (this.fxOn) return this.fx!.scrub(t);
     if (k === 'clip' && this.meClip) this.anim.hold(this.meClip, t, false);
     else if (isFoeKind(k) && this.foeClip) this.anim.hold(this.foeClip, t, false);
     else if (k === 'skill' && this.plan) {

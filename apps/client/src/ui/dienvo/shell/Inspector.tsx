@@ -18,6 +18,7 @@ import { StatusBar } from '../StatusBar';
 import { SwordGroup } from '../SwordGroup';
 import { CameraGroup, TimeGroup } from '../TimeGroup';
 import { UiGroup } from '../UiGroup';
+import { FxBenchPanel } from '../inspect/FxBenchPanel';
 import { InspectBlocks, SelTitle } from '../inspect/InspectBody';
 
 /** Ruột từng mục của mô-đun Trận = đúng các nhóm của thẻ cũ (Đ2/Đ3), không đổi logic. */
@@ -113,6 +114,7 @@ export function Inspector({ ctx, shell }: { ctx: DienVoCtx; shell: DvShell }) {
             </div>
           </>
         )}
+        {mod === 'skill' && <FxBenchPanel ctx={ctx} />}
         <InspectBlocks ctx={ctx} mod={mod} />
         {moduleReady(mod) && <p className="dv-hint">{FLAGS.dienvoGm ? t('dienvo.hint_gm') : t('dienvo.hint')}</p>}
       </div>

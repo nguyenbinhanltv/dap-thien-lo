@@ -4,6 +4,7 @@ import { BrushButton } from '../u2/tm';
 import type { DienVoCtx } from '../../game/dienvo/mount';
 import { checkSteps, loadRun, runCheck, stepLabel, summarize, type CheckDeps, type CheckResult, type CheckRun } from '../../game/dienvo/check';
 import { takeErrors } from '../../game/dienvo/errlog';
+import { runVerdict } from '../../game/dienvo/fxbench';
 import { STEP_SEC } from '../../game/dienvo/transport';
 import { soiSample } from '../../game/dienvo/viewer';
 import { moduleOfKind, pickItem } from '../../game/dienvo/library';
@@ -88,6 +89,14 @@ function depsOf(ctx: DienVoCtx): CheckDeps {
       });
       if (!r.ok) logger('dienvo').warn(`Kiểm Bộ chỉnh: núm ${r.knob} hỏng ${r.why.join(', ')}`);
       return r.ok;
+    },
+    fx: async () => {
+      // Bàn thử FX (DV2-3a): Chạy hết rút gọn (mỗi chiêu một timeline game phát) ở Soi chiêu chế độ Phát FX
+      if (!ctx.fx) return true;
+      const rows = await ctx.fx.runAll(ctx.lib, { quick: true });
+      const v = runVerdict(rows);
+      if (!v.ok) logger('dienvo').warn(`Kiểm Phát FX: ${v.played}/${v.total} phát được, ${v.errors} lỗi console`);
+      return v.ok;
     },
     meters: () => ctx.meters(),
     takeErrors,

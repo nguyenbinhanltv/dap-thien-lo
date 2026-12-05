@@ -77,7 +77,7 @@ export const OPP_ID = 'pvp_opp';
 /** Giữ xác sau khi cue chết trễ được xả (giây), để thấy cú ngã sau khi kiếm chạm. */
 const HOLD_DEAD_SEC = 1.0;
 /** Chiêu diện rộng của bộ VFX Kiếm tu: vùng rơi = tâm cụm quái còn sống (không phải riêng quái bị nhắm). */
-const AOE_KIEM = new Set(['skl_van_kiem_quy_tong', 'skl_thien_kiem_vu', 'skl_thien_kiem_hoa_hinh', 'skl_nghich_kiem_chuyen_phong', 'skl_hoanh_kiem_pha_mach', 'skl_tran_kiem_vu']);
+export const AOE_KIEM = new Set(['skl_van_kiem_quy_tong', 'skl_thien_kiem_vu', 'skl_thien_kiem_hoa_hinh', 'skl_nghich_kiem_chuyen_phong', 'skl_hoanh_kiem_pha_mach', 'skl_tran_kiem_vu']);
 const SKILL_FX = new Map<string, string>();
 /** Chiêu tối thượng theo dữ liệu (đòn của chúng là cấp "chiêu cuối" kể cả khi không nằm trong `ultIds` của trận, vd. đối thủ Luận Đạo). */
 const ULT_SKILLS = new Set<string>();
