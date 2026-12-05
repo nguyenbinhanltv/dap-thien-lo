@@ -6,7 +6,8 @@ import { DV_MODULES, DvShell, moduleSoon } from '../../../game/dienvo/modules';
 import { buildLibrary } from '../../../game/dienvo/library';
 import { ModuleBar } from './ModuleBar';
 import { Library } from './Library';
-import { TimelineDock, rulerTicks } from './TimelineDock';
+import { TimelineDock, minorTicks, rulerTicks, timecode } from './TimelineDock';
+import { InkBamboo, InkMountains, eventIco } from './Deco';
 import { Transport } from '../../../game/dienvo/transport';
 import type { DienVoCtx } from '../../../game/dienvo/mount';
 
@@ -60,11 +61,37 @@ describe('vỏ Diễn Võ (DV2-0a)', () => {
     expect(rulerTicks(2)).toEqual([0, 0.25, 0.5, 0.75, 1, 1.25, 1.5, 1.75, 2]);
     expect(rulerTicks(10).length).toBe(11);
   });
-  it('CSS: ô sân không chặn chuột, chỉ token --u-tm-*, chữ ≥ 12 px, không bo góc (trừ thanh sự kiện)', () => {
+  it('CSS: ô sân không chặn chuột, chỉ token --u-tm-* (+ ảnh giấy của kit), chữ ≥ 12 px, bo góc chỉ qua --dv-r*', () => {
     expect(css).toMatch(/\.dienvo \{[^}]*pointer-events: none/);
     expect(css).toMatch(/\.dv-stage \{[^}]*pointer-events: none/);
-    for (const v of css.match(/var\(--[a-z0-9-]+\)/g) ?? []) expect(v).toMatch(/^var\(--(u-tm-|dv-)/);
+    for (const v of css.match(/var\(--[a-z0-9_-]+/g) ?? []) expect(v).toMatch(/^var\(--(u-tm-|dv-|tm-img-)/);
+    // ảnh giấy của kit luôn có dự phòng (thiếu biến thì cả nền không được thành trong suốt)
+    expect(css).toContain('var(--tm-img-tex_paper, none)');
     for (const px of css.match(/font-size: (\d+)px/g) ?? []) expect(Number(px.replace(/\D/g, ''))).toBeGreaterThanOrEqual(12);
-    expect(css.replace(/\.dv-tl-bar-seg \{[^}]*\}/, '')).not.toMatch(/border-radius\s*:/);
+    for (const r of css.match(/border-radius:\s*[^;]+/g) ?? []) expect(r).toMatch(/border-radius:\s*(var\(--dv-r(-s|-pill)?\)|0)$/);
+  });
+  it('DV2-V: mã thời gian, vạch nhỏ của thước, icon loại sự kiện', () => {
+    expect(timecode(2.4)).toBe('00:02,400');
+    expect(timecode(66)).toBe('01:06,000');
+    expect(minorTicks(1)).toHaveLength(40);
+    expect(minorTicks(1)).not.toContain(0.1);
+    expect(eventIco('particles')).toBe('dots');
+    expect(eventIco('soundAt')).toBe('sound');
+    expect(eventIco('lạ')).toBe('film');
+  });
+  it('DV2-V: tranh mực thủ tục vẽ giống hệt nhau mỗi lần (hạt giống cố định), chỉ currentColor', () => {
+    const a = renderToStaticMarkup(<InkMountains seed={3} />);
+    expect(renderToStaticMarkup(<InkMountains seed={3} />).replace(/id="[^"]+"|url\(#[^)]+\)/g, '')).toBe(a.replace(/id="[^"]+"|url\(#[^)]+\)/g, ''));
+    const b = renderToStaticMarkup(<InkBamboo />);
+    expect(b).toContain('aria-hidden="true"');
+    expect((a + b).replace(/id="[^"]+"|url\(#[^)]+\)/g, '')).not.toMatch(/#[0-9a-f]{3,6}\b|rgb\(/i);
+  });
+  it('DV2-V: thanh trên có cụm Cảnh/Bộ chỉnh (khóa)/Mở/Lưu/Chạy khi có ctx', () => {
+    const sh = new DvShell(mem(), true);
+    const lib = buildLibrary();
+    const ctx = { lib, scene: {}, field: {}, viewer: null } as unknown as DienVoCtx;
+    const html = renderToStaticMarkup(<ModuleBar shell={sh} actionMode={false} ctx={ctx} />);
+    for (const id of ['bar-tools', 'bar-preset', 'bar-open', 'bar-save', 'bar-run']) expect(html).toContain(`data-testid="dienvo-${id}"`);
+    expect(html).toMatch(/<select disabled=""[^>]*data-testid="dienvo-bar-preset"/);
   });
 });

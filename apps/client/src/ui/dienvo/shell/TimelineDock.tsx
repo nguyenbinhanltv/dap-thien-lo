@@ -3,9 +3,25 @@ import { t } from '@dtl/content';
 import type { DienVoCtx } from '../../../game/dienvo/mount';
 import { DV_RATES, type DvRate } from '../../../game/dienvo/transport';
 import type { DvTrack } from '../../../game/dienvo/viewer';
+import { DvIco, eventIco } from './Deco';
 
 /** Giây với 3 số lẻ, dấu phẩy thập phân (giữ cột thẳng). */
 const sec = (v: number): string => v.toFixed(3).replace('.', ',');
+/** Mã thời gian `mm:ss,mmm` (đồng hồ của Thanh thời gian, như concept `00:02.400`). */
+export function timecode(v: number): string {
+  const ms = Math.max(0, Math.round(v * 1000));
+  const m = Math.floor(ms / 60000);
+  const sAll = (ms % 60000) / 1000;
+  return `${String(m).padStart(2, '0')}:${sAll.toFixed(3).padStart(6, '0').replace('.', ',')}`;
+}
+/** Vạch nhỏ giữa hai vạch số của thước (4 vạch chia 5 khoảng). */
+export function minorTicks(dur: number): number[] {
+  const major = rulerTicks(dur);
+  const step = major.length > 1 ? major[1]! - major[0]! : dur;
+  const out: number[] = [];
+  for (let i = 0; i * (step / 5) <= dur + 1e-6; i++) if (i % 5) out.push(Math.round(i * (step / 5) * 10000) / 10000);
+  return out;
+}
 /** Vạch thước trục: bước 0,1/0,25/0,5/1 s tùy độ dài. */
 export function rulerTicks(dur: number): number[] {
   const step = dur <= 1.2 ? 0.1 : dur <= 3 ? 0.25 : dur <= 6 ? 0.5 : 1;
@@ -43,6 +59,14 @@ const same = (a: DockState, b: DockState): boolean =>
 export function TimelineDock({ ctx }: { ctx: DienVoCtx }) {
   const [s, setS] = useState<DockState>(() => read(ctx));
   const [drag, setDrag] = useState<number | null>(null);
+  // mắt của track: ẩn thanh trên Thanh thời gian (chỉ phần nhìn của bảng, không đổi FX)
+  const [hid, setHid] = useState<ReadonlySet<string>>(() => new Set());
+  const eye = (k: string): void => {
+    const n = new Set(hid);
+    if (n.has(k)) n.delete(k);
+    else n.add(k);
+    setHid(n);
+  };
   const lane = useRef<HTMLDivElement>(null);
   useEffect(() => {
     let raf = 0;
@@ -95,38 +119,43 @@ export function TimelineDock({ ctx }: { ctx: DienVoCtx }) {
   return (
     <section className="dv-dock dv-col" data-compact={compact} aria-label={t('dienvo.dock.title')} data-testid="dienvo-dock">
       <div className="dv-tl-bar" role="toolbar" aria-label={t('dienvo.dock.title')}>
-        <button type="button" className="dv-tl-btn" data-on={!s.paused} onClick={() => tr.toggle()} data-testid="dienvo-tl-play">
-          {s.paused ? `▶ ${t('dienvo.time.play')}` : `❚❚ ${t('dienvo.time.pause')}`}
-        </button>
-        <button type="button" className="dv-tl-btn" onClick={() => tr.step(1)} title={t('dienvo.dock.step_hint')} data-testid="dienvo-tl-step">
-          {`▸| ${t('dienvo.dock.step')}`}
-        </button>
-        {tr.hasLoop && (
-          <button type="button" className="dv-tl-btn" aria-pressed={s.loop} onClick={() => tr.setLoop(!s.loop)} data-testid="dienvo-tl-loop">
-            {`⟳ ${t('dienvo.time.loop')}`}
+        {/* Transport: ô vuông mực (Chạy/Dừng = ô kim khi đang chạy), như concept */}
+        <span className="dv-tl-tp">
+          <button type="button" className="dv-tl-sq" data-on={!s.paused} onClick={() => tr.toggle()} title={s.paused ? t('dienvo.time.play') : t('dienvo.time.pause')} aria-label={s.paused ? t('dienvo.time.play') : t('dienvo.time.pause')} data-testid="dienvo-tl-play">
+            <DvIco name={s.paused ? 'play' : 'pause'} size={15} />
           </button>
-        )}
-        {tr.restartable && (
-          <button type="button" className="dv-tl-btn" onClick={() => void tr.restart()} data-testid="dienvo-tl-restart">
-            {`⏮ ${t('dienvo.time.restart')}`}
+          {tr.restartable && (
+            <button type="button" className="dv-tl-sq" onClick={() => void tr.restart()} title={t('dienvo.time.restart')} aria-label={t('dienvo.time.restart')} data-testid="dienvo-tl-restart">
+              <DvIco name="first" size={15} />
+            </button>
+          )}
+          <button type="button" className="dv-tl-sq" onClick={() => tr.step(1)} title={`${t('dienvo.dock.step')}: ${t('dienvo.dock.step_hint')}`} aria-label={t('dienvo.dock.step')} data-testid="dienvo-tl-step">
+            <DvIco name="step" size={15} />
           </button>
+          {tr.hasLoop && (
+            <button type="button" className="dv-tl-sq" aria-pressed={s.loop} onClick={() => tr.setLoop(!s.loop)} title={t('dienvo.time.loop')} aria-label={t('dienvo.time.loop')} data-testid="dienvo-tl-loop">
+              <DvIco name="loop" size={15} />
+            </button>
+          )}
+        </span>
+        {tk && (
+          <span className="dv-tl-at" data-testid="dienvo-tl-at" title={t('dienvo.dock.at', { t: sec(at), dur: sec(dur) })}>
+            <b>{timecode(at)}</b>
+            <span aria-hidden="true">/</span>
+            {timecode(dur)}
+          </span>
         )}
-        <label className="dv-tl-rate">
-          <small>{t('dienvo.dock.rate')}</small>
-          <select value={s.rate} onChange={(e) => tr.setRate(Number(e.target.value) as DvRate)} data-testid="dienvo-tl-rate">
-            {[...DV_RATES].reverse().map((r) => (
-              <option key={r} value={r}>{`${String(r).replace('.', ',')}×`}</option>
-            ))}
-          </select>
-        </label>
         <span className="dv-tl-clock" data-testid="dienvo-tl-clock" data-clock={s.clock.toFixed(4)} data-frames={s.frames}>
           {t('dienvo.dock.clock', { t: sec(s.clock), n: s.frames })}
         </span>
-        {tk && (
-          <span className="dv-tl-at" data-testid="dienvo-tl-at">
-            {t('dienvo.dock.at', { t: sec(at), dur: sec(dur) })}
-          </span>
-        )}
+        <label className="dv-tl-rate" title={t('dienvo.dock.rate')}>
+          <span className="dv-vh">{t('dienvo.dock.rate')}</span>
+          <select value={s.rate} onChange={(e) => tr.setRate(Number(e.target.value) as DvRate)} data-testid="dienvo-tl-rate">
+            {[...DV_RATES].reverse().map((r) => (
+              <option key={r} value={r}>{`×${r.toFixed(2).replace('.', ',')}`}</option>
+            ))}
+          </select>
+        </label>
       </div>
       {!compact && (
         <div className="dv-tl-body">
@@ -138,19 +167,35 @@ export function TimelineDock({ ctx }: { ctx: DienVoCtx }) {
             <div className="dv-tl-grid" data-testid="dienvo-tl-tracks" data-kind={tk.kind}>
               <span className="dv-tl-corner">{tk.kind === 'monster' || tk.kind === 'boss' ? t('dienvo.dock.pick_attack') : ''}</span>
               <div className="dv-tl-ruler" ref={lane} onPointerDown={down} onPointerMove={move} onPointerUp={up} onPointerCancel={up} data-scrub={tk.scrub} data-testid="dienvo-tl-ruler">
+                {minorTicks(dur).map((v) => (
+                  <i key={`m${v}`} className="dv-tl-minor" style={{ left: pct(v) }} />
+                ))}
                 {rulerTicks(dur).map((v) => (
                   <i key={v} style={{ left: pct(v) }}>
                     <small>{String(v).replace('.', ',')}</small>
                   </i>
                 ))}
               </div>
-              {tk.rows.map((r) => (
-                <div key={r.key} className="dv-tl-row" data-active={r.key === tk.active}>
-                  <button type="button" className="dv-tl-name" onClick={() => ctx.viewer?.pickRow(r.key)} disabled={tk.kind !== 'monster' && tk.kind !== 'boss'} title={r.label} data-testid={`dienvo-tl-row-${r.key}`}>
-                    {r.label}
-                  </button>
+              {tk.rows.map((r, i) => (
+                <div key={r.key} className="dv-tl-row" data-active={r.key === tk.active} data-hidden={hid.has(r.key)}>
+                  <span className="dv-tl-hc">
+                    <button type="button" className="dv-tl-mini" aria-pressed={!hid.has(r.key)} onClick={() => eye(r.key)} title={t('dienvo.dock.eye')} aria-label={`${t('dienvo.dock.eye')}: ${r.label}`} data-testid={`dienvo-tl-eye-${r.key}`}>
+                      <DvIco name={hid.has(r.key) ? 'eyeOff' : 'eye'} size={16} />
+                    </button>
+                    {/* khóa track: chỉnh sự kiện là DV2-3 → khóa mờ */}
+                    <button type="button" className="dv-tl-mini" disabled data-soon="true" title={t('dienvo.bar.soon_of', { name: t('dienvo.dock.lock') })} aria-label={t('dienvo.dock.lock')}>
+                      <DvIco name="lock" size={15} />
+                    </button>
+                    <span className="dv-tl-n">{i + 1}</span>
+                    <span className="dv-tl-ico" aria-hidden="true">
+                      <DvIco name={r.type ? eventIco(r.type) : 'film'} size={14} />
+                    </span>
+                    <button type="button" className="dv-tl-name" onClick={() => ctx.viewer?.pickRow(r.key)} disabled={tk.kind !== 'monster' && tk.kind !== 'boss'} title={r.label} data-testid={`dienvo-tl-row-${r.key}`}>
+                      {r.label}
+                    </button>
+                  </span>
                   <div className="dv-tl-lane">
-                    <b className="dv-tl-bar-seg" data-tone={r.tone} style={{ left: pct(r.t0), width: `max(4px, ${pct(r.dur)})` }} />
+                    {!hid.has(r.key) && <b className="dv-tl-bar-seg" data-tone={r.tone} style={{ left: pct(r.t0), width: `max(6px, ${pct(r.dur)})` }} />}
                   </div>
                 </div>
               ))}

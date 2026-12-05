@@ -103,6 +103,70 @@ Phần chung của Thanh tra ở mọi mô-đun (`apps/client/src/ui/dienvo/insp
 - **Hoàn tác** (`apps/client/src/game/dienvo/undo.ts`, `dvUndo` = `__dienvo.undo`): mọi lần sửa núm (kể cả đặt lại) là một bước; các lần sửa liên tục cùng núm (kéo thanh trượt/nhãn, giữ ↑/↓) **gộp thành một bước** tới khi thả chuột/Enter/rời ô (`seal`) hoặc ngừng quá 800 ms; kéo đi rồi về đúng chỗ cũ thì không để lại bước rỗng; đặt lại cả nhóm = một bước. Ctrl/⌘+Z hoàn tác, Ctrl/⌘+Shift+Z hoặc Ctrl/⌘+Y làm lại (đọc cả `code` cho bố cục bàn phím khác); không bắt khi đang gõ trong ô chữ/số/ghi chú (thanh trượt, công tắc vẫn tính); ngăn rỗng thì để trình duyệt xử lý. Sâu tối đa 200 bước (bỏ bước cũ nhất); sửa mới xóa nhánh làm lại; lúc phát lại undo/redo, lần `set` do bước gây ra không ghi thành bước mới.
 - **Bộ đo** (`apps/client/src/game/dienvo/probe.ts`, UI `apps/client/src/ui/dienvo/inspect/ProbePanel.tsx`, `__dienvo.probe`): đăng ký kênh theo tên (`channel(name, read(dt), unit)`), lấy mẫu mỗi khung rAF vào bộ đệm vòng `Float32Array` cấp một lần (3600 mẫu = 60 s ở 60 fps; tràn thì giữ mẫu mới nhất; khung đầu chỉ lấy mốc thời gian; không cấp phát trong khung). Gắn sẵn hai kênh mẫu từ số đo của chân: `frame` (ms giữa hai khung rAF) và `draw` (draw call của khung vừa vẽ). Nút **Đo 1 giây**, **Bắt đầu/Dừng đo**, **Ghim A**; mỗi lần dừng là một lần chạy: B = lần mới nhất, A = lần trước (hoặc lần đã ghim, để so trước/sau khi chỉnh núm). Bảng tb/p95/max của A và B (p95 hạng gần nhất), đồ thị nhỏ từng kênh (SVG, ≤ 120 điểm, max theo ô để giữ đỉnh giật khung; A nét mực, B nét ngọc; chỉ vẽ lại khi lần chạy đổi), **Chép CSV** (cột `frame`, `A:<kênh>`, `B:<kênh>`) và **Chép bảng** markdown (kèm Δ p95); clipboard bị chặn thì hiện ô chữ để tự chép. Agent: `await __dienvo.probe.run(1000)`, `summary()`, `csv()`, `markdown()`, `start()`/`stop()`, `pinA()`.
 
+## Hình vỏ theo concept (DV2-V)
+
+Vỏ được vẽ lại cho khớp concept `dv2-1-shell` / `dv2-4-monster`. Chỉ đổi phần NHÌN và nối vào chức năng đã có; chức năng chưa có hiện thành nút khóa mờ, tooltip "<tên>: sắp có" (`dienvo.bar.soon_of`).
+
+- **Trang trí mực** (`ui/dienvo/shell/Deco.tsx`):
+  - Tranh mực là SVG thủ tục (hạt giống mulberry32, `currentColor`, `aria-hidden`), không thêm file ảnh: tùng mực + núi xa trên thanh trên, trúc + núi chân cột Thư viện, núi chân Thanh tra, vệt mực sau tiêu đề cột (`TitleWash`).
+  - Bộ icon nét mực `DvIco` cho thanh trên, Thư viện, công cụ sân và Thanh thời gian; `eventIco(type)` đổi loại sự kiện FX ra icon.
+  - Giấy: thanh, cột và chân có vân `--tm-img-tex_paper` (đặt bởi `installTmKit`). Tiêu đề dùng chữ có chân (`--u-tm-font-head`). Mô-đun đang chọn tô kim tuyến đặc.
+- **Thanh trên** (`ModuleBar`, khi có `ctx` và vỏ mở), cụm phải (testid `dienvo-bar-*`):
+  - **Cảnh**: chọn mục cảnh của Thư viện Trận, áp giống bấm ở Thư viện (`pickItem`); ẩn ở `?dienvo=gm`.
+  - **Bộ chỉnh A**: khóa mờ, chờ DV2-1c.
+  - Icon **Mở**: mở palette Ctrl/⌘+K.
+  - Icon **Lưu**: chép liên kết kịch bản, như Chia sẻ.
+  - Icon **Chạy**: chạy Kiểm toàn bộ (`startCheck`/`useCheckBusy` ở `CheckButton.tsx`).
+  - Nút thu gọn cột thành icon + phím.
+- **Thư viện**:
+  - Số đếm đặt trong ô bo; mỗi nhóm có icon của loại mục.
+  - Dòng con thụt vào, có nét nối.
+  - Mục đang chọn nền kim tuyến, ★ kim.
+  - Ô tìm có icon kính lúp và nút xóa.
+  - Ba nút Thêm/Nhân bản/Xóa khóa mờ.
+- **Ô sân**:
+  - Khung mực xanh thẫm `--u-tm-frame`, bo góc; phần giấy quanh ô do bóng đổ 100vmax của ô sân tô.
+  - Nút chế độ sân hình viên thuốc; nút đang chọn viền kim tuyến.
+  - Góc phải là **công cụ sân** (`StageTools.tsx`):
+    - Dời (kéo trái = dời; `DvCamera.leftPan` → `bindFreeCam(…, leftPan)`).
+    - Xoay (kéo trái = xoay, mặc định).
+    - Căn tâm (`DvViewer.reframe()`).
+    - Lưới (`DvViewer.setGrid`; uniform `gridK` của `SoiSet`, tắt thì còn trục mờ).
+    - Dời và Xoay khóa khi không ở camera Tự do; Căn tâm và Lưới chỉ dùng ở Soi.
+  - **Trục số mét** dọc mép lưới:
+    - Cách tính (`game/dienvo/axes.ts`, `axisTicks`): bắn tia qua mép dưới/phải ô sân xuống sàn, chiếu các mốc chẵn trở lại màn hình.
+    - Vẽ bằng 36 thẻ DOM dùng lại (0 draw), lọc số chen nhau (cách ≥ 24 px).
+    - Trục sâu tới ±12 m. Số 0 nằm ngang tâm lưới (chỗ đứng nhà của đối tượng), không theo người lao tới.
+- **Hình nộm gỗ** (`game/dienvo/woodDummy.ts`, chỉ ở Soi nhân vật/clip/chiêu):
+  - Cọc luyện công dựng thủ tục: thân, hai tay chữ V, tay giữa, chân gập, đai dây, chân chữ X có thanh chống.
+  - Một lưới gộp có màu đỉnh + một vật liệu node TSL vân gỗ, nên mỗi cái 1 draw (+ bóng).
+  - Nó thay PHẦN HÌNH của quái thử: `Entities.monSwap` (null ngoài phòng tập) ẩn model, bảng tên và thanh máu; mô phỏng không đổi.
+  - Hình nộm đi theo vị trí vẽ của model (bị đẩy lùi thì lùi theo) và quay mặt về nhân vật.
+  - Không có vòng đỏ (đỏ chỉ dành cho vạch báo của địch). Dấu cộng dồn nhỏ trên đầu vẫn hiện vì có ích khi thử chiêu.
+- **Thanh thời gian**:
+  - Transport là các ô vuông mực; Chạy/Dừng gộp một nút, ô kim tuyến khi đang chạy.
+  - Đồng hồ dạng `00:02,400 / 00:06,000` (`timecode`), tốc độ là ô chọn `×1,00`.
+  - Thước có vạch phụ (`minorTicks`).
+  - Mỗi hàng: mắt (ẩn/hiện thanh của hàng, chỉ phần nhìn), khóa (khóa mờ, DV2-3), số thứ tự, icon loại sự kiện, tên.
+  - Thanh màu kim / ngọc (`--u-tm-celadon`) / xám; playhead kim tuyến có núm tam giác.
+- **Thanh tra**:
+  - Đầu cột có A/B khóa mờ (DV2-1c).
+  - Tiêu đề mục có icon và mũi tên gập.
+  - Thanh trượt mảnh kim tuyến, núm tròn, ô số bo góc, chấm kim "đã đổi".
+  - Không hiện chỉ số mô phỏng mới (ATK/HP…); nếu sau này có thì CHỈ ĐỌC.
+- **Chân**:
+  - Chấm tròn ngọc/hổ phách, vạch ngăn mảnh.
+  - Thêm **bộ nhớ** (heap JS, `performance.memory`, chỉ Chromium; không có thì ẩn). Không có CPU% vì trình duyệt không cho đọc rẻ.
+- **Token mới** (`ui/u2/tokens.css`): `--u-tm-frame`, `--u-tm-gold-soft`, `--u-tm-celadon`, `--u-tm-ok-dot`, `--u-tm-font-head`, `--u-tm-font-body`.
+- **Bo góc**: CSS vỏ chỉ bo qua `--dv-r`/`--dv-r-s`/`--dv-r-pill` (test `shell.test.tsx`, `inspect.test.tsx`).
+- **Màn ≤ 700 px**: ẩn tranh mực và cụm công cụ thanh trên; ngăn kéo đáy giữ như cũ.
+- **Khác concept, có chủ ý**:
+  - Không vòng đỏ dưới hình nộm.
+  - Chữ tiếng Việt qua i18n.
+  - Nhân vật là model v4 thật, không phải tranh AI.
+  - Sân Soi là nền trung tính, không có sân gạch, cổng hay núi.
+  - Thư viện chưa có nhóm con lồng nhau, vì dữ liệu Thư viện chỉ có một cấp.
+
 ## Kiểm toàn bộ (Đ4)
 
 Hai cách chạy cùng một trình tự: Soi mỗi loại đối tượng (nhân vật, clip, chiêu, quái, Ải Chủ, món đồ; DV2-0c) → Thanh thời gian (Dừng → Bước 1 → đồng hồ tăng đúng 1/60 s ± 0,002) → các đấu trường phát lại (Hình nộm, Thí Luyện, Quái, Ải Chủ, Tháp, Luận Đạo) → mọi mục của Thanh tra (mô-đun Trận) → Thư viện của Chiêu, Nhân vật, Quái, Vật phẩm (chọn mục đầu: lựa chọn đúng mô-đun và viền chọn hiện; mục không phải cảnh đưa sân sang Soi) → Thanh tra (DV2-1b, bước `insp`: đổi núm số đầu của mô-đun Trận qua `editKnob` → đã đổi + chấm kim hiện → hoàn tác về giá trị cũ, ngăn về độ sâu cũ; bộ đo 1 s có mẫu; sổ núm chưa có nhóm `cam.`/`stage.` thì dùng tạm nguồn mẫu; logic `apps/client/src/ui/dienvo/inspect/selfCheck.ts`) → Chơi tay (tải lại trang) → mục Chơi tay, Thời gian/Camera, HUD ở Chơi tay.
@@ -198,8 +262,8 @@ Chân vỏ (`apps/client/src/ui/dienvo/shell/Footer.tsx`, số từ `game/dienvo
 | `apps/client/src/base/flags.ts` | cờ `dienvo`, `dienvoGm` (chỉ DEV) |
 | `apps/client/src/base/tune.ts` | sổ núm `tunables()` / `tuneRegistry` (sổ chỉ có khi DEV + phòng tập); `__dienvo.tune` ở `game/dienvo/tune.ts` |
 | `apps/client/src/game/engine/frameLoop.ts` | cổng `import.meta.env.DEV && FLAGS.dienvo` rồi `import('../dienvo/mount')` |
-| `apps/client/src/game/dienvo/` | logic không React: `mount.ts` (điểm vào: `mountDienVo` phát lại, `mountDienVoAction` chơi tay), `scene.ts`, `transport.ts`, `camera.ts` + `freeCam.ts`, `anim.ts`, `hud.ts` + `dmgShot.ts`, `layers.ts`, `palette.ts`, `meters.ts`, `reload.ts`, `gm.ts`, `modules.ts` (trạng thái vỏ), `library.ts` (Thư viện) + `selection.ts` (đối tượng đang chọn), `undo.ts` (hoàn tác) + `probe.ts` (bộ đo), `status.ts`, `action.ts` (núm Chơi tay), `uiScreens.ts` (Màn UI), `check.ts` + `errlog.ts` (Kiểm toàn bộ), `field.ts` (chế độ sân), `viewer.ts` + `soiSet.ts` (Soi), `ticks.ts` (chuỗi `devTick`), `viewOffset.ts` (căn tâm camera vào ô sân), `crowd.ts` + `crowdSteer.ts` (bầy quái giả của spike Biển Quái H0, qua móc `Game.devTick`; dựng bầy bằng `game/action/crowdKit.ts` dùng chung với sân khấu Biển Quái) |
-| `apps/client/src/ui/dienvo/` | vỏ React `apps/client/src/ui/dienvo/shell/` (`Workbench`, `ModuleBar`, `FieldBar`, `Library`, `Inspector`, `TimelineDock`, `Footer`, `keys.ts`, `shell.css`) + phần chung của Thanh tra `apps/client/src/ui/dienvo/inspect/` (`InspectBody` tiêu đề/mục/phím hoàn tác, `controls.tsx` + `num.ts` điều khiển chuẩn, `source.ts` nguồn núm, `KnobPanel`, `ProbePanel`, `NotesPanel`, `selfCheck.ts`, `inspect.css`) + nhóm của Thanh tra theo kit `tm` (`StatusBar`, `ShareButton`, `TimeGroup` (Thời gian + Camera), `SceneGroup`, `AnimGroup`, `HudGroup`, `LayersGroup`, `GmGroup`, `ActionGroup`, `SwordGroup`, `UiGroup`, `CheckButton`, `Palette`, `share.ts`); chuỗi `dienvo.*` ở `vi.ui.json` |
+| `apps/client/src/game/dienvo/` | logic không React: `mount.ts` (điểm vào: `mountDienVo` phát lại, `mountDienVoAction` chơi tay), `scene.ts`, `transport.ts`, `camera.ts` + `freeCam.ts`, `anim.ts`, `hud.ts` + `dmgShot.ts`, `layers.ts`, `palette.ts`, `meters.ts`, `reload.ts`, `gm.ts`, `modules.ts` (trạng thái vỏ), `library.ts` (Thư viện) + `selection.ts` (đối tượng đang chọn), `undo.ts` (hoàn tác) + `probe.ts` (bộ đo), `status.ts`, `action.ts` (núm Chơi tay), `uiScreens.ts` (Màn UI), `check.ts` + `errlog.ts` (Kiểm toàn bộ), `field.ts` (chế độ sân), `viewer.ts` + `soiSet.ts` (Soi) + `woodDummy.ts` (hình nộm gỗ) + `axes.ts` (trục số mét), `ticks.ts` (chuỗi `devTick`), `viewOffset.ts` (căn tâm camera vào ô sân), `crowd.ts` + `crowdSteer.ts` (bầy quái giả của spike Biển Quái H0, qua móc `Game.devTick`; dựng bầy bằng `game/action/crowdKit.ts` dùng chung với sân khấu Biển Quái) |
+| `apps/client/src/ui/dienvo/` | vỏ React `apps/client/src/ui/dienvo/shell/` (`Workbench`, `ModuleBar`, `FieldBar`, `StageTools`, `Library`, `Inspector`, `TimelineDock`, `Footer`, `Deco` (tranh mực + icon), `keys.ts`, `shell.css`) + phần chung của Thanh tra `apps/client/src/ui/dienvo/inspect/` (`InspectBody` tiêu đề/mục/phím hoàn tác, `controls.tsx` + `num.ts` điều khiển chuẩn, `source.ts` nguồn núm, `KnobPanel`, `ProbePanel`, `NotesPanel`, `selfCheck.ts`, `inspect.css`) + nhóm của Thanh tra theo kit `tm` (`StatusBar`, `ShareButton`, `TimeGroup` (Thời gian + Camera), `SceneGroup`, `AnimGroup`, `HudGroup`, `LayersGroup`, `GmGroup`, `ActionGroup`, `SwordGroup`, `UiGroup`, `CheckButton`, `Palette`, `share.ts`); chuỗi `dienvo.*` ở `vi.ui.json` |
 | `apps/client/src/game/action/actionStage.ts` | điểm cắm của đấu trường Chơi tay: `devPre`, `camOverride` (null = game thường) |
 | `apps/client/src/game/idle/stage.ts` | điểm cắm của phòng tập: `camForce`, `camOverride` (null = game thường), `devCutin()` (chỉ phòng tập gọi) |
 | `apps/client/src/dienvoGate.test.ts` | chỉ `frameLoop.ts` được nạp phòng tập, ngay sau cổng DEV |

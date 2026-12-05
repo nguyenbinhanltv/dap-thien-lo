@@ -214,6 +214,13 @@
   --u-tm-root-hoa: #85706a;
   --u-tm-root-tho: #8d7d58;
   --u-tm-root-loi: #7f74a6;
+  /* Diễn Võ Trường (DV2-V, khớp concept dv2-1): khung sân mực xanh, thanh kim nhạt/ngọc nhạt của track, chấm số đo, chữ có chân */
+  --u-tm-frame: #1f2e2c; /* viền ô sân: mực xanh đậm */
+  --u-tm-gold-soft: #d3b877; /* thanh track/thanh trượt kim nhạt */
+  --u-tm-celadon: #86a89a; /* thanh track ngọc nhạt */
+  --u-tm-ok-dot: #5f9e72; /* chấm "đạt" của dải số đo */
+  --u-tm-font-head: var(--u-font-head);
+  --u-tm-font-body: var(--u-font-body);
 
   /* ── Giá trị chuyển từ bộ khung cửa sổ cũ: tên đổi, giá trị GIỮ NGUYÊN (U2-8) ── */
   --u-p-night: #1a2938;
