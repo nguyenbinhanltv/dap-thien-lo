@@ -226,21 +226,32 @@ export function gameCamDist(c: GameCam, top = 0): number {
  * về bắc). Phát lại: `DIRECTOR_DEFAULT` ở khoảng cách gốc. Khung tâm vào quái là trường hợp TỐT nhất: trong trận quái còn lệch khỏi tâm.
  * `ty` của game tính từ mặt sân (sân khấu cộng độ cao mặt đất khi đặt camera); `groundY` cộng thêm khi cần tọa độ thế giới (thử khung).
  * `top` > 0 (đỉnh model so với mặt đất của Ải Chủ / tinh anh cao, `MonBench.camTop`): áp khung boss ĐÍCH (hệ số lùi + nâng tâm nhìn) đúng như camera game.
+ * `ahead` > 0 (phòng camera DV2-6b, "boss lệch xa"): quái đứng XA hơn tâm khung `ahead` m theo hướng nhìn (tâm khung = người chơi lùi về phía camera),
+ * như trong trận khi Ải Chủ đứng sau người chơi; khung boss tính đúng phần lệch đó (`tallNeedDist`, kẹp `aheadMax`). 0 = tâm khung là quái (cũ).
+ * Đọc `FOLLOW` / `HORDE_FOLLOW` / `DIRECTOR_DEFAULT` lúc gọi, nên núm `cam.action` / `cam.horde` / `cam.replay` áp ngay.
  */
-export function gameCamPose(c: GameCam, at: { x: number; z: number }, yaw: number, groundY = 0, top = 0): DirectorPose {
+export function gameCamPose(c: GameCam, at: { x: number; z: number }, yaw: number, groundY = 0, top = 0, ahead = 0): DirectorPose {
+  const fx = Math.sin(yaw) * ahead;
+  const fz = Math.cos(yaw) * ahead;
   if (c === 'replay') {
     const d = DIRECTOR_DEFAULT;
-    const p = { tx: at.x, ty: 1.2, tz: at.z, dist: d.baseDist, yaw, pitch: d.pitch, fov: d.fov };
+    const p = { tx: at.x - fx, ty: 1.2, tz: at.z - fz, dist: d.baseDist, yaw, pitch: d.pitch, fov: d.fov };
     const mul = top > 0 ? tallMul(p, [{ x: at.x, z: at.z, top }], d.baseDist) : 1;
     return { ...p, ty: groundY + p.ty + tallLift(mul, d.baseDist), dist: d.baseDist * mul };
   }
   const prof: FollowProfile = c === 'horde' ? HORDE_FOLLOW : FOLLOW;
   const p = followPose({ x: 0, z: 0, yaw: 0, moving: false }, 1, GAME_ASPECT, 1, prof);
-  if (top > 0) applyTall(p, tallMul(p, [{ x: 0, z: 0, top }], p.dist), 1);
+  // hệ của followPose: người chơi ở gốc, camera nhìn theo `prof.yaw`; quái lệch xa `ahead` m theo hướng nhìn đó
+  const lx = Math.sin(prof.yaw) * ahead;
+  const lz = Math.cos(prof.yaw) * ahead;
+  if (top > 0) applyTall(p, tallMul(p, [{ x: lx, z: lz, top }], p.dist), 1);
   const da = yaw - prof.yaw;
   const cs = Math.cos(da);
   const sn = Math.sin(da);
-  return { ...p, tx: at.x + p.tx * cs + p.tz * sn, ty: p.ty + groundY, tz: at.z - p.tx * sn + p.tz * cs, yaw };
+  // xoay quanh quái rồi đặt quái vào `at`
+  const rx = p.tx - lx;
+  const rz = p.tz - lz;
+  return { ...p, tx: at.x + rx * cs + rz * sn, ty: p.ty + groundY, tz: at.z - rx * sn + rz * cs, yaw };
 }
 
 /** Kết quả thử khung: lọt hết không, phần chiều cao khung model chiếm, phần tràn lớn nhất (NDC; 0 = vừa mép). */
@@ -406,26 +417,45 @@ export class MonBench {
     this.fitAll(groundY, at, yaw, v.root.rotation.y);
   }
 
-  /** Thử khung ở mọi camera game (tâm khung = gốc quái `at`). */
+  /** Quái đứng xa tâm khung chừng này mét theo hướng nhìn khi thử khung (phòng camera DV2-6b; 0 = tâm khung là quái). */
+  ahead = 0;
+  /** Tham số của lần thử khung gần nhất (để `refit` khi núm `cam.*` đổi). */
+  private fitArgs: { groundY: number; at: { x: number; z: number }; yaw: number; modelYaw: number } | null = null;
+
+  /** Thử khung ở mọi camera game (tâm khung = gốc quái `at`, hoặc lùi `ahead` m về phía camera). */
   fitAll(groundY: number, at: { x: number; z: number }, yaw: number, modelYaw: number): void {
     const s = this.size;
     this.fits = {};
     if (!s) return;
+    this.fitArgs = { groundY, at: { x: at.x, z: at.z }, yaw, modelYaw };
     const v = this.view;
     const base = { x: at.x, y: v ? v.root.position.y : groundY, z: at.z };
     const top = this.camTop(groundY);
     this.dists = {};
     for (const c of GAME_CAMS) {
-      const pose = gameCamPose(c, at, yaw, groundY, top);
+      const pose = gameCamPose(c, at, yaw, groundY, top, this.ahead);
       this.fits[c] = frameFit(pose, s, base, modelYaw);
       this.dists[c] = Math.round(pose.dist * 10) / 10;
     }
+  }
+
+  /** Thử khung lại với tham số lần trước (núm `cam.*` / độ lệch `ahead` vừa đổi); false khi chưa đo. */
+  refit(): boolean {
+    const a = this.fitArgs;
+    if (!a || !this.size) return false;
+    this.fitAll(a.groundY, a.at, a.yaw, a.modelYaw);
+    return true;
   }
 
   /**
    * Đỉnh quái mà camera GAME dùng cho khung boss (bossFrame.ts `tallTopOf`: Ải Chủ / tinh anh, `height` của model đã nạp + độ bay lơ lửng);
    * 0 = quái không làm camera đổi (quái lính, quái thấp hơn ngưỡng). Khác `size.top` (đo từng đỉnh lưới) ở chỗ đây là số rẻ game có mỗi khung.
    */
+  /** Mặt sân của lần thử khung gần nhất (0 = chưa thử). */
+  get fitGround(): number {
+    return this.fitArgs?.groundY ?? 0;
+  }
+
   camTop(groundY: number): number {
     const v = this.view;
     if (!v) return 0;

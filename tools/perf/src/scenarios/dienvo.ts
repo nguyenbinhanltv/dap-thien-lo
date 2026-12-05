@@ -26,8 +26,8 @@ import type { DienVoFxMeasure, DienVoFxRow, DienVoG1, DienVoMonRow } from '../li
 
 /** Giữ khớp DV_ARENAS / DV_SECTIONS / ACTION_SECTIONS / DV_MODULES của client (công cụ không import mã client). */
 const REPLAY_ARENAS = ['dummy', 'stage', 'monster', 'boss', 'tower', 'pvp'];
-const SECTIONS = ['scene', 'play', 'fx', 'time', 'hud', 'ui'];
-const ACTION_SECTIONS = ['play', 'time', 'hud'];
+const SECTIONS = ['scene', 'play', 'fx', 'time', 'hud', 'ui', 'cam', 'log'];
+const ACTION_SECTIONS = ['play', 'time', 'hud', 'log'];
 const MODULES = ['battle', 'skill', 'char', 'monster', 'item', 'check'];
 /** Giữ khớp SOI_STEPS (check.ts) và STEP_SEC (transport.ts). */
 const SOI_KINDS = ['char', 'clip', 'skill', 'monster', 'boss', 'item'];
@@ -1279,6 +1279,69 @@ export default {
       await wait(500);
       await shoot(`sec:${k}`, from);
     }
+
+    // 2b) API agent (DV2-6b): chuỗi lệnh chuẩn pick → knob → run → read → shot KHÔNG qua UI, cộng nhật ký trận (tua tới một dòng) và phòng camera
+    //     (xem trước khung boss). Ảnh từ `shot.cell` ra thư mục out (không ghi vào repo).
+    const api = await (async () => {
+      const from = all.length;
+      const res = await pg.evaluate(async () => {
+        const a = window.__dienvo!.api;
+        // nhật ký trận của đấu trường Phát lại đang chạy: tua tới dòng giữa
+        const ev = a.events.list();
+        const mid = ev[Math.floor(ev.length / 2)];
+        const seek = mid ? await a.events.seek(mid.i) : null;
+        // pick → knob → run → read → shot
+        await a.pick.field('soi');
+        const boss = a.pick.list('boss', '', 1)[0];
+        const pick = boss ? await a.pick.boss(boss.id) : null;
+        const dist0 = a.knob.get('cam.action', 'dist');
+        const dist1 = a.knob.set('cam.action', 'dist', 14);
+        const cam = await a.camRoom.previewBoss({ cam: 'action', timeoutMs: 30_000 });
+        const probe = await a.run.probe(500);
+        const state = a.read.state();
+        const shot = await a.shot.cell({ scale: 0.5 });
+        a.knob.reset('cam.action');
+        a.camRoom.frame(false);
+        // mã lỗi rõ (không khai báo hàm có tên trong evaluate: tsx chèn `__name` không có trong trang)
+        const codes: string[] = [];
+        for (const f of [() => a.pick.monster('khong_co_quai_nay'), () => a.knob.set('cam.action', 'khong_co', 1)]) {
+          try {
+            await f();
+            codes.push('none');
+          } catch (e) {
+            codes.push(String((e as { code?: string }).code ?? 'no-code'));
+          }
+        }
+        return {
+          version: a.version,
+          help: a.help().length,
+          events: ev.length,
+          seek: seek && mid ? { row: mid.i, k: mid.k, frame: mid.frame, at: seek.frame } : null,
+          pick: pick?.sel ?? null,
+          knob: { dist0, dist1, back: a.knob.get('cam.action', 'dist') },
+          cam: { mon: cam.mon, measured: cam.measured, camTop: cam.camTop, fits: cam.fits },
+          probe: !!probe,
+          state: { field: state.field, sel: state.sel, stage: state.stage },
+          shot: { w: shot.w, h: shot.h, draws: shot.draws, dataUrl: shot.dataUrl },
+          errs: { notFound: codes[0], badKnob: codes[1] },
+        };
+      });
+      const shotFile = `${tag}-api-shot.png`;
+      fs.writeFileSync(path.join(r.out, shotFile), Buffer.from(res.shot.dataUrl.split(',')[1] ?? '', 'base64'));
+      const bad: string[] = [];
+      if (!res.seek || Math.abs(res.seek.at - res.seek.frame) > 2) bad.push(`events.seek lệch khung (${JSON.stringify(res.seek)})`);
+      if (!res.pick) bad.push('pick.boss: Thư viện không có Ải Chủ');
+      if (res.knob.dist1 !== 14 || res.knob.back !== res.knob.dist0) bad.push(`knob cam.action.dist ${JSON.stringify(res.knob)}`);
+      if (!res.cam.measured) bad.push('camRoom.previewBoss chưa đo xong');
+      if (res.shot.w < 100 || res.shot.h < 100) bad.push(`shot.cell ${res.shot.w}×${res.shot.h}`);
+      if (res.errs.notFound !== 'not_found' || res.errs.badKnob !== 'not_found') bad.push(`mã lỗi ${JSON.stringify(res.errs)}`);
+      for (const b of bad) all.push(`api: ${b}`);
+      console.log(
+        `  api v${res.version}: ${res.help} lệnh · nhật ký ${res.events} dòng, tua dòng ${res.seek?.row} (${res.seek?.k}) khung ${res.seek?.frame} → ${res.seek?.at} · boss ${res.pick?.id} cao ${res.cam.camTop} m · ảnh ${res.shot.w}×${res.shot.h} draw ${res.shot.draws} · ${bad.length ? `HỎNG ${bad.length}` : 'ok'}`,
+      );
+      await shoot('api', from);
+      return { ...res, shot: { w: res.shot.w, h: res.shot.h, draws: res.shot.draws, file: shotFile }, ok: bad.length === 0 };
+    })();
     // 3) Chơi tay: trang tải lại sang ActionStage
     {
       const from = all.length;
@@ -1463,6 +1526,7 @@ export default {
       mon: monRows.length,
       fx: { shots: fxShots, rows: fxRows, edit: fxEditRes, measure: fxMeasure, strike: fxStrike },
       c80,
+      api,
     };
     writeJson(r.out, 'report.json', report);
     const md = [
@@ -1545,6 +1609,8 @@ export default {
       ...failed.map((f) => `- hỏng ${f.step}: ${f.why.join(', ')}`),
       '',
       errors.length ? `## Lỗi console (${errors.length})\n\n` + errors.map((e) => `- ${e}`).join('\n') : 'Lỗi console: 0.',
+      '',
+      `API agent (DV2-6b) v${api.version}: ${api.ok ? 'pick → knob → run → read → shot chạy không qua UI' : 'HỎNG (xem lỗi console)'} · ${api.help} lệnh · nhật ký ${api.events} dòng, tua khung ${api.seek?.frame} → ${api.seek?.at} · khung boss ${api.pick?.id ?? '-'} ${api.cam.measured ? 'đo xong' : 'chưa đo'} · ảnh ${api.shot.file}.`,
       '',
       `## Mô-đun Quái: Chạy tất cả quái (${monRows.length} mục)`,
       '',

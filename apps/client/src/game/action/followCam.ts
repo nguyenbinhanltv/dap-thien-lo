@@ -11,16 +11,42 @@ import { clampZoom, type DirectorPose } from '../idle/director';
 import type { StageCam } from '../idle/stagePresenter';
 import type { ZoomTarget } from '../idle/stageZoom';
 import { stepTallMul, tallLift, tallMul, type TallFoe } from '../camera/bossFrame';
+import { tunables } from '../../base/tune';
+
+/**
+ * Núm camera Chơi tay (Diễn Võ Trường, mô-đun Trận, phòng camera DV2-6b): khoảng cách / góc nghiêng / FOV gốc của `FOLLOW`. Giá trị gốc = số của
+ * game; ngoài phòng tập và ở bản build là object hằng (FOLLOW đọc qua getter, không đổi gì).
+ */
+export const CAM_ACTION = tunables('cam.action', {
+  /** 12 m: người chơi cao ~15% chiều cao khung 1280×720 (PR8; 15 m cũ làm nhân vật và quái quá nhỏ). */
+  dist: { v: 12, min: 4, max: 40, step: 0.5, unit: 'm', label: 'dienvo.knob.camAction.dist' },
+  pitch: { v: 0.95, min: 0.2, max: 1.5, step: 0.01, unit: 'rad', label: 'dienvo.knob.camAction.pitch' },
+  /** FOV dọc (độ); màn dọc cũng dùng số này (`fovPortrait` = `fov`: không đổi theo tỉ lệ khung). */
+  fov: { v: 40, min: 20, max: 80, step: 1, unit: '°', label: 'dienvo.knob.camAction.fov' },
+});
+
+/** Núm camera Biển Quái (khung xa `HORDE_FOLLOW`, phòng camera DV2-6b); giá trị gốc = bộ số H3. */
+export const CAM_HORDE = tunables('cam.horde', {
+  dist: { v: 26, min: 8, max: 60, step: 0.5, unit: 'm', label: 'dienvo.knob.camHorde.dist' },
+  pitch: { v: 1.0, min: 0.2, max: 1.5, step: 0.01, unit: 'rad', label: 'dienvo.knob.camHorde.pitch' },
+  fov: { v: 40, min: 20, max: 80, step: 1, unit: '°', label: 'dienvo.knob.camHorde.fov' },
+});
 
 export const FOLLOW = {
   /** Camera đứng phía nam nhìn về bắc (−z), như khung sân khấu idle. */
   yaw: Math.PI,
-  pitch: 0.95,
-  /** 12 m: người chơi cao ~15% chiều cao khung 1280×720 (PR8; 15 m cũ làm nhân vật và quái quá nhỏ). */
-  dist: 12,
+  /** Góc nghiêng / khoảng cách / FOV đọc sống từ núm `cam.action` (getter: chỉnh ở phòng tập thấy ngay; ngoài phòng tập là hằng 0,95 / 12 / 40). */
+  get pitch(): number {
+    return CAM_ACTION.pitch;
+  },
+  get dist(): number {
+    return CAM_ACTION.dist;
+  },
   /** Màn dọc: lùi thêm tối đa chừng này lần để bầy quái hai bên vẫn trong khung (FOV dọc cố định nên khung hẹp ngang); 390×844 = 15 m. */
   portraitMax: 1.25,
-  fov: 40,
+  get fov(): number {
+    return CAM_ACTION.fov;
+  },
   /** Độ cao điểm nhìn so với mặt đất (m). */
   ty: 1.2,
   /** Nhìn trước theo hướng chạy (m). */
@@ -33,7 +59,9 @@ export const FOLLOW = {
   /** Zoom xa nhất (= `ZOOM.max` của sân khấu idle). */
   zoomMax: 1.3,
   /** FOV dọc khi màn dọc hẳn (rộng/cao ≤ 0,5); bằng `fov` = không đổi theo tỉ lệ khung. */
-  fovPortrait: 40,
+  get fovPortrait(): number {
+    return CAM_ACTION.fov;
+  },
   /**
    * Dời tâm nhìn về phía camera (m) ở MỌI tỉ lệ khung (#C35): 1,1 m đưa ngực người chơi từ 51% lên ~42% chiều cao khung 1280×720, thấy thêm ~1,3 m
    * mặt đất phía camera trên mép thanh chiêu (~69%), đổi lại bớt ~1 m phía xa (mép trên khung từ ~8,5 m còn ~7 m về bắc; bầy đuổi từ mọi phía nên hai phía cân hơn).
@@ -68,8 +96,16 @@ export type FollowProfile = { readonly [K in keyof typeof FOLLOW]: number };
  */
 export const HORDE_FOLLOW: FollowProfile = {
   ...FOLLOW,
-  pitch: 1.0,
-  dist: 26,
+  // góc nghiêng / khoảng cách / FOV đọc sống từ núm `cam.horde` (getter đặt SAU `...FOLLOW` nên thay bản sao giá trị của FOLLOW)
+  get pitch(): number {
+    return CAM_HORDE.pitch;
+  },
+  get dist(): number {
+    return CAM_HORDE.dist;
+  },
+  get fov(): number {
+    return CAM_HORDE.fov;
+  },
   portraitMax: 1.38,
   fovPortrait: 54,
   // khung xa Biển Quái giữ nguyên bộ số H3: không dời ở màn ngang, không kéo theo Ải Chủ (Ải Chủ Biển Quái đi giữa bầy)

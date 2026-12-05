@@ -1,0 +1,25 @@
+/* Phòng camera + Nhật ký trận (DV2-6b): mục của Thanh tra mô-đun Trận. Chỉ token --u-tm-*; kim tuyến cho dòng đang chọn; không đỏ/cam; chữ ≥ 12 px. */
+.dv-camroom { display: grid; gap: 6px; }
+.dv-camroom-base { width: 100%; border-collapse: collapse; font-size: 12px; font-variant-numeric: tabular-nums; }
+.dv-camroom-base th, .dv-camroom-base td { padding: 2px 3px; text-align: right; border-bottom: 1px solid var(--u-tm-paper-line); white-space: nowrap; }
+.dv-camroom-base thead th { font-weight: 600; color: var(--u-tm-ink-dim); text-align: center; }
+.dv-camroom-base tbody th { font-weight: 600; text-align: left; }
+.dv-camroom-base tr[aria-current='true'] { background: color-mix(in srgb, var(--u-tm-gold) 16%, transparent); }
+.dv-camroom-base tr[data-fits='false'] td:last-child { color: var(--u-tm-gold-deep); font-weight: 700; }
+.dv-camroom-boss { align-items: center; gap: 6px; font-size: 12px; }
+.dv-camroom-boss .dv-k-range { flex: 1 1 80px; min-width: 60px; }
+.dv-camroom-boss output { min-width: 44px; font-variant-numeric: tabular-nums; }
+
+.dv-log { display: grid; gap: 6px; }
+.dv-log-filter { flex-wrap: wrap; gap: 2px; }
+.dv-log-q { flex: 1 1 90px; min-width: 70px; padding: 1px 6px; font: inherit; font-size: 12px; color: var(--u-tm-ink); background: var(--u-tm-paper); border: 1px solid var(--u-tm-paper-line); border-radius: var(--dv-r-s); }
+.dv-log-list { max-height: 320px; margin: 0; padding: 0; overflow-y: auto; list-style: none; border-top: 1px solid var(--u-tm-paper-line); }
+.dv-log-list li { border-bottom: 1px solid var(--u-tm-paper-line); }
+.dv-log-list li[aria-current='true'] { background: color-mix(in srgb, var(--u-tm-gold) 16%, transparent); box-shadow: inset 2px 0 0 var(--u-tm-gold); }
+.dv-log-list button { display: grid; grid-template-columns: 64px 64px 1fr; gap: 4px; width: 100%; padding: 2px 4px; font: inherit; font-size: 12px; text-align: left; color: var(--u-tm-ink); background: none; border: 0; cursor: pointer; }
+.dv-log-list button:hover:not(:disabled) { background: color-mix(in srgb, var(--u-tm-gold) 10%, transparent); }
+.dv-log-list button:disabled { color: var(--u-tm-ink-dim); cursor: progress; }
+.dv-log-t { font-variant-numeric: tabular-nums; color: var(--u-tm-ink-dim); }
+.dv-log-k { font-weight: 600; }
+.dv-log-x { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.dv-log-list li[data-group='death'] .dv-log-k { color: var(--u-tm-gold-deep); }

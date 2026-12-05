@@ -44,6 +44,14 @@ import { DvDebugDraw } from './debugDraw';
 import { DvMonApi } from './monApi';
 import { DvLoco } from './locomotion';
 import { DvSideView, sideRect } from './sideView';
+import { DvEventLog, type ActionLogSrc } from './eventLog';
+import { DvCamRoom } from './camRoom';
+import { DvShot } from './shot';
+import { makeDvApi } from './api';
+import type { DvApi } from './apiTypes';
+import { startCheck } from '../../ui/dienvo/CheckButton';
+import { checkSteps } from './check';
+import { currentScenarioUrl } from '../../ui/dienvo/inspect/PresetPanel';
 
 export interface DienVoCtx {
   eng: Game;
@@ -128,6 +136,29 @@ export interface DienVoCtx {
    * (chỉ đọc ở mô-đun Chiêu), `fx.kfBusy`/`fx.kfJobs`/`fx.kfDrop`, `tris`.
    */
   fxMeter: DvFxMeter;
+  /**
+   * Mặt API agent thống nhất (DV2-6b, api.ts / apiTypes.ts): cùng các nhóm phơi thẳng ở `__dienvo` bên dưới. Nhóm cũ ở trên giữ nguyên (bí danh);
+   * bảng lệnh: `__dienvo.help()`.
+   */
+  api: DvApi;
+  readonly version: string;
+  help: DvApi['help'];
+  /** Chọn đối tượng / chế độ sân / mô-đun. */
+  pick: DvApi['pick'];
+  /** Sổ núm + bộ chỉnh A/B. */
+  knob: DvApi['knob'];
+  /** Chạy kịch bản (Phòng di chuyển, Chạy tất cả chiêu/quái, đòn quái, bộ đo, Kiểm toàn bộ). */
+  run: DvApi['run'];
+  /** Đọc số đo / trạng thái / kết quả gần nhất. */
+  read: DvApi['read'];
+  /** Chụp ảnh ô sân / canvas / tờ ảnh bên hông (data URL). */
+  shot: DvApi['shot'];
+  /** Phòng camera (khung camera game trên sân Soi, khung boss, tràn khung). */
+  camRoom: DvApi['camRoom'];
+  /** Nhật ký sự kiện trận (API). */
+  events: DvApi['events'];
+  /** Nhật ký sự kiện trận (lớp; Thanh tra mục Nhật ký trận). */
+  eventLog: DvEventLog;
 }
 
 /** Lựa chọn từ URL (`sel=`, `owner=`) đặt một lần khi gắn bảng (trước lựa chọn đã nhớ của Thư viện). */
@@ -154,7 +185,20 @@ type StageCtx = Omit<
   | 'loco'
   | 'side'
   | 'fxMeter'
+  | 'api'
+  | 'version'
+  | 'help'
+  | 'pick'
+  | 'knob'
+  | 'run'
+  | 'read'
+  | 'shot'
+  | 'camRoom'
+  | 'events'
+  | 'eventLog'
 > & {
+  /** Nguồn nhật ký trận của Chơi tay (null ở sân khấu phát lại). */
+  actLog: ActionLogSrc | null;
   dispose(): void;
 };
 
@@ -296,14 +340,66 @@ function mountPanel(eng: Game, make: (fps: () => number) => StageCtx): void {
     ctx.fx.lib = lib;
     ctx.fx.viewer = ctx.viewer;
   }
+  // chụp ảnh cho agent (DV2-6b): cùng chỗ đọc điểm ảnh của phép đo FX (ngay sau khi vẽ, trước khung nhỏ bên hông)
+  const shot = new DvShot({
+    canvas: eng.renderer.domElement,
+    cell: () => (ctx.shell.shown ? (ctx.view.el?.getBoundingClientRect() ?? null) : null),
+    draws: () => Math.max(0, eng.lastRender.drawCalls - dbg.cost()),
+  });
   eng.devPostRender = side
     ? () => {
         fxMeter.post();
+        shot.post();
         side.render(1 / 60);
       }
-    : () => fxMeter.post();
+    : () => {
+        fxMeter.post();
+        shot.post();
+      };
   ctx.side = side;
   ctx.loco = ctx.act && side ? new DvLoco({ eng, act: ctx.act, time: ctx.time, probe, presets: ctx.presets, side, me }) : null;
+  // nhật ký sự kiện trận + phòng camera + mặt API agent (DV2-6b)
+  const wait = (ms: number): Promise<void> => new Promise((r) => window.setTimeout(r, ms));
+  const eventLog = new DvEventLog({
+    replay: () => ctx.stage,
+    action: ctx.actLog,
+    time: ctx.time,
+    frame: () => new Promise((r) => requestAnimationFrame(() => r())),
+  });
+  ctx.eventLog = eventLog;
+  const camRoom = new DvCamRoom({
+    viewer: () => ctx.viewer,
+    field: () => ctx.field.mode,
+    toSoi: () => ctx.field.set('soi'),
+    select: (kind, id) => ctx.select(kind, id),
+    sample: async (k) => (ctx.viewer ? ctx.viewer.sample(k) : null),
+    resume: () => ctx.time.setPaused(false),
+    wait,
+  });
+  const api = makeDvApi(ctx, {
+    camRoom,
+    events: eventLog,
+    shot,
+    check: () => {
+      startCheck(ctx);
+      return { started: true, total: checkSteps().length };
+    },
+    checkResult: () => (window as unknown as { __dienvoCheck?: unknown }).__dienvoCheck ?? null,
+    scenarioUrl: () => currentScenarioUrl(ctx),
+    wait,
+  });
+  Object.assign(ctx, {
+    api,
+    version: api.version,
+    help: api.help,
+    pick: api.pick,
+    knob: api.knob,
+    run: api.run,
+    read: api.read,
+    shot: api.shot,
+    camRoom: api.camRoom,
+    events: api.events,
+  });
   const fromUrl = urlState(location.search);
   if (fromUrl.snap) void ctx.presets.applySnap(fromUrl.snap, false);
   if (fromUrl.sel) {
@@ -321,6 +417,8 @@ function mountPanel(eng: Game, make: (fps: () => number) => StageCtx): void {
     window.clearInterval(stopWhenGone);
     cancelAnimationFrame(raf);
     ctx.mon.stop();
+    eventLog.dispose();
+    shot.dispose();
     ctx.loco?.dispose();
     ctx.side?.dispose();
     eng.devPostRender = null;
@@ -460,6 +558,7 @@ export function mountDienVo(eng: Game, stage: IdleStage): void {
       view,
       fx,
       fxEdit,
+      actLog: null,
     };
     return {
       ...ctx,
@@ -512,6 +611,20 @@ export function mountDienVoAction(eng: Game, stage: ActionStage): void {
     const anim = new AnimBench(eng);
     const hud = new DvHud(eng, stage, () => scene.s.path);
     const view = new DvViewOffset(eng.camera, eng.renderer.domElement);
+    // nhật ký sự kiện trận (DV2-6b): cue mỗi khung qua móc `devCues` (Phòng di chuyển nối chuỗi móc này khi chạy kịch bản)
+    const actLog: ActionLogSrc = {
+      run: () => stage.src,
+      time: () => stage.src.sim.time,
+      ended: () => stage.src.sim.ended,
+      idOf: (i) => stage.src.ent(i)?.id ?? '',
+      listen: (f) => {
+        stage.devCues = (cues) => f(cues);
+        return () => {
+          stage.devCues = null;
+        };
+      },
+      restart: () => act.restart(),
+    };
     const ctx = {
       eng,
       stage: null,
@@ -530,6 +643,7 @@ export function mountDienVoAction(eng: Game, stage: ActionStage): void {
       view,
       fx: null,
       fxEdit: null,
+      actLog,
     };
     return {
       ...ctx,

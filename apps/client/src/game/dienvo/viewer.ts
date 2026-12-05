@@ -13,6 +13,7 @@ import { TICKS_PER_SEC, type IdleEvent } from '@dtl/shared';
 import { groundAt } from '../../base/levelCtx';
 import type { Game } from '../engine';
 import type { IdleStage } from '../idle/stage';
+import type { DirectorPose } from '../idle/director';
 import type { IdleRun } from '../idle/mock';
 import type { AnimBench } from './anim';
 import { LINEUP_GAP, modelOfPath, type LabModel } from './clipLab';
@@ -33,6 +34,7 @@ import { applyFeel, FEEL_DEFAULT, type FeelOpts, type FeelPart, type FeelTarget 
 import { refTargetBuild, type AtkKind } from './monAttack';
 import { addDevTick } from './ticks';
 import type { Transport } from './transport';
+import { tuneRegistry } from '../../base/tune';
 
 /** Cấp của nhân vật mẫu trong Soi (mở hết chiêu, khớp cây Chiêu của Thư viện). */
 export const SOI_LEVEL = DV_LEVEL_MAX;
@@ -364,6 +366,10 @@ export class DvViewer {
   /** Khung camera game (DV2-4a): bật thì camera Soi khóa vào tư thế camera trận thật (`frameCam`), ô sân vẽ khung 16:9. */
   frameOn = false;
   frameCam: GameCam = 'horde';
+  /** Phòng camera (DV2-6b): quái đứng xa tâm khung chừng này mét theo hướng nhìn (tâm khung = người chơi), 0 = tâm khung là quái. */
+  frameAhead = 0;
+  private offTune: (() => void) | null = null;
+  private monSel: DvSel | null = null;
   /** Hướng nhìn của camera Soi ở quái (yaw), để thử khung cùng phía. */
   private foeYaw = 0;
   /** Tư thế camera do Soi đặt lần gần nhất (bám mục tiêu); người dùng xoay/kéo/lăn camera thì thôi bám tới lần dựng khung kế. */
@@ -439,6 +445,13 @@ export class DvViewer {
     // tua / bấm mốc trên hàng soi clip: Dừng để playhead đứng đúng chỗ
     this.anim.lab.onSeek = () => this.time.setPaused(true);
     this.anim.lab.loop = this.loop;
+    // phòng camera (DV2-6b): núm `cam.*` đổi → thử khung lại ngay (khung camera vẽ mỗi khung nên tự theo)
+    this.offTune =
+      tuneRegistry?.on((g) => {
+        if (!g.startsWith('cam.')) return;
+        this.mon?.refit();
+        this.emit();
+      }) ?? null;
     void this.show(dvSelection.get());
   }
 
@@ -449,7 +462,8 @@ export class DvViewer {
     this.seq++;
     this.offTick?.();
     this.offSel?.();
-    this.offTick = this.offSel = null;
+    this.offTune?.();
+    this.offTick = this.offSel = this.offTune = null;
     for (const h of this.hide) h.o.visible = h.v;
     this.hide = [];
     this.fx?.close();
@@ -546,6 +560,8 @@ export class DvViewer {
 
   /** Quái `id` vào hàng soi (giữ hàng cũ nếu cùng con: chọn lại = về idle, đầu clip). */
   private useMon(id: string): void {
+    // phòng camera (DV2-6b): bàn đo này thuộc lựa chọn nào (Ải Chủ `ac_*` dùng model quái khác id)
+    this.monSel = this.shown;
     if (this.mon?.id !== id) {
       this.dropMon();
       const m = new MonBench(this.eng.scene, monDef(id), gameProbe(this.eng));
@@ -553,6 +569,7 @@ export class DvViewer {
       m.lab.onSeek = () => this.time.setPaused(true);
       m.lab.setLoop(this.loop);
       m.lab.onChange(() => this.emit());
+      m.ahead = this.frameAhead;
       this.mon = m;
       const st = new MonStrike(this.eng, m, this.shown.kind === 'boss' || !!m.def.boss, refTargetBuild);
       st.onChange(() => this.emit());
@@ -621,6 +638,11 @@ export class DvViewer {
     return this.mon;
   }
 
+  /** Lựa chọn mà bàn đo quái hiện tại được dựng cho (null = chưa có). */
+  get monFor(): DvSel | null {
+    return this.mon ? this.monSel : null;
+  }
+
   /** Phát clip `clip` của quái đang soi (nút ▶ ở danh sách clip của Thanh tra). */
   playMon(clip: string): void {
     const m = this.mon;
@@ -638,13 +660,37 @@ export class DvViewer {
     this.emit();
   }
 
-  /** Khung camera game trong ô sân (phần ô: tâm ở giữa ô), nhãn + kết quả thử khung; null khi tắt / không soi quái. */
+  /**
+   * Khung camera game trong ô sân (phần ô: tâm ở giữa ô), nhãn + kết quả thử khung; null khi tắt. Soi quái: thử khung theo mẫu đỉnh của model;
+   * loại khác (phòng camera DV2-6b): khung tâm vào nhân vật, `fits` null (không có số đo tràn khung).
+   */
   frameView(): { w: number; h: number; cam: GameCam; dist: number; fits: boolean | null; fill: number } | null {
-    const m = this.mon;
-    if (!this.active || !this.frameOn || !m || !isFoeKind(this.shown.kind)) return null;
+    if (!this.active || !this.frameOn) return null;
     const b = frameBox(this.cellFit().aspect);
+    const m = this.mon;
+    if (!m || !isFoeKind(this.shown.kind)) return { ...b, cam: this.frameCam, dist: gameCamDist(this.frameCam), fits: null, fill: 0 };
     const f = m.fits[this.frameCam];
     return { ...b, cam: this.frameCam, dist: m.dists[this.frameCam] ?? gameCamDist(this.frameCam), fits: f ? f.fits : null, fill: f?.fill ?? 0 };
+  }
+
+  /** Phòng camera (DV2-6b): quái đứng xa tâm khung `m` mét (0–20) khi thử khung; thử lại ngay. */
+  setFrameAhead(m: number): void {
+    this.frameAhead = Math.max(0, Math.min(20, Number.isFinite(m) ? m : 0));
+    if (this.mon) {
+      this.mon.ahead = this.frameAhead;
+      this.mon.refit();
+    }
+    this.emit();
+  }
+
+  /** Đặt camera Soi đúng tư thế camera game `pose`, FOV rộng hơn để khung 16:9 nằm gọn giữa ô sân. */
+  private applyGameFrame(pose: DirectorPose): void {
+    const fit = this.cellFit();
+    const box = frameBox(fit.aspect);
+    if (!this.cam.freeCam) this.cam.set('free');
+    const f = this.cam.freeCam;
+    if (f) Object.assign(f.pose, pose, { fov: soiFrameFov(pose.fov, fit.hf, box.h) });
+    this.framed = 'game';
   }
 
   /** Đo lại hộp bao + thử khung ở tư thế đang hiện (nút Đo lại). */
@@ -746,13 +792,7 @@ export class DvViewer {
         // khung camera game: camera Soi đứng ĐÚNG chỗ camera trận thật, FOV rộng hơn để khung 16:9 của game nằm gọn giữa ô sân
         // `ty` của tư thế tính từ mặt sân: sân khấu tự cộng độ cao mặt đất ở điểm nhìn (`IdleStage.camera`)
         // Ải Chủ / tinh anh cao: khung đã áp khung boss như camera game (bossFrame.ts)
-        const pose = gameCamPose(this.frameCam, home, this.foeYaw, 0, this.mon?.camTop(groundAt(home.x, home.z)) ?? 0);
-        const fit = this.cellFit();
-        const box = frameBox(fit.aspect);
-        if (!this.cam.freeCam) this.cam.set('free');
-        const f = this.cam.freeCam;
-        if (f) Object.assign(f.pose, pose, { fov: soiFrameFov(pose.fov, fit.hf, box.h) });
-        this.framed = 'game';
+        this.applyGameFrame(gameCamPose(this.frameCam, home, this.foeYaw, 0, this.mon?.camTop(groundAt(home.x, home.z)) ?? 0, this.frameAhead));
       } else
         this.frame(`${this.seq}:${ready ? height.toFixed(2) : '-'}`, () => {
           // hộp: từ mép trái bệ tới thước đo (bóng người ở +r+0.9, thước +0.55, chữ số ~0.5), cao tới đỉnh thước
@@ -816,6 +856,9 @@ export class DvViewer {
         }
       }
     }
+    // phòng camera (DV2-6b): soi nhân vật/clip/chiêu/món đồ với khung camera game bật → camera đứng đúng tư thế camera trận, tâm là nhân vật
+    // (đè khung Soi vừa đặt ở trên; tắt khung thì `framed` rỗng nên khung Soi dựng lại)
+    if (this.frameOn && !foeMode && a) this.applyGameFrame(gameCamPose(this.frameCam, a.home, yawOf(face), 0));
     // hình nộm gỗ ở chỗ quái thử (theo vị trí vẽ của model: bị đẩy lùi thì hình nộm lùi theo), mặt hướng về nhân vật; soi quái: bia của nút Đánh
     const wood = this.wood;
     if (wood) {
