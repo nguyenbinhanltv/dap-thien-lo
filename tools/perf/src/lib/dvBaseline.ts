@@ -60,14 +60,16 @@ export interface DvBaseline {
 
 /**
  * Ngưỡng "lùi" (giá trị hiện tại − mốc > ngưỡng). Đơn vị theo chỉ số:
- * chói ≥ 250 / ≥ 235: điểm % + phần tỉ lệ theo mốc (`*Rel`: chiêu chói nhiều dao động lớn giữa các lượt, đo 05/12 ba lượt liền: Vạn Kiếm Quy Tông
- * ≥ 250 19,9–26,5 %, Mai Hoa Phong Ấn ≥ 235 77,0–86,3 %, còn chiêu sạch lệch < 0,2 điểm); draw: draw call (dao động ≤ 2); drops: lần;
- * lệch khung trúng: ms; trôi chân: tỉ lệ; đổ/ngực: độ (hai mục này tất định, dao động ~0); CPU: ms (CPU p95 sân khấu dao động 0,8 ms).
+ * chói ≥ 250 / ≥ 235: điểm % + phần tỉ lệ theo mốc (`*Rel`: chiêu chói nhiều dao động lớn giữa các lượt; đo 05–06/12 sáu lượt `--suite` WebGPU:
+ * Vạn Kiếm Quy Tông ≥ 250 19,9–26,5 %, Mai Hoa Phong Ấn ≥ 235 77,0–86,3 %; chiêu ít chói phần lớn lệch < 0,2 điểm nhưng Trận Kiếm Vũ ≥ 235 có một
+ * lượt 4,28 so với 1,55–1,64 ở năm lượt kia, nên ≥ 235 tuyệt đối 3 điểm; ảnh đỉnh là max của các mẫu nên nhạy với khung lẻ);
+ * draw: draw call (dao động ≤ 2); drops: lần; lệch khung trúng: ms; trôi chân: tỉ lệ; đổ/ngực: độ (hai mục này tất định, dao động ~0);
+ * CPU: ms (CPU p95 sân khấu chơi tay 3,4–5,4 ms giữa các lượt, ngân sách 8 ms).
  */
 export const REGRESS_TOL = {
   l250: 0.3,
   l250Rel: 0.4,
-  l235: 2,
+  l235: 3,
   l235Rel: 0.2,
   draw: 6,
   drops: 0,
@@ -78,7 +80,7 @@ export const REGRESS_TOL = {
   leanDeg: 1.5,
   chestDeg: 3,
   idleDraw: 10,
-  idleCpuMs: 1.5,
+  idleCpuMs: 2.5,
 } as const;
 export type RegressTol = { [K in keyof typeof REGRESS_TOL]: number };
 

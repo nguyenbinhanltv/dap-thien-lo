@@ -47,7 +47,7 @@ describe('compareBaseline', () => {
     c.loco.straight!.slip = 0.1;
     c.loco.castAim!.chest = 12;
     c.idle!.drawP95 = 95;
-    c.idle!.cpuP95 = 7;
+    c.idle!.cpuP95 = 8;
     const r = compareBaseline(base(), c);
     const lines = r.rows.filter((x) => x.kind === 'regress').map((x) => `${x.group}:${x.key}:${x.metric}`);
     expect(lines).toEqual([
@@ -71,7 +71,7 @@ describe('compareBaseline', () => {
 
   it('tốt lên, mục mới, mục mất không tính là lùi', () => {
     const c = base();
-    c.skills.a!.l235 = 0;
+    c.skills.a!.draw = 50;
     delete (c.skills as Record<string, unknown>).b;
     c.skills.z = { l235: 9, l250: 9, draw: 999, draw0: 0, busy: 0, jobs: 0, drops: 9 };
     c.mons['boss:b1'] = { skew: 150, flags: [] };
@@ -124,7 +124,7 @@ describe('regressMarkdown', () => {
   it('bảng có dòng lùi trước, có ngưỡng ghi rõ', () => {
     const c = base();
     c.skills.a!.l250 = 1;
-    c.skills.a!.l235 = 0;
+    c.skills.b!.draw = 40;
     const md = regressMarkdown(compareBaseline(base(), c), { baseFile: 'x.json', base: base() });
     expect(md).toContain('**1 lùi**');
     expect(md).toContain('+0.3 điểm %');
