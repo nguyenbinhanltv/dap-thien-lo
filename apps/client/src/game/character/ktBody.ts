@@ -1,5 +1,9 @@
 // Lớp thân bằng code cho animation Tu Tiên của Kiếm tu (kế hoạch anim-tutien, N4/N5/N8): phần pose IK/clip Tripo không với tới được — xoay cả người, bật lùi, nổi,
 // nghiêng khinh công. Thuần toán học (giây của clip, đơn vị mét, hệ nhân vật: +Z trước mặt); `TripoV4Player` cộng vào `inner` sau mixer.
+// Hằng độ đổ / chỉnh ngực là núm sống ở phòng tập (`ANIM_BODY` = nhóm `anim.body`, `ANIM_CHEST` = `anim.chest`, `base/tune.ts`); ngoài phòng tập là hằng.
+import { tunables } from '../../base/tune';
+
+const DEG = Math.PI / 180;
 
 export interface BodyOffset {
   /** Xoay cả người quanh trục đứng (rad), cộng lên hướng pose. */
@@ -66,24 +70,27 @@ export function thumpBody(u: number, hit: number): BodyOffset {
 }
 
 /**
- * Khinh công: góc đổ THÂN TRÊN tới (rad) theo tỉ lệ tốc độ chạy [0, 1]. Chia cho xương eo/sống (`RUN_LEAN_BONES`), hông và chân giữ đúng clip chạy:
- * trước #C59 cả người nghiêng 0,3 rad quanh gốc dưới đất + nảy 2–8 cm, chân trụ phía sau bị nhấc 5–7 cm, chân trước lún (K5), clip chạy đã tự đổ người tới.
+ * Độ đổ thân trên (núm `anim.body`):
+ * - `runLean` (rad): khinh công, góc đổ THÂN TRÊN tới theo tỉ lệ tốc độ chạy [0, 1]. Chia cho xương eo/sống (`RUN_LEAN_BONES`), hông và chân giữ đúng clip chạy:
+ *   trước #C59 cả người nghiêng 0,3 rad quanh gốc dưới đất + nảy 2–8 cm, chân trụ phía sau bị nhấc 5–7 cm, chân trước lún (K5), clip chạy đã tự đổ người tới.
+ * - `side` / `back` (độ, đổi radian khi đọc): độ đổ (đầu − chậu so với phương đứng) VỀ PHÍA hướng chạy khi chạy ngang so với ngực (chỉ nghiêng nhẹ sang bên)
+ *   và khi chạy lùi (ngả nhẹ ra sau so với ngực, gần đứng thẳng).
+ * - `gain`: xoay xương eo/sống (`RUN_LEAN_BONES`) một góc θ thì đường đầu − chậu đổ ≈ `gain`·θ (chậu nằm dưới khớp eo nên không đổ theo); đo #C72.
  */
-export const RUN_LEAN = 0.2;
+export const ANIM_BODY = tunables('anim.body', {
+  runLean: { v: 0.2, min: 0, max: 0.6, step: 0.01, unit: 'rad', label: 'dienvo.knob.body.runLean' },
+  side: { v: 8, min: 0, max: 30, step: 0.5, unit: '°', label: 'dienvo.knob.body.side' },
+  back: { v: 6, min: 0, max: 30, step: 0.5, unit: '°', label: 'dienvo.knob.body.back' },
+  gain: { v: 0.77, min: 0.3, max: 1.2, step: 0.01, label: 'dienvo.knob.body.gain' },
+});
 /** Xương nhận độ đổ khinh công (rig Tripo: Hip → Waist → Spine01) và phần chia mỗi xương (tổng 1). Xương đầu là tổ tiên các xương sau (dựng lại ma trận từ nó). */
 export const RUN_LEAN_BONES: readonly (readonly [string, number])[] = [
   ['Waist', 0.6],
   ['Spine01', 0.4],
 ];
 export function runBody(speed01: number): { lean: number } {
-  return { lean: RUN_LEAN * clamp01(speed01) };
+  return { lean: ANIM_BODY.runLean * clamp01(speed01) };
 }
-
-/** Độ đổ (rad, đầu − chậu so với phương đứng) VỀ PHÍA hướng chạy khi chạy ngang so với ngực (chỉ nghiêng nhẹ sang bên) và khi chạy lùi (ngả nhẹ ra sau so với ngực, gần đứng thẳng). */
-export const RUN_LEAN_SIDE = (8 * Math.PI) / 180;
-export const RUN_LEAN_BACK = (6 * Math.PI) / 180;
-/** Xoay xương eo/sống (`RUN_LEAN_BONES`) một góc θ thì đường đầu − chậu đổ ≈ `RUN_LEAN_GAIN`·θ (chậu nằm dưới khớp eo nên không đổ theo); đo #C72. */
-export const RUN_LEAN_GAIN = 0.77;
 
 /**
  * Độ đổ thân trên lớp code theo HƯỚNG CHẠY so với ngực (vòng #C72). Trước đây clip `run` đổ sẵn ~27° theo thân (+ khinh công #C59 ở bộ kt), nên chạy
@@ -92,7 +99,7 @@ export const RUN_LEAN_GAIN = 0.77;
  *   với NGỰC φ = moveAngle − twist (cái người chơi đọc là "hướng mặt").
  * - `base` = độ đổ đo được của pose nền khung này (đầu − chậu, hệ `inner`: `x` về +X, `z` về trước; clip + vặn ngực + clip chồng, CHƯA có lớp code):
  *   tự đúng cho mọi model/clip, không cần hằng số độ đổ của clip.
- * - Mục tiêu luôn VỀ PHÍA hướng chạy: độ lớn tới = độ đổ đang có khi chạy thẳng (`|base|` + khinh công), ngang `RUN_LEAN_SIDE`, lùi `RUN_LEAN_BACK`; trộn
+ * - Mục tiêu luôn VỀ PHÍA hướng chạy: độ lớn tới = độ đổ đang có khi chạy thẳng (`|base|` + khinh công), ngang `ANIM_BODY.side`, lùi `ANIM_BODY.back`; trộn
  *   cos²/sin² của φ. Phần áp dụng `u` = (1 − f)·`w` với f = cos²φ·cos²(moveAngle) (chỉ nửa trước): chạy thẳng f = 1 nên trả đúng (0, `fwdCode`) như #C59/#C63;
  *   liên tục theo góc, không có ngưỡng nên không bật ở biên 80°/100° của clip ngược.
  * - `fwdCode` = độ đổ khinh công đang dùng (rad, về trước theo hông), `w` ∈ [0, 1] = tỉ lệ đang chạy.
@@ -112,10 +119,11 @@ export function runLean(
   const ca = Math.cos(moveAngle);
   const f = c > 0 && ca > 0 ? c * c * ca * ca : 0;
   const u = (1 - f) * clamp01(w);
-  const mf = Math.hypot(base.x, base.z) + RUN_LEAN_GAIN * fwdCode;
-  const m = c * c * (c > 0 ? mf : RUN_LEAN_BACK) + s * s * RUN_LEAN_SIDE;
-  out.x = (u * (m * Math.sin(moveAngle) - base.x)) / RUN_LEAN_GAIN;
-  out.z = (1 - u) * fwdCode + (u * (m * ca - base.z)) / RUN_LEAN_GAIN;
+  const B = ANIM_BODY;
+  const mf = Math.hypot(base.x, base.z) + B.gain * fwdCode;
+  const m = c * c * (c > 0 ? mf : B.back * DEG) + s * s * B.side * DEG;
+  out.x = (u * (m * Math.sin(moveAngle) - base.x)) / B.gain;
+  out.z = (1 - u) * fwdCode + (u * (m * ca - base.z)) / B.gain;
   return out;
 }
 
@@ -129,10 +137,16 @@ export const BODY_CLIPS: Readonly<Record<string, { fn: (u: number) => BodyOffset
   pose_kt_nghich_phong: { fn: (u) => spinBody(u, 0.12, 0.62, 1), end: 0.9 },
 };
 
-/** Trần (rad) phần chỉnh ngực bù tư thế vai của clip ở khung chém (#C75): clip vẫn giữ phần lớn nhịp vặn vai của nó, chỉ kéo ngực về hướng ngắm ≤ 15°. */
-export const CHEST_AIM_MAX = (15 * Math.PI) / 180;
-/** Góc vặn ngực (rad) từ đó bù độ đổ đủ 100% (dưới mức này bù tỉ lệ, để lớp bù tắt mượt khi vặn về 0). */
-export const CHEST_LEAN_FULL = 0.15;
+/**
+ * Chỉnh ngực (#C75, núm `anim.chest`):
+ * - `aimMax` (độ, đổi radian khi đọc): trần phần chỉnh ngực bù tư thế vai của clip ở khung chém: clip vẫn giữ phần lớn nhịp vặn vai của nó, chỉ kéo ngực
+ *   về hướng ngắm ≤ 15°.
+ * - `leanFull` (rad): góc vặn ngực từ đó bù độ đổ đủ 100% (dưới mức này bù tỉ lệ, để lớp bù tắt mượt khi vặn về 0).
+ */
+export const ANIM_CHEST = tunables('anim.chest', {
+  aimMax: { v: 15, min: 0, max: 45, step: 0.5, unit: '°', label: 'dienvo.knob.chest.aimMax' },
+  leanFull: { v: 0.15, min: 0.01, max: 0.6, step: 0.01, unit: 'rad', label: 'dienvo.knob.chest.leanFull' },
+});
 
 const wrapPi = (a: number): number => {
   a %= Math.PI * 2;
@@ -144,15 +158,16 @@ const wrapPi = (a: number): number => {
 /**
  * Góc quay thêm cho đốt ngực quanh trục đứng (rad, vòng #C75), từ hướng trước của xương ngực (yaw so với gốc rig), ghi vào `out`:
  * - `lean`: `y0` = sau vặn ngực (#C60) + độ trễ lò xo, TRƯỚC lớp độ đổ thân trên; `y1` = sau độ đổ (chưa có lớp này). Độ đổ quay quanh trục ngang
- *   của HÔNG nên ngực đã vặn bị lệch yaw: bù đủ `y0 − y1` (tỉ lệ theo |`twist`| tới `CHEST_LEAN_FULL`, hoặc theo `w`), ngực về đúng hướng lần vặn đặt.
+ *   của HÔNG nên ngực đã vặn bị lệch yaw: bù đủ `y0 − y1` (tỉ lệ theo |`twist`| tới `ANIM_CHEST.leanFull`, hoặc theo `w`), ngực về đúng hướng lần vặn đặt.
  * - `clip`: `twist` = góc vặn đặt (= hướng ngắm − hướng hông khi chạy, 0 khi đứng ra chiêu); `y0 − twist` = phần lệch do tư thế vai của clip. Lúc giữ
- *   hướng ngắm (`w` = trọng số mờ vào/ra) kéo ngực về `twist` thêm tối đa `CHEST_AIM_MAX`. Bên gọi quay ngược tay cầm kiếm đúng góc chỉnh để hướng
+ *   hướng ngắm (`w` = trọng số mờ vào/ra) kéo ngực về `twist` thêm tối đa `ANIM_CHEST.aimMax`. Bên gọi quay ngược tay cầm kiếm đúng góc chỉnh để hướng
  *   kiếm (clip đặt theo hướng gốc) không lệch theo ngực.
  */
 export function chestAim(y0: number, y1: number, twist: number, w: number, out: { lean: number; clip: number }): { lean: number; clip: number } {
   const ww = clamp01(w);
-  const k = Math.max(ww, clamp01(Math.abs(twist) / CHEST_LEAN_FULL));
+  const k = Math.max(ww, clamp01(Math.abs(twist) / ANIM_CHEST.leanFull));
+  const aim = ANIM_CHEST.aimMax * DEG;
   out.lean = k > 0 ? wrapPi(y0 - y1) * k : 0;
-  out.clip = ww > 0 ? Math.max(-CHEST_AIM_MAX, Math.min(CHEST_AIM_MAX, wrapPi(twist - y0))) * ww : 0;
+  out.clip = ww > 0 ? Math.max(-aim, Math.min(aim, wrapPi(twist - y0))) * ww : 0;
   return out;
 }

@@ -21,6 +21,8 @@ import type { DvLive } from './status';
 import { buildLibrary, findItem, persistSelection, pickItem, type DvLibrary } from './library';
 import { dvSelection, type DvKind, type DvSel } from './selection';
 import { Workbench } from '../../ui/dienvo/shell/Workbench';
+import { tuneRegistry } from '../../base/tune';
+import { dvTune, type DvTune } from './tune';
 import { knobHub } from '../../ui/dienvo/inspect/source';
 import { Probe, attachMeterChannels } from './probe';
 import { dvUndo, type UndoStack } from './undo';
@@ -56,10 +58,12 @@ export interface DienVoCtx {
   probe: Probe;
   /** Nguồn núm của Thanh tra (DV2-1b, ui/dienvo/inspect/source.ts): `get()`, `use(src|null)` thay tạm, `demo()` nguồn mẫu. */
   knobs: typeof knobHub;
+  /** Sổ núm `tunables()` (DV2-1a, base/tune.ts) cho agent: `__dienvo.tune.groups('anim.')`, `.list('anim.footPin')`, `.set('anim.chest', 'aimMax', 12)`, `.dirty()`. */
+  tune: DvTune | null;
 }
 
 /** Phần ngữ cảnh do từng loại sân khấu dựng; Thư viện + lựa chọn do khung chung gắn thêm. */
-type StageCtx = Omit<DienVoCtx, 'lib' | 'select' | 'selection' | 'undo' | 'probe' | 'knobs'> & { dispose(): void };
+type StageCtx = Omit<DienVoCtx, 'lib' | 'select' | 'selection' | 'undo' | 'probe' | 'knobs' | 'tune'> & { dispose(): void };
 
 /** Bầy quái giả của spike H0: theo `?crowd=` lúc mở (kèm camera xa), không thì chờ núm ở bảng. */
 function makeCrowd(eng: Game, target: () => { x: number; z: number }, cam: DvCamHost): DvCrowd {
@@ -110,12 +114,14 @@ function mountPanel(eng: Game, make: (fps: () => number) => StageCtx): void {
     return true;
   };
   Object.defineProperty(ctx, 'selection', { get: () => dvSelection.get(), enumerable: true });
-  // Thanh tra (DV2-1b): hoàn tác, bộ đo (2 kênh mẫu từ số đo của chân), nguồn núm (DV2-1a nối sổ núm thật bằng `knobHub.setDefault(tuneRegistry)`)
+  // Thanh tra (DV2-1b): hoàn tác, bộ đo (2 kênh mẫu từ số đo của chân), nguồn núm = sổ núm thật (DV2-1a, base/tune.ts)
   ctx.undo = dvUndo;
   const probe = new Probe();
   const dropProbe = attachMeterChannels(probe, () => eng.lastRender.drawCalls);
   ctx.probe = probe;
   ctx.knobs = knobHub;
+  knobHub.setDefault(tuneRegistry);
+  ctx.tune = tuneRegistry ? dvTune(tuneRegistry) : null;
   root.render(createElement(Workbench, { ctx }));
   (window as unknown as { __dienvo?: unknown }).__dienvo = ctx;
   const stopWhenGone = window.setInterval(() => {

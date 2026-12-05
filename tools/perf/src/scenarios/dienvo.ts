@@ -187,6 +187,44 @@ export default {
       if (demo) await pg.evaluate(() => window.__dienvo!.knobs.use(null));
     }
 
+    // 0d) Sổ núm thật (DV2-1a): mô-đun Nhân vật có nhóm `anim.*`; đổi `anim.footPin/liftOn` ở Thanh tra → chấm đã đổi + object `FOOT_PIN`
+    // của module game (cùng bản Vite đang chạy) đổi theo → Ctrl+Z về gốc.
+    {
+      const from = all.length;
+      const groups = await pg.evaluate(() => window.__dienvo!.tune?.groups('anim.') ?? []);
+      for (const g of ['anim.footPin', 'anim.chest', 'anim.body', 'anim.spring'])
+        if (!groups.includes(g)) all.push(`sổ núm: thiếu nhóm ${g} (có: ${groups.join(', ') || 'không'})`);
+      await tid(pg, 'dienvo-mod-char').click();
+      const h = tid(pg, 'dienvo-ib-knobs');
+      if ((await h.getAttribute('aria-expanded')) !== 'true') await h.click();
+      const row = pg.locator('[data-testid="dienvo-knob"][data-knob="anim.footPin/liftOn"]');
+      await row.waitFor({ timeout: 10_000 });
+      const footPin = () =>
+        pg.evaluate(async () => {
+          const m = (await import(/* @vite-ignore */ `${location.origin}/src/game/character/ikpose.ts`)) as { FOOT_PIN: { liftOn: number } };
+          return m.FOOT_PIN.liftOn;
+        });
+      const input = row.locator('[data-testid="dienvo-knob-num"]');
+      const f0 = await footPin();
+      const v0 = await input.inputValue();
+      await input.focus();
+      await input.press('ArrowUp');
+      await pg.evaluate(() => (document.activeElement as HTMLElement | null)?.blur());
+      const f1 = await footPin();
+      const dot = await row.locator('[data-testid="dienvo-knob-dirty"]').count();
+      const dirty = await pg.evaluate(() => window.__dienvo!.tune?.dirty() ?? {});
+      if (f1 === f0 || dot !== 1 || !('anim.footPin.liftOn' in dirty))
+        all.push(`sổ núm: đổi anim.footPin/liftOn ${v0} → ${await input.inputValue()} nhưng FOOT_PIN.liftOn ${f0} → ${f1}, chấm ${dot}`);
+      await shoot('tune', from);
+      await pg.keyboard.press('Control+z');
+      await pg.waitForTimeout(150);
+      const f2 = await footPin();
+      if (f2 !== f0 || (await row.getAttribute('data-dirty')) !== 'false') all.push(`sổ núm: Ctrl+Z không đưa FOOT_PIN.liftOn về gốc (${f2}, gốc ${f0})`);
+      console.log(`  tune: nhóm ${groups.join(', ')} · FOOT_PIN.liftOn ${f0} → ${f1} → Ctrl+Z ${f2}`);
+      await pg.evaluate(() => window.__dienvo!.tune?.resetAll());
+      await tid(pg, 'dienvo-mod-battle').click();
+    }
+
     // 1) đấu trường phát lại
     for (const a of REPLAY_ARENAS) {
       const from = all.length;

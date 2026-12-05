@@ -1,5 +1,6 @@
 import * as THREE from 'three/webgpu';
 import { POSE_REF, type PoseDef, type PoseEase, type PoseKey, type PoseVec } from '@dtl/shared';
+import { tunables } from '../../base/tune';
 
 /**
  * Công cụ tư thế IK hai đốt (M3-3). Key pose viết bằng dữ liệu (`packages/content/data/poses/*.json`): vị trí cổ tay,
@@ -809,22 +810,23 @@ export function solveLeg(
  * - Hạ hông (#C78): chân ghim cần dài hơn `reach` × dài chân (gối gần thẳng) thì hạ nhóm đỡ hông phần thiếu, tối đa `dropMax` (mét người tham chiếu);
  *   hạ theo kịp với trần tốc độ `dropRate` (m/s người tham chiếu: 1 cm mỗi khung 60 Hz, dưới nhịp nhún hông của chính clip chạy), về bằng lò xo
  *   tắt dần tới hạn `dropOut` giây.
+ * Núm sống ở phòng tập (nhóm `anim.footPin`, `base/tune.ts`); ngoài phòng tập là hằng.
  */
-export const FOOT_PIN = {
-  liftOn: 0.045,
-  liftOff: 0.09,
-  maxShift: 0.3,
-  swing: 0.8,
-  release: 14,
-  minSpeed: 0.8,
-  maxTurn: 16,
-  maxSlant: 0.6,
-  jump: 1.0,
-  reach: 0.985,
-  dropMax: 0.04,
-  dropRate: 0.6,
-  dropOut: 0.16,
-} as const;
+export const FOOT_PIN = tunables('anim.footPin', {
+  liftOn: { v: 0.045, min: 0, max: 0.2, step: 0.005, unit: 'm', label: 'dienvo.knob.footPin.liftOn' },
+  liftOff: { v: 0.09, min: 0, max: 0.3, step: 0.005, unit: 'm', label: 'dienvo.knob.footPin.liftOff' },
+  maxShift: { v: 0.3, min: 0, max: 0.6, step: 0.01, unit: 'm', label: 'dienvo.knob.footPin.maxShift' },
+  swing: { v: 0.8, min: 0, max: 3, step: 0.05, unit: 'm/s', label: 'dienvo.knob.footPin.swing' },
+  release: { v: 14, min: 1, max: 40, step: 0.5, unit: '1/s', label: 'dienvo.knob.footPin.release' },
+  minSpeed: { v: 0.8, min: 0, max: 5, step: 0.05, unit: 'm/s', label: 'dienvo.knob.footPin.minSpeed' },
+  maxTurn: { v: 16, min: 0, max: 40, step: 0.5, unit: 'rad/s', label: 'dienvo.knob.footPin.maxTurn' },
+  maxSlant: { v: 0.6, min: 0, max: 3.2, step: 0.02, unit: 'rad', label: 'dienvo.knob.footPin.maxSlant' },
+  jump: { v: 1.0, min: 0.1, max: 5, step: 0.05, unit: 'm', label: 'dienvo.knob.footPin.jump' },
+  reach: { v: 0.985, min: 0.8, max: 1, step: 0.005, label: 'dienvo.knob.footPin.reach' },
+  dropMax: { v: 0.04, min: 0, max: 0.15, step: 0.005, unit: 'm', label: 'dienvo.knob.footPin.dropMax' },
+  dropRate: { v: 0.6, min: 0, max: 3, step: 0.05, unit: 'm/s', label: 'dienvo.knob.footPin.dropRate' },
+  dropOut: { v: 0.16, min: 0.02, max: 1, step: 0.01, unit: 's', label: 'dienvo.knob.footPin.dropOut' },
+});
 
 /**
  * Hông (cách mặt đích `vy` theo chiều đứng, `hx`/`hz` theo mặt đất) phải hạ bao nhiêu để khoảng cách tới đích còn `lr` (#C78). Âm = còn dư tầm;

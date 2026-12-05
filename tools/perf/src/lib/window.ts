@@ -282,6 +282,14 @@ export interface DienVoDebug {
     markdown(): string;
   };
   knobs: { get(): { groups(): readonly { id: string }[] } | null; use(src: unknown): void; demo(): unknown };
+  /** Sổ núm `tunables()` (DV2-1a, game/dienvo/tune.ts); null ngoài phòng tập. */
+  tune: {
+    groups(prefix?: string): string[];
+    get(group: string, key: string): unknown;
+    isDirty(group: string, key: string): boolean;
+    dirty(): Record<string, unknown>;
+    resetAll(): void;
+  } | null;
   /** Spike Biển Quái H0 (game/dienvo/crowd.ts). */
   crowd: {
     error: string | null;
