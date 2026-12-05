@@ -175,6 +175,14 @@ function go(ctx: DienVoCtx, run: CheckRun): void {
   });
 }
 
+/** Bắt đầu một lượt Kiểm toàn bộ (nút ▷ của thanh trên, DV2-V); đang chạy thì bỏ qua. */
+export const startCheck = (ctx: DienVoCtx): void => go(ctx, { next: 0, results: [] });
+/** Bước đang chạy của lượt kiểm (null = rảnh) và tổng số bước, cho nút ở thanh trên. */
+export function useCheckBusy(): { busy: number | null; total: number } {
+  const { busy } = useSyncExternalStore(subscribe, () => live, () => live);
+  return { busy, total: checkSteps().length };
+}
+
 /**
  * Chạy tiếp lượt kiểm đang dở sau khi trang tải lại (vào/ra Chơi tay, vào Soi). Gắn ở vỏ (luôn có), không ở nút: trang tải lại có thể mở
  * mô-đun khác Trận (Soi theo lựa chọn đã nhớ), khi đó Thanh tra không có nút này.
@@ -199,7 +207,7 @@ export function CheckButton({ ctx }: { ctx: DienVoCtx }) {
   const sum = res ? summarize(res) : null;
   return (
     <>
-      <BrushButton size="s" variant="text" disabled={busy !== null} onClick={() => go(ctx, { next: 0, results: [] })} data-testid="dienvo-check">
+      <BrushButton size="s" variant="text" disabled={busy !== null} onClick={() => startCheck(ctx)} data-testid="dienvo-check">
         {busy !== null ? t('dienvo.check.busy', { n: busy, total }) : t('dienvo.check.btn')}
       </BrushButton>
       {sum && (

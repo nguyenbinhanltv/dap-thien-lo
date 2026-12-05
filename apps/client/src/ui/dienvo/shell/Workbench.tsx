@@ -12,6 +12,7 @@ import { Inspector } from './Inspector';
 import { useShellKeys, useTimeKeys } from './keys';
 import { Library } from './Library';
 import { ModuleBar } from './ModuleBar';
+import { StageTools } from './StageTools';
 import { TimelineDock } from './TimelineDock';
 import { ItemsPanel } from '../items/ItemsPanel';
 import '../dienvo.css';
@@ -72,10 +73,11 @@ export function Workbench({ ctx }: { ctx: DienVoCtx }) {
       role="region"
       aria-label={t('dienvo.title')}
     >
-      <ModuleBar shell={shell} actionMode={actionMode} />
+      <ModuleBar shell={shell} actionMode={actionMode} ctx={ctx} />
       {shown && <Library mod={mod} lib={ctx.lib} pick={(it) => void pickItem(ctx, it)} />}
       <div className="dv-stage" ref={cell} data-testid="dienvo-stage">
         {shown && !items && <FieldBar ctx={ctx} />}
+        {shown && !items && <StageTools ctx={ctx} cell={cell} />}
       </div>
       {shown && items && <ItemsPanel ctx={ctx} />}
       {shown && !items && <TimelineDock ctx={ctx} />}

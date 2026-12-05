@@ -23,6 +23,8 @@ import { DEFAULT_SCENARIO, DV_LEVEL_MAX, DV_PATHS, buildRuns, skillIds, type DvP
 import { clipNamesOf } from './library';
 import { dvSelection, type DvKind, type DvSel } from './selection';
 import { HUMAN_H, SoiSet } from './soiSet';
+import { axisTicks, type AxisRect, type AxisTick } from './axes';
+import { WoodDummies } from './woodDummy';
 import { addDevTick } from './ticks';
 import type { Transport } from './transport';
 
@@ -83,6 +85,8 @@ export interface DvTrackRow {
   t0: number;
   dur: number;
   tone: TrackTone;
+  /** Loại sự kiện timeline FX (icon của track; chiêu) — không có ở clip/quái. */
+  type?: string;
   /** Mốc TRÚNG / CHẠM ĐẤT (clip); bấm để tua tới. */
   marks?: DvMark[];
 }
@@ -146,7 +150,8 @@ const durOf = (e: object): number => {
   const o = e as { dur?: number; life?: number; ms?: number };
   return Math.max(0.05, o.dur ?? o.life ?? (o.ms !== undefined ? o.ms / 1000 : 0.1));
 };
-const toneOf = (type: string): TrackTone => (type === 'mesh' || type === 'kiem' || type === 'trail' || type === 'bolt' ? 'gold' : type === 'decal' || type === 'particle' || type === 'impact' ? 'jade' : 'ink');
+const toneOf = (type: string): TrackTone =>
+  type === 'mesh' || type === 'kiem' || type === 'trail' || type === 'bolt' ? 'gold' : type === 'decal' || type === 'particles' || type === 'particle' || type === 'impact' ? 'jade' : 'ink';
 
 /** Hàng track của chiêu: mỗi sự kiện của timeline FX chính (`__aaa` trước) thành một thanh theo mốc/thời lượng; neo `hit` cộng độ trễ tới mốc trúng. */
 export function skillTrack(skill: string, hitDelay: number): DvTrackRow[] {
@@ -156,7 +161,7 @@ export function skillTrack(skill: string, hitDelay: number): DvTrackRow[] {
     .map((e, i) => {
       const o = e as { type: string; t?: number; from?: string; shape?: string };
       const t0 = Math.max(0, (o.from === 'start' ? 0 : hitDelay) + (o.t ?? 0));
-      return { key: `e${i}`, label: o.shape ? `${o.type} · ${o.shape}` : o.type, t0, dur: durOf(e), tone: toneOf(o.type) };
+      return { key: `e${i}`, label: o.shape ? `${o.type} · ${o.shape}` : o.type, t0, dur: durOf(e), tone: toneOf(o.type), type: o.type };
     })
     .sort((a, b) => a.t0 - b.t0);
 }
@@ -267,11 +272,17 @@ export class DvViewer {
   dummies = 1;
   /** Lặp: chiêu ra liên tục / clip lặp; tắt = một lần rồi đứng. */
   loop = true;
+  /** Lưới đo trên sàn + trục số mét (nút lưới ở góc ô sân, DV2-V). */
+  grid = true;
   error = '';
   note: SoiPlan['note'] = '';
   /** Đang dựng trận cho lựa chọn mới. */
   busy = false;
   private set: SoiSet | null = null;
+  /** Hình nộm gỗ thay hình quái thử khi soi nhân vật/clip/chiêu (DV2-V). */
+  private wood: WoodDummies | null = null;
+  /** Điểm 0 của trục số mét (đối tượng soi) và độ cao sàn ở đó. */
+  private readonly subj = { x: 0, y: 0, z: 0 };
   private plan: SoiPlan | null = null;
   private seq = 0;
   private hide: { o: THREE.Object3D; v: boolean }[] = [];
@@ -321,7 +332,12 @@ export class DvViewer {
     this.active = true;
     const font = getComputedStyle(document.documentElement).getPropertyValue('--u-font-head').trim() || 'serif';
     this.set = new SoiSet((m) => t('dienvo.ruler.m', { n: m }), font);
+    this.set.setGrid(this.grid);
     this.eng.scene.add(this.set.group);
+    this.wood = new WoodDummies(3);
+    this.eng.scene.add(this.wood.group);
+    // quái thử của nhân vật/clip/chiêu = hình nộm: ẩn model + bảng tên + thanh máu, hình nộm gỗ đứng thay (mô phỏng giữ nguyên)
+    this.eng.ents.monSwap = () => this.active && !isFoeKind(this.shown.kind);
     this.captureWorld();
     this.tagsWas = this.eng.ents.tagsHidden;
     this.offTick = addDevTick(this.eng, (dt) => this.tick(dt));
@@ -349,6 +365,9 @@ export class DvViewer {
     this.eng.ents.tagsHidden = this.tagsWas;
     this.set?.dispose();
     this.set = null;
+    this.wood?.dispose();
+    this.wood = null;
+    this.eng.ents.monSwap = null;
     this.foeClip = '';
     this.anim.release();
     this.anim.lab.stop();
@@ -457,7 +476,26 @@ export class DvViewer {
     const k = this.shown.kind;
     const foeMode = isFoeKind(k) && !!foe;
     const c = foeMode ? foe!.home : (a?.home ?? { x: 0, z: 0 });
-    set.place(c.x, groundAt(c.x, c.z), c.z);
+    const gy = groundAt(c.x, c.z);
+    set.place(c.x, gy, c.z);
+    this.subj.x = c.x;
+    this.subj.y = gy;
+    this.subj.z = c.z;
+    // hình nộm gỗ ở chỗ quái thử (theo vị trí vẽ của model: bị đẩy lùi thì hình nộm lùi theo), mặt hướng về nhân vật
+    const wood = this.wood;
+    if (wood) {
+      wood.begin();
+      if (!isFoeKind(k) && a) {
+        for (const e of pl.ents) {
+          if (e.side !== 'B' || !e.visible) continue;
+          const at = this.eng.ents.monsters.get(`i${e.idx}`)?.model.root.position;
+          const x = at?.x ?? e.x;
+          const z = at?.z ?? e.z;
+          wood.place(x, groundAt(x, z), z, a.x, a.z);
+        }
+      }
+      wood.end();
+    }
     // hướng nhìn mặc định: từ phía trước-bên của nhân vật (nhìn về địch), hoặc thẳng mặt quái
     const face = a && foe ? unit(foe.home.x - a.home.x, foe.home.z - a.home.z) : { x: 0, z: -1 };
     let height = HUMAN_H;
@@ -489,7 +527,7 @@ export class DvViewer {
           const look = unit(rot(face, Math.PI / 2).x - face.x * 0.45, rot(face, Math.PI / 2).z - face.z * 0.45);
           const mid = { x: a.home.x + face.x * far * 0.5, z: a.home.z + face.z * far * 0.5 };
           // khung theo vị trí đứng (home), không theo model: nhân vật cận chiến lao tới hình nộm rồi quay về
-          this.frame(`${this.seq}:skill`, () => ({ tx: mid.x, tz: mid.z, ty: 1, dist: Math.max(6, fitDist(far + 3, 2.6, this.cellFit()) * 1.1), yaw: yawOf({ x: -look.x, z: -look.z }), pitch: 0.3 }));
+          this.frame(`${this.seq}:skill`, () => ({ tx: mid.x, tz: mid.z, ty: 1, dist: Math.max(6, fitDist(far + 3, 2.6, this.cellFit()) * 1.1), yaw: yawOf({ x: -look.x, z: -look.z }), pitch: 0.26 }));
         } else if (k === 'clip') {
           // hàng soi clip (DV2-2a): model xếp ngang trước mặt hình nộm, hướng như nhân vật của trận; camera gần chính diện để không che nhau
           const lab = this.anim.lab;
@@ -509,6 +547,25 @@ export class DvViewer {
     }
     this.holdClip(this.foeClip, 'foe');
     if (k === 'clip') this.anim.lab.tick(dt);
+  }
+
+  /** Căn tâm: đặt lại camera về khung mặc định của đối tượng ở khung kế (nút ⌖ ở góc ô sân). */
+  reframe(): void {
+    this.framed = '';
+  }
+
+  /** Bật/tắt lưới đo trên sàn + trục số mét. */
+  setGrid(on: boolean): void {
+    this.grid = on;
+    this.set?.setGrid(on);
+    this.emit();
+  }
+
+  /** Vạch trục số mét cho ô sân `cell` (tọa độ trang); rỗng khi Soi tắt hoặc tắt lưới. */
+  axes(cell: AxisRect): AxisTick[] {
+    if (!this.active || !this.set || !this.grid) return [];
+    const r = this.eng.renderer.domElement.getBoundingClientRect();
+    return axisTicks(this.eng.camera, r, cell, this.subj.y, this.subj);
   }
 
   /** Đặt camera tự do theo khung của đối tượng, mỗi `key` một lần (người dùng xoay/zoom sau đó thì giữ). */

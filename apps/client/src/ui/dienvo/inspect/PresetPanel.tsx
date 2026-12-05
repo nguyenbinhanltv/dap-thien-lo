@@ -12,7 +12,8 @@ const SLOTS: readonly AbSlot[] = ['A', 'B'];
 export const snapSize = (s: TuneSnap | null): number =>
   s ? Object.values(s.k).reduce((n, v) => n + Object.keys(v).length, 0) + Object.values(s.j ?? {}).reduce((n, ps) => n + ps.length, 0) : 0;
 
-function usePresets(p: DvPresets): void {
+/** Vẽ lại khi bộ chỉnh/khe A-B đổi (dùng cả ở đầu Thanh tra và thanh trên, DV2-V). */
+export function usePresets(p: DvPresets): void {
   const [, bump] = useState(0);
   useEffect(() => p.on(() => bump((n) => n + 1)), [p]);
 }

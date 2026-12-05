@@ -5,6 +5,7 @@ import { libReady, moduleLabel, type DvModule } from '../../../game/dienvo/modul
 import { FAV_G, RECENT_G, libFavKey, libRows, selKey, type DvLibrary, type LibItem, type LibRow } from '../../../game/dienvo/library';
 import { favLoad, favToggle, histLoad } from '../../../game/dienvo/palette';
 import { dvSelection, type DvKind, type DvSel } from '../../../game/dienvo/selection';
+import { DvIco, InkBamboo, InkMountains, TitleWash } from './Deco';
 
 const ICON: Record<DvKind, TmIconName> = { scene: 'thi', skill: 'sword', char: 'user', clip: 'scroll', monster: 'stone', boss: 'boss', item: 'bp' };
 
@@ -131,22 +132,45 @@ export function Library({ mod, lib, pick }: { mod: DvModule; lib: DvLibrary; pic
   const total = groups.reduce((n, g) => n + g.items.length, 0);
   return (
     <aside className="dv-lib dv-col" aria-label={t('dienvo.lib.title')} data-testid="dienvo-lib">
+      <InkBamboo className="dv-deco dv-lib-bamboo" />
+      <InkMountains className="dv-deco dv-lib-mtn" seed={33} />
       <h3 className="dv-col-h">
-        {t('dienvo.lib.title')}
+        <TitleWash className="dv-col-wash" />
+        <span className="dv-col-t">{t('dienvo.lib.title')}</span>
         <span className="dv-col-sub">{moduleLabel(mod)}</span>
         {ready && <span className="dv-lib-n">{total}</span>}
+        {/* thêm / nhân bản / xóa mục: chưa có (dữ liệu sống là DV2-2) → khóa mờ */}
+        <span className="dv-col-acts" role="group" aria-label={t('dienvo.lib.acts')}>
+          {([
+            ['plus', t('dienvo.lib.act_plus')],
+            ['copy', t('dienvo.lib.act_copy')],
+            ['trash', t('dienvo.lib.act_trash')],
+          ] as const).map(([k, name]) => (
+            <button key={k} type="button" className="dv-icob dv-icob-s" disabled data-soon="true" title={t('dienvo.bar.soon_of', { name })} aria-label={name}>
+              <DvIco name={k} size={15} />
+            </button>
+          ))}
+        </span>
       </h3>
-      <input
-        className="dv-search"
-        type="search"
-        value={q}
-        onChange={(e) => setQ(e.target.value)}
-        onKeyDown={onSearchKey}
-        placeholder={t('dienvo.lib.search')}
-        aria-label={t('dienvo.lib.search')}
-        aria-controls="dv-lib-tree"
-        data-testid="dienvo-lib-search"
-      />
+      <div className="dv-search-w">
+        <DvIco name="search" size={14} />
+        <input
+          className="dv-search"
+          type="search"
+          value={q}
+          onChange={(e) => setQ(e.target.value)}
+          onKeyDown={onSearchKey}
+          placeholder={t('dienvo.lib.search')}
+          aria-label={t('dienvo.lib.search')}
+          aria-controls="dv-lib-tree"
+          data-testid="dienvo-lib-search"
+        />
+        {q && (
+          <button type="button" className="dv-search-x" onClick={() => setQ('')} aria-label={t('dienvo.lib.clear')} title={t('dienvo.lib.clear')}>
+            <DvIco name="clear" size={14} />
+          </button>
+        )}
+      </div>
       {!ready ? (
         <div className="dv-col-body">
           <p className="dv-soon" data-testid="dienvo-lib-soon">
@@ -182,7 +206,10 @@ export function Library({ mod, lib, pick }: { mod: DvModule; lib: DvLibrary; pic
                 }}
                 data-testid={`dienvo-lib-g-${r.g.key}`}
               >
-                <span aria-hidden="true">{r.open ? '▾' : '▸'}</span>
+                <span className="dv-lib-chev" aria-hidden="true">
+                  <DvIco name={r.open ? 'down' : 'right'} size={12} />
+                </span>
+                {r.g.items[0] && <TmIcon name={ICON[r.g.items[0].kind]} size={16} />}
                 <span className="dv-lib-gl">{r.g.label}</span>
                 <span className="dv-lib-n">{r.g.items.length}</span>
               </div>
