@@ -821,7 +821,10 @@ export default {
             await pg.evaluate((i) => {
               const fe = window.__dienvo!.fxEdit!;
               if (fe.solo !== i) fe.soloToggle(i);
+              window.__dienvo!.time.setPaused(false);
             }, s.idx);
+            // hình đã ra từ các vòng trước (vết cháy/nứt sống 2,4–2,6 s) không bị thu khi phát lại và cứ già thêm mỗi lần tua: chạy tiếp cho chúng tắt hẳn
+            await wait(3500);
             // mốc giữa sự kiện (từ lúc bấm): dừng đồng hồ rồi tua nhanh tới đó, chờ vẽ
             const at = await pg.evaluate((i) => {
               const d = window.__dienvo!;

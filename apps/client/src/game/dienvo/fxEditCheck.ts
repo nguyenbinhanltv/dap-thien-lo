@@ -6,7 +6,7 @@ import type { FxTimeline } from '@dtl/shared';
 import type { DvFxEdit } from './fxEdit';
 import { roleField } from './fxEditData';
 
-/** Timeline mẫu cho bước kiểm/shots: timeline đầu (theo Thư viện) có sự kiện `mesh` với `alpha` số (cường độ thấy được trên ảnh); chọn sự kiện có `scale` lớn nhất. */
+/** Timeline mẫu cho bước kiểm/shots: timeline đầu (theo Thư viện) có sự kiện `mesh` với `alpha` số (cường độ thấy được trên ảnh); chọn sự kiện có cỡ (`scale`/`scaleTo`) × thời lượng lớn nhất. */
 export function fxEditSample(list: readonly { skill: string; owner: string; id: string }[], get: (id: string) => FxTimeline | undefined = (id) => FX_TIMELINE.get(id)): { skill: string; owner: string; id: string; idx: number } | null {
   for (const it of list) {
     const tl = get(it.id);
@@ -14,9 +14,11 @@ export function fxEditSample(list: readonly { skill: string; owner: string; id: 
     let best = -1;
     let size = -1;
     tl.events.forEach((ev, i) => {
-      const o = ev as { type: string; alpha?: unknown; scale?: unknown; tier?: number };
+      const o = ev as { type: string; alpha?: unknown; scale?: unknown; scaleTo?: unknown; dur?: unknown; tier?: number };
       if (o.type !== 'mesh' || typeof o.alpha !== 'number' || (o.tier ?? 0) > 0 || !roleField(ev, 'intensity')) return;
-      const s = typeof o.scale === 'number' ? o.scale : 1;
+      // cỡ lớn nhất × thời lượng: hình to và sống lâu thì đổi Cường độ thấy rõ trên ảnh (chớp nổ 0,1 s gần như không thấy)
+      const sc = Math.max(typeof o.scale === 'number' ? o.scale : 1, typeof o.scaleTo === 'number' ? o.scaleTo : 0);
+      const s = sc * (typeof o.dur === 'number' ? o.dur : 0.3);
       if (s > size) {
         size = s;
         best = i;
