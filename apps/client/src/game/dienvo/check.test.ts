@@ -22,6 +22,9 @@ describe('Kiểm toàn bộ: trình tự', () => {
     // Thanh tra (DV2-1b) sau Thư viện, trước Chơi tay
     expect(names.indexOf('insp')).toBeGreaterThan(names.indexOf('lib:item'));
     expect(names.indexOf('insp')).toBeLessThan(names.indexOf('arena:action'));
+    // Bộ chỉnh A/B (DV2-1c) ngay sau Thanh tra, trước Chơi tay
+    expect(names.indexOf('ab')).toBe(names.indexOf('insp') + 1);
+    expect(names.indexOf('ab')).toBeLessThan(names.indexOf('arena:action'));
     // Chơi tay đi sau mọi đấu trường phát lại (chỉ một lần tải lại trang)
     const iAct = names.indexOf('arena:action');
     expect(names.slice(0, iAct).every((n) => n !== 'arena:action')).toBe(true);
@@ -76,7 +79,7 @@ describe('Kiểm toàn bộ: tiến độ qua lần tải lại', () => {
 });
 
 describe('Kiểm toàn bộ: bộ chạy', () => {
-  const deps = (action: boolean, log: string[], errs: string[][] = [], clockStep = STEP_SEC, inspOk = true): CheckDeps => {
+  const deps = (action: boolean, log: string[], errs: string[][] = [], clockStep = STEP_SEC, inspOk = true, abOk = true): CheckDeps => {
     let arena: DvArena = action ? 'action' : 'dummy';
     let soi = false;
     return {
@@ -101,6 +104,10 @@ describe('Kiểm toàn bộ: bộ chạy', () => {
       inspect: async () => {
         log.push('insp');
         return inspOk;
+      },
+      ab: async () => {
+        log.push('ab');
+        return abOk;
       },
       meters: () => ({ drawCalls: 10, triangles: 100 }),
       takeErrors: () => errs.shift() ?? [],
@@ -131,6 +138,16 @@ describe('Kiểm toàn bộ: bộ chạy', () => {
     const s = mem();
     await runCheck(deps(false, [], [], STEP_SEC, false), { next: 0, results: [] }, undefined, s);
     const r = loadRun(s)!.results.find((x) => x.step === 'insp')!;
+    expect(r.ok).toBe(false);
+    expect(r.why).toEqual(['panel']);
+  });
+
+  it('bước Bộ chỉnh hỏng (A/B không đúng giá trị / xuất không khứ hồi) thì báo "panel"', async () => {
+    const s = mem();
+    const log: string[] = [];
+    await runCheck(deps(false, log, [], STEP_SEC, true, false), { next: 0, results: [] }, undefined, s);
+    expect(log.indexOf('ab')).toBe(log.indexOf('insp') + 1);
+    const r = loadRun(s)!.results.find((x) => x.step === 'ab')!;
     expect(r.ok).toBe(false);
     expect(r.why).toEqual(['panel']);
   });

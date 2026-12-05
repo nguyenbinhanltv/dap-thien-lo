@@ -6,6 +6,7 @@ import { useCheckResume } from '../CheckButton';
 import { Palette } from '../Palette';
 import { FieldBar } from './FieldBar';
 import { useUndoKeys } from '../inspect/InspectBody';
+import { useAbKey } from '../inspect/PresetPanel';
 import { Footer } from './Footer';
 import { Inspector } from './Inspector';
 import { useShellKeys, useTimeKeys } from './keys';
@@ -33,6 +34,7 @@ export function Workbench({ ctx }: { ctx: DienVoCtx }) {
   useTimeKeys(ctx.time);
   useCheckResume(ctx);
   useUndoKeys(ctx.undo);
+  useAbKey(ctx.presets);
   const { shown, cols, mod } = shell;
   const field = ctx.field.mode;
   useEffect(() => ctx.field.onChange(() => bump((n) => n + 1)), [ctx]);

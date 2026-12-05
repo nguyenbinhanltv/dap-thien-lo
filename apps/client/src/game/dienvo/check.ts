@@ -1,6 +1,7 @@
 // "Kiểm toàn bộ" của Diễn Võ Trường (Đ4): Soi mỗi loại đối tượng + Thanh thời gian (DV2-0c), rồi mọi đấu trường (kể cả Chơi tay), mọi mục của Thanh tra
-// ở mô-đun Trận (= thẻ cũ, DV2-0a), Thư viện của từng mô-đun (DV2-0b: chọn mục đầu) và Thanh tra (DV2-1b: đổi một núm → chấm đã đổi → hoàn tác về gốc,
-// bộ đo chạy 1 s có tóm tắt), mỗi bước ghi số đo + lỗi console, rồi tóm tắt.
+// ở mô-đun Trận (= thẻ cũ, DV2-0a), Thư viện của từng mô-đun (DV2-0b: chọn mục đầu), Thanh tra (DV2-1b: đổi một núm → chấm đã đổi → hoàn tác về gốc,
+// bộ đo chạy 1 s có tóm tắt) và Bộ chỉnh (DV2-1c: lưu A/B → `\` qua lại đúng giá trị → xuất bản vá/URL khứ hồi), mỗi bước ghi số đo + lỗi console, rồi
+// tóm tắt.
 // Cùng trình tự với `pnpm shots dienvo` (tools/perf/src/scenarios/dienvo.ts; công cụ đó còn chụp ảnh và đo khung đen thật).
 // Đổi giữa phát lại và Chơi tay phải tải lại trang: tiến độ giữ ở sessionStorage rồi chạy tiếp sau khi bảng gắn lại.
 import { t } from '@dtl/content';
@@ -15,7 +16,8 @@ export type CheckStep =
   | { kind: 'arena'; arena: DvArena }
   | { kind: 'sec'; sec: DvSection }
   | { kind: 'lib'; mod: DvModule }
-  | { kind: 'insp' };
+  | { kind: 'insp' }
+  | { kind: 'ab' };
 
 /** Loại đối tượng Soi được kiểm (mỗi loại một mẫu, chọn ở `CheckDeps.soi`). */
 export const SOI_STEPS: readonly DvKind[] = ['char', 'clip', 'skill', 'monster', 'boss', 'item'];
@@ -41,6 +43,7 @@ export function checkSteps(): CheckStep[] {
     ...DV_SECTIONS.map((sec): CheckStep => ({ kind: 'sec', sec })),
     ...LIB_CHECK_MODULES.map((mod): CheckStep => ({ kind: 'lib', mod })),
     { kind: 'insp' },
+    { kind: 'ab' },
     { kind: 'arena', arena: 'action' },
     ...ACTION_SECTIONS.map((sec): CheckStep => ({ kind: 'sec', sec })),
   ];
@@ -49,15 +52,13 @@ export function checkSteps(): CheckStep[] {
 export const stepName = (s: CheckStep): string =>
   s.kind === 'soi'
     ? `soi:${s.sel}`
-    : s.kind === 'time'
-      ? 'time'
-      : s.kind === 'arena'
-        ? `arena:${s.arena}`
-        : s.kind === 'sec'
-          ? `sec:${s.sec}`
-          : s.kind === 'lib'
-            ? `lib:${s.mod}`
-            : 'insp';
+    : s.kind === 'arena'
+      ? `arena:${s.arena}`
+      : s.kind === 'sec'
+        ? `sec:${s.sec}`
+        : s.kind === 'lib'
+          ? `lib:${s.mod}`
+          : s.kind;
 
 /** Nhãn hiển thị của bước (`arena:boss` → "Đấu trường · Ải Chủ"). */
 export function stepLabel(name: string): string {
@@ -65,6 +66,7 @@ export function stepLabel(name: string): string {
   if (k === 'soi') return t('dienvo.check.step_soi', { name: t(`dienvo.soi.kind.${v}`) });
   if (k === 'time') return t('dienvo.check.step_time');
   if (k === 'insp') return t('dienvo.check.step_insp');
+  if (k === 'ab') return t('dienvo.check.step_ab');
   if (k === 'lib') return t('dienvo.check.step_lib', { name: moduleLabel(v as DvModule) });
   return k === 'arena' ? t('dienvo.check.step_arena', { name: t(`dienvo.arena.${v}`) }) : t('dienvo.check.step_sec', { name: sectionLabel(v as DvSection) });
 }
@@ -178,6 +180,8 @@ export interface CheckDeps {
   libShown(m: DvModule): boolean;
   /** Thanh tra (DV2-1b): đổi một núm (nguồn thật, chưa có núm thì nguồn mẫu) → chấm đã đổi → hoàn tác về gốc; bộ đo 1 s có tóm tắt. true = qua. */
   inspect(): Promise<boolean>;
+  /** Bộ chỉnh (DV2-1c): đổi núm → lưu A → đặt lại → lưu B → `\` qua lại đúng giá trị → bản vá + URL khứ hồi; trả về trạng thái cũ. true = qua. */
+  ab(): Promise<boolean>;
   meters(): { drawCalls: number; triangles: number };
   /** Lấy rồi xóa lỗi console gom được từ lần gọi trước. */
   takeErrors(): string[];
@@ -240,7 +244,7 @@ export async function runCheck(deps: CheckDeps, run: CheckRun, onStep?: (r: Chec
       await deps.pickLib(st.mod);
       await deps.wait(SEC_SETTLE_MS);
     }
-    const inspOk = st.kind === 'insp' ? await deps.inspect() : true;
+    const inspOk = st.kind === 'insp' ? await deps.inspect() : st.kind === 'ab' ? await deps.ab() : true;
     const m = deps.meters();
     const r = deps.running();
     const res = verdict(st, {
@@ -249,7 +253,7 @@ export async function runCheck(deps: CheckDeps, run: CheckRun, onStep?: (r: Chec
       triangles: m.triangles,
       sceneError: st.kind === 'soi' || st.kind === 'time' ? '' : r.error,
       arenaOk: st.kind !== 'arena' || r.arena === st.arena,
-      panelOk: st.kind === 'sec' ? deps.panelShown(st.sec) : st.kind === 'lib' ? deps.libShown(st.mod) : st.kind === 'insp' ? inspOk : true,
+      panelOk: st.kind === 'sec' ? deps.panelShown(st.sec) : st.kind === 'lib' ? deps.libShown(st.mod) : st.kind === 'insp' || st.kind === 'ab' ? inspOk : true,
       ...(soiOk !== undefined ? { soiOk } : {}),
       ...(timeOk !== undefined ? { timeOk } : {}),
     });

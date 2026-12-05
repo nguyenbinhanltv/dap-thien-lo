@@ -31,6 +31,8 @@ import { dvTune, type DvTune } from './tune';
 import { knobHub } from '../../ui/dienvo/inspect/source';
 import { Probe, attachMeterChannels } from './probe';
 import { dvUndo, type UndoStack } from './undo';
+import { DvPresets, urlState } from './presets';
+import { installLiveHot, liveData, type LiveData } from './liveData';
 
 export interface DienVoCtx {
   eng: Game;
@@ -74,6 +76,10 @@ export interface DienVoCtx {
   knobs: typeof knobHub;
   /** Sổ núm `tunables()` (DV2-1a, base/tune.ts) cho agent: `__dienvo.tune.groups('anim.')`, `.list('anim.footPin')`, `.set('anim.chest', 'aimMax', 12)`, `.dirty()`. */
   tune: DvTune | null;
+  /** Bộ chỉnh có tên + khe A/B + xuất (DV2-1c, presets.ts): `save(name)`, `apply(name)`, `capture('A')`, `toggle()`, `compare(probe)`, `patchText()`. */
+  presets: DvPresets;
+  /** JSON sống (DV2-1c, liveData.ts; `live()` là trạng thái trận): `load(path)`, `edit(path, ptr, v)`, `patches(path)`, `save(path)` (cổng dev `/__dienvo/json`), `revert(path)`. */
+  liveJson: LiveData;
 }
 
 /** Lựa chọn từ URL (`sel=`, `owner=`) đặt một lần khi gắn bảng (trước lựa chọn đã nhớ của Thư viện). */
@@ -83,7 +89,7 @@ function initSelection(): void {
 }
 
 /** Phần ngữ cảnh do từng loại sân khấu dựng; Thư viện + lựa chọn do khung chung gắn thêm. */
-type StageCtx = Omit<DienVoCtx, 'lib' | 'select' | 'selection' | 'undo' | 'probe' | 'knobs' | 'tune'> & { dispose(): void };
+type StageCtx = Omit<DienVoCtx, 'lib' | 'select' | 'selection' | 'undo' | 'probe' | 'knobs' | 'tune' | 'presets' | 'liveJson'> & { dispose(): void };
 
 /** Bầy quái giả của spike H0: theo `?crowd=` lúc mở (kèm camera xa), không thì chờ núm ở bảng. */
 function makeCrowd(eng: Game, target: () => { x: number; z: number }, cam: DvCamHost): DvCrowd {
@@ -147,6 +153,20 @@ function mountPanel(eng: Game, make: (fps: () => number) => StageCtx): void {
   ctx.knobs = knobHub;
   knobHub.setDefault(tuneRegistry);
   ctx.tune = tuneRegistry ? dvTune(tuneRegistry) : null;
+  // Bộ chỉnh A/B + JSON sống (DV2-1c); URL kịch bản có `tune`/`sel` thì áp lại đúng (URL cũ không có: không đổi gì)
+  ctx.liveJson = liveData;
+  const dropHot = installLiveHot(liveData);
+  ctx.presets = new DvPresets({ src: () => tuneRegistry, undo: dvUndo, live: liveData });
+  const fromUrl = urlState(location.search);
+  if (fromUrl.snap) void ctx.presets.applySnap(fromUrl.snap, false);
+  if (fromUrl.sel) {
+    const s = fromUrl.sel;
+    // cảnh đã nằm trong tham số kịch bản: chỉ đánh dấu chọn, không dựng lại trận
+    if (findItem(lib, s.kind, s.id, s.owner)) {
+      if (s.kind === 'scene') dvSelection.set(s);
+      else void ctx.select(s.kind, s.id, s.owner);
+    }
+  }
   root.render(createElement(Workbench, { ctx }));
   (window as unknown as { __dienvo?: unknown }).__dienvo = ctx;
   const stopWhenGone = window.setInterval(() => {
@@ -159,6 +179,7 @@ function mountPanel(eng: Game, make: (fps: () => number) => StageCtx): void {
     probe.dispose();
     dvUndo.clear();
     knobHub.use(null);
+    dropHot();
     dropSel();
     dropErrLog();
     root?.unmount();
