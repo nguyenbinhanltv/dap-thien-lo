@@ -2,6 +2,7 @@ import type * as THREE from 'three/webgpu';
 import type { LocoDir, MonsterDef, SkillTiming } from '@dtl/shared';
 import type { HitOpts, HitReact } from '../combat/hitreact';
 import { FLAGS, readFlags } from '../../base/flags';
+import type { LabPose, LayerRead } from './animLayers';
 
 /** Trạng thái hiển thị một nhân vật/quái nhận mỗi khung (chỉ trình bày, suy từ trạng thái server). */
 /** Tùy chọn `playClip` (#C58). */
@@ -143,8 +144,15 @@ export interface LabAnimPort {
   space?: THREE.Object3D;
   /** Mọi clip model biết, theo tên. */
   clips: ReadonlyMap<string, THREE.AnimationClip>;
-  /** `pre` (nếu đặt) chạy ngay TRƯỚC mỗi lần `mixer.update`: xưởng ép một clip đứng ở một mốc thời gian để tua. */
-  hook: { pre: (() => void) | null };
+  /**
+   * `pre` (nếu đặt) chạy ngay TRƯỚC mỗi lần `mixer.update`: xưởng ép một clip đứng ở một mốc thời gian để tua. `repose` = true: khung kế chạy lại
+   * mixer + mọi lớp sau mixer ở ĐÚNG mốc hiện tại dù đang Dừng (dt = 0), rồi tự về false (bật/tắt lớp xử lý lúc Dừng thấy hình đổi ngay, DV2-2b).
+   */
+  hook: { pre: (() => void) | null; repose?: boolean };
+  /** Trọng số đang áp của từng lớp xử lý sau mixer ở khung gần nhất (DV2-2b, `animLayers.ts`); model không có rig người thì không có. */
+  layers?(out: LayerRead): LayerRead;
+  /** Hướng hông / ngực / hướng ngắm + chỗ ghim chân cho lớp vẽ kiểm tra (DV2-2b). */
+  pose?(out: LabPose): LabPose;
 }
 
 /** Sự kiện từ máy trạng thái chiêu (K-4), phát đúng khung hình: VFX, âm thanh, rung camera đăng ký ở đây (K-6, K-7). */

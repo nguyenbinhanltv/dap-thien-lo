@@ -198,6 +198,76 @@ export default {
       await pg.evaluate(() => window.__dienvo!.time.setPaused(false));
       await wait(600);
       await shoot('anim-run', from2);
+
+      // 0d') Lớp xử lý sau mixer (DV2-2b): clip `run`, chỉ Kiếm tu nam, "Chạy tại chỗ" → Dừng; mỗi lớp đang áp: tắt → khung xương đổi
+      //      (≥ 2 mm), bật lại → về như cũ (≤ 0,5 mm); ảnh trước/sau khi tắt lớp nặng nhất; lớp vẽ kiểm tra bật hết → có nét, 1 draw, số đo trừ ra
+      const from3 = all.length;
+      await pg.evaluate(() => {
+        const d = window.__dienvo!;
+        d.anim.lab.setShow('m');
+        d.anim.lab.setDrive(true);
+        d.layers.allOn();
+        d.time.setPaused(false);
+      });
+      await wait(1500);
+      await pg.evaluate(() => window.__dienvo!.time.setPaused(true));
+      await wait(300);
+      const lay = await pg.evaluate(async () => {
+        const d = window.__dienvo!;
+        const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
+        const diff = (a: Float32Array, b: Float32Array): number => {
+          if (a.length !== b.length || !a.length) return Infinity;
+          let m = 0;
+          for (let i = 0; i < a.length; i += 3) m = Math.max(m, Math.hypot(a[i]! - b[i]!, a[i + 1]! - b[i + 1]!, a[i + 2]! - b[i + 2]!));
+          return m;
+        };
+        const rows = d.layers.list();
+        const out: { id: string; w: number; off: number; back: number }[] = [];
+        for (const r of rows.filter((x) => x.w > 0.02)) {
+          const a = d.layers.snapshot();
+          d.layers.off(r.id);
+          await sleep(150);
+          const b = d.layers.snapshot();
+          d.layers.on(r.id);
+          await sleep(150);
+          const c = d.layers.snapshot();
+          out.push({ id: r.id, w: r.w, off: diff(a, b), back: diff(a, c) });
+        }
+        return { rows: rows.map((r) => `${r.id}=${r.w.toFixed(2)}`), out };
+      });
+      console.log(`  lớp xử lý: trọng số ${lay.rows.join(' ')}`);
+      for (const o of lay.out) {
+        console.log(`    ${o.id.padEnd(8)} w ${o.w.toFixed(2)}  tắt → lệch ${(o.off * 1000).toFixed(1)} mm  bật lại → ${(o.back * 1000).toFixed(2)} mm`);
+        if (!(o.off >= 0.002)) all.push(`lớp xử lý: tắt ${o.id} không đổi hình (${(o.off * 1000).toFixed(2)} mm)`);
+        if (!(o.back <= 0.0005)) all.push(`lớp xử lý: bật lại ${o.id} không về như cũ (${(o.back * 1000).toFixed(2)} mm)`);
+      }
+      if (lay.out.length < 3) all.push(`lớp xử lý: chỉ ${lay.out.length} lớp đang áp khi chạy tại chỗ (${lay.rows.join(' ')})`);
+      await tid(pg, 'dienvo-layers').waitFor({ timeout: 10_000 });
+      await shoot('layers', from3);
+      const heavy = [...lay.out].sort((a, b) => b.off - a.off)[0];
+      if (heavy) {
+        await pg.evaluate((id) => window.__dienvo!.layers.off(id), heavy.id);
+        await wait(300);
+        await shoot(`layers-off-${heavy.id}`, all.length);
+        await pg.evaluate(() => window.__dienvo!.layers.allOn());
+        await wait(200);
+      }
+      const from4 = all.length;
+      const draw0 = await pg.evaluate(() => window.__dienvo!.meters().drawCalls);
+      await pg.evaluate(() => window.__dienvo!.debugDraw.set('all', true));
+      await wait(400);
+      const dst = await pg.evaluate(() => ({ ...window.__dienvo!.debugDraw.stats(), draw: window.__dienvo!.meters().drawCalls }));
+      console.log(`  lớp vẽ kiểm tra: ${dst.segs} nét, ${dst.draws} draw (đã trừ: số đo ${draw0} → ${dst.draw})`);
+      if (!(dst.segs > 0) || dst.draws !== 1) all.push(`lớp vẽ kiểm tra: ${dst.segs} nét, ${dst.draws} draw`);
+      if (Math.abs(dst.draw - draw0) > 2) all.push(`lớp vẽ kiểm tra: số đo draw đổi ${draw0} → ${dst.draw} (phải trừ lớp vẽ)`);
+      await shoot('draw', from4);
+      await pg.evaluate(() => {
+        const d = window.__dienvo!;
+        d.debugDraw.set('all', false);
+        d.anim.lab.setDrive(false);
+        d.anim.lab.setShow('all');
+        d.time.setPaused(false);
+      });
       await tid(pg, 'dienvo-mod-battle').click();
     }
 

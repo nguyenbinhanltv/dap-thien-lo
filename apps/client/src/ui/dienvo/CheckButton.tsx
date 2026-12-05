@@ -7,6 +7,7 @@ import { takeErrors } from '../../game/dienvo/errlog';
 import { STEP_SEC } from '../../game/dienvo/transport';
 import { soiSample } from '../../game/dienvo/viewer';
 import { labCheck } from '../../game/dienvo/clipLab';
+import { LAYER_CHECK_CLIP, layersCheck } from '../../game/dienvo/layerCtl';
 import { moduleOfKind, pickItem } from '../../game/dienvo/library';
 import { dvSelection } from '../../game/dienvo/selection';
 import { logger } from '../../base/log';
@@ -130,6 +131,34 @@ function depsOf(ctx: DienVoCtx): CheckDeps {
       ctx.time.setPaused(false);
       if (why) logger('dienvo').warn(`Kiểm clip ba model hỏng: ${why}`);
       return !why;
+    },
+    layers: async () => {
+      const lab = ctx.anim.lab;
+      const r = await layersCheck(ctx.layers, {
+        sleep,
+        prepare: async () => {
+          await ctx.select('clip', LAYER_CHECK_CLIP, 'kiem_tu');
+          await sleep(50);
+          await soiSettled(ctx);
+          lab.setShow('m');
+          lab.setDrive(true);
+          ctx.time.setPaused(false);
+          for (let i = 0; i < 80 && !lab.views().length; i++) await sleep(250);
+          return lab.views().length > 0;
+        },
+        pause: (on) => ctx.time.setPaused(on),
+        draw: async () => {
+          ctx.debugDraw.set('all', true);
+          await sleep(200);
+          const n = ctx.debugDraw.stats().segs;
+          ctx.debugDraw.set('all', false);
+          return n;
+        },
+      });
+      lab.setDrive(false);
+      lab.setShow('all');
+      if (r.err) logger('dienvo').warn(`Kiểm lớp xử lý hỏng: ${r.err} (đã thử ${r.tried.join(', ')})`);
+      return !r.err;
     },
     wait: (ms) => new Promise((r) => window.setTimeout(r, ms)),
   };

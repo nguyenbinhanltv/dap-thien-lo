@@ -1,6 +1,7 @@
 import * as THREE from 'three/webgpu';
 import { POSE_REF, type PoseDef, type PoseEase, type PoseKey, type PoseVec } from '@dtl/shared';
 import { tunables } from '../../base/tune';
+import { ANIM_LAYERS } from './animLayers';
 
 /**
  * Công cụ tư thế IK hai đốt (M3-3). Key pose viết bằng dữ liệu (`packages/content/data/poses/*.json`): vị trí cổ tay,
@@ -407,9 +408,11 @@ export class IkRig {
     const b = this.bones;
     b.hips!.updateWorldMatrix(true, false);
     // hạ hông cho chân trụ đang ghim với tới (#C78): đo ở độ cao hông gốc, đặt lại nhóm đỡ trước khi giải IK
+    // DV2-2b: lớp `footPin` / `hipDrop` tắt (phòng tập) thì bỏ phần áp, trạng thái ghim/hạ vẫn chạy; hạ hông chỉ phục vụ chân ghim nên cần cả hai
+    const pinOn = ANIM_LAYERS.footPin;
     if (pin) {
       const drop = pin.settleDrop(this.pinReachNeed(pin, dyR, dyL), this.scale);
-      if (drop > 0) {
+      if (drop > 0 && pinOn && ANIM_LAYERS.hipDrop) {
         h.position.y -= drop;
         h.updateWorldMatrix(true, false);
         b.hips!.updateWorldMatrix(true, false);
@@ -426,7 +429,7 @@ export class IkRig {
       _tgt.copy(this.feetP[side]);
       _tgt.y += side === 'R' ? dyR : dyL;
       // khóa chân trụ (#C66): dời cổ chân trong mặt đất về chỗ đã ghim
-      if (pin) {
+      if (pin && pinOn) {
         const p = pin.side[side];
         _tgt.x += p.dx;
         _tgt.z += p.dz;
@@ -802,7 +805,7 @@ export function solveLeg(
  * Ngưỡng khóa chân trụ. Độ nhấc theo mét người tham chiếu (`IkRig.footLift`), tốc độ / độ dời theo mét thế giới.
  * - `liftOn`: cổ chân clip thấp hơn mức này (so với lúc đứng) và đang lùi về sau thân → chạm đất, ghim.
  * - `liftOff`: nhấc quá mức này thì thôi ghim; giữa hai mức trọng số giảm dần (gót nhấc trước khi rời đất).
- * - `maxShift`: chỗ ghim lệch cổ chân clip quá mức này thì thả (chân không duỗi quá tầm); từ 60% mức đã giảm dần. 0,24 → 0,30 ở #C78
+ * - `maxShift`: chỗ ghim lệch cổ chân clip quá mức này thì thả (chân không duỗi quá tầm); từ `shiftFade` (60%) mức đã giảm dần. 0,24 → 0,30 ở #C78
  *   khi có lớp hạ hông (chân trụ với tới chỗ ghim xa hơn mà gối không khóa thẳng).
  * - `swing`: cổ chân clip tiến về trước nhanh hơn mức này (hệ nhân vật) = đã vào pha vung, thả.
  * - `release`: tốc độ mờ trọng số sau khi thả (1/s); `minSpeed`: đứng / đi chậm thì không ghim; `maxTurn`: quay gắt
@@ -816,6 +819,7 @@ export const FOOT_PIN = tunables('anim.footPin', {
   liftOn: { v: 0.045, min: 0, max: 0.2, step: 0.005, unit: 'm', label: 'dienvo.knob.footPin.liftOn' },
   liftOff: { v: 0.09, min: 0, max: 0.3, step: 0.005, unit: 'm', label: 'dienvo.knob.footPin.liftOff' },
   maxShift: { v: 0.3, min: 0, max: 0.6, step: 0.01, unit: 'm', label: 'dienvo.knob.footPin.maxShift' },
+  shiftFade: { v: 0.6, min: 0, max: 0.99, step: 0.01, label: 'dienvo.knob.footPin.shiftFade' },
   swing: { v: 0.8, min: 0, max: 3, step: 0.05, unit: 'm/s', label: 'dienvo.knob.footPin.swing' },
   release: { v: 14, min: 1, max: 40, step: 0.5, unit: '1/s', label: 'dienvo.knob.footPin.release' },
   minSpeed: { v: 0.8, min: 0, max: 5, step: 0.05, unit: 'm/s', label: 'dienvo.knob.footPin.minSpeed' },
@@ -851,17 +855,20 @@ function smoothDamp(cur: number, vel: number, target: number, time: number, dt: 
 const _sd = { x: 0, v: 0 };
 
 /**
- * Ngưỡng chạy lùi (rad, vòng #C69), so với góc hướng đi − hướng mặt (`AnimState.moveAngle`, đã làm mượt): quá `on` thì phát clip đi/chạy NGƯỢC
- * (thân quay lưng về hướng đi khi giữ hướng ngắm ra sau), dưới `off` mới về chạy tới. Trễ 20° hai phía quanh 90° để thân đang quay 180° qua
- * biên không lật chiều clip qua lại.
+ * Ngưỡng chạy lùi (độ, đổi radian khi đọc; vòng #C69), so với góc hướng đi − hướng mặt (`AnimState.moveAngle`, đã làm mượt): quá `on` thì phát clip
+ * đi/chạy NGƯỢC (thân quay lưng về hướng đi khi giữ hướng ngắm ra sau), dưới `off` mới về chạy tới. Trễ 20° hai phía quanh 90° để thân đang quay
+ * 180° qua biên không lật chiều clip qua lại. Núm `anim.backRun` (DV2-2b).
  */
-export const BACK_RUN = { on: (100 * Math.PI) / 180, off: (80 * Math.PI) / 180 } as const;
+export const BACK_RUN = tunables('anim.backRun', {
+  on: { v: 100, min: 90, max: 170, step: 1, unit: '°', label: 'dienvo.knob.backRun.on' },
+  off: { v: 80, min: 10, max: 90, step: 1, unit: '°', label: 'dienvo.knob.backRun.off' },
+});
 
 /** Có phát clip chạy ngược khung này không (`was` = khung trước; `ok` = đang đi/chạy trên đất, model người chơi). */
 export function backRunOf(was: boolean, ok: boolean, moveAngle: number | undefined): boolean {
   if (!ok || moveAngle === undefined || !Number.isFinite(moveAngle)) return false;
   const a = Math.abs(moveAngle);
-  return was ? a > BACK_RUN.off : a > BACK_RUN.on;
+  return was ? a > BACK_RUN.off * DEG : a > BACK_RUN.on * DEG;
 }
 
 /** Độ lệch hướng đi so với TRỤC chạy của clip (rad): chạy tới = |góc|, chạy ngược = π − |góc|. */
@@ -911,7 +918,7 @@ export class PinFoot {
           this.locked = false;
           this.w = 0;
           this.spent = allow;
-        } else this.w = (1 - smooth01(P.liftOn, P.liftOff, lift)) * (1 - smooth01(0.6 * P.maxShift, P.maxShift, off));
+        } else this.w = (1 - smooth01(P.liftOn, P.liftOff, lift)) * (1 - smooth01(P.shiftFade * P.maxShift, P.maxShift, off));
       }
       if (lift > P.liftOff || fwd > P.swing) this.spent = false;
       if (!this.locked) {

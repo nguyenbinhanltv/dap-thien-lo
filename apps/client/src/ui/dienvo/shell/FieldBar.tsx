@@ -63,7 +63,8 @@ export function FieldBar({ ctx }: { ctx: DienVoCtx }) {
             <small>{kindLabel(v.shown.kind)}</small>
             <b data-testid="dienvo-soi-name">{selName(v.shown, ctx.lib)}</b>
           </span>
-          {(v.shown.kind === 'char' || v.shown.kind === 'clip' || v.shown.kind === 'skill') && (
+          {/* số hình nộm chỉ có nghĩa khi soi chiêu (đòn vào nhiều mục tiêu); clip/nhân vật đứng một mình (DV2-2b) */}
+          {v.shown.kind === 'skill' && (
             <span className="dv-soi-dum" role="group" aria-label={t('dienvo.soi.dummies')}>
               <small>{t('dienvo.soi.dummies')}</small>
               {[1, 2, 3].map((n) => (

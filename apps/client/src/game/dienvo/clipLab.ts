@@ -33,6 +33,23 @@ export const LINEUP_GAP = 1.2;
 
 const IDLE: AnimState = { speed: 0, flying: false, meditating: false, dead: false, casting: false, airborne: false };
 
+/**
+ * "Chạy tại chỗ" (DV2-2b, thử lớp xử lý sau mixer): hàng soi nhận trạng thái chạy thay vì đứng nghỉ, gốc model đứng yên. Clip trên sân vẫn là
+ * clip đang soi (bị ép), còn các lớp sau mixer làm như khi chạy thật: khóa chân trụ (chân clip lùi về sau thì ghim), hạ hông, độ đổ khi chạy,
+ * vặn ngực về hướng ngắm `twist` (rad) và chỉnh ngực `aimW`. Chỉ phòng tập; không đổi gì của game.
+ */
+export interface LabDrive {
+  /** Tốc độ (m/s) báo cho model. */
+  speed: number;
+  /** Hướng chạy so với hướng mặt (rad, + = sang trái). */
+  moveAngle: number;
+  /** Góc vặn ngực (rad) và trọng số chỉnh ngực (0..1), như `setTwist`. */
+  twist: number;
+  aimW: number;
+}
+/** Mặc định của "Chạy tại chỗ": chạy hơi chéo (dưới ngưỡng lệch hướng của khóa chân), ngực vặn ~29° về hướng ngắm. */
+export const LAB_DRIVE: Readonly<LabDrive> = { speed: 4.5, moveAngle: 0.45, twist: 0.5, aimW: 1 };
+
 type MixerInternals = { _actions?: THREE.AnimationAction[] };
 const actionsOf = (m: THREE.AnimationMixer): THREE.AnimationAction[] => (m as unknown as MixerInternals)._actions ?? [];
 
@@ -295,9 +312,33 @@ export class ClipLab {
       if (s.a && !this.marksCache.has(`${g}:${s.a.name}`)) this.marksCache.set(`${g}:${s.a.name}`, this.inferMarks(s, s.a));
       if (s.b && !this.marksCache.has(`${g}:${s.b.name}`)) this.marksCache.set(`${g}:${s.b.name}`, this.inferMarks(s, s.b));
       s.view.setView?.({ dist: 0, inView: true, allowLod0: true, self: true });
+      const d = this.drive;
+      s.view.setTwist?.(d ? d.twist : 0, d ? d.aimW : 0);
       // Dừng (dt = 0): vẫn cho mixer chạy để mốc vừa tua hiện ngay (mixer chỉ cập nhật khi dt > 0)
-      s.view.update(Math.max(dt, 1e-4), IDLE);
+      s.view.update(Math.max(dt, 1e-4), d ? this.driveState : IDLE);
     });
+  }
+
+  /** "Chạy tại chỗ" đang bật (null = đứng nghỉ như clip soi thường). */
+  drive: LabDrive | null = null;
+  private driveState: AnimState = IDLE;
+
+  /** Bật/tắt "Chạy tại chỗ" (`true` = `LAB_DRIVE`). */
+  setDrive(d: LabDrive | boolean | null): void {
+    this.drive = d === true ? { ...LAB_DRIVE } : d ? { ...d } : null;
+    this.driveState = this.drive ? { ...IDLE, speed: this.drive.speed, moveAngle: this.drive.moveAngle } : IDLE;
+    this.emit();
+  }
+
+  /** Model đang hiện và đã nạp (lớp xử lý, lớp vẽ kiểm tra). */
+  views(): { g: LabModel; view: CharacterView }[] {
+    if (!this.active) return [];
+    const out: { g: LabModel; view: CharacterView }[] = [];
+    for (const g of this.visible()) {
+      const v = this.slots.get(g)?.view;
+      if (v) out.push({ g, view: v });
+    }
+    return out;
   }
 
   /** Ô của model `g`, dựng model nếu asset đã nạp. */
