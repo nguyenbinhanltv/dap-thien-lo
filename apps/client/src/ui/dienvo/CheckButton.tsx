@@ -47,7 +47,10 @@ function depsOf(ctx: DienVoCtx): CheckDeps {
     libShown: (m) => {
       const s = dvSelection.get();
       const el = document.querySelector('[data-testid="dienvo-lib-item"][aria-selected="true"]');
-      return !!s && moduleOfKind(s.kind) === m && (el?.getClientRects().length ?? 0) > 0;
+      const shown = (q: string): boolean => (document.querySelector(q)?.getClientRects().length ?? 0) > 0;
+      // Vật phẩm (DV2-5a): tấm lưới + thẻ món đồ của mục vừa chọn cũng phải hiện
+      const items = m !== 'item' || (shown('[data-testid="dienvo-items-grid"]') && shown(`[data-testid="dienvo-items-card"][data-bp="${CSS.escape(s?.id ?? '')}"]`));
+      return !!s && moduleOfKind(s.kind) === m && (el?.getClientRects().length ?? 0) > 0 && items;
     },
     inspect: async () => {
       // Thanh tra mô-đun Trận, mục Núm mở; sổ núm chưa có nhóm cam./stage. thì dùng tạm nguồn mẫu (không đổi gì trên sân)

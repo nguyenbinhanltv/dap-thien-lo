@@ -7,8 +7,8 @@ import { t } from '@dtl/content';
 /** Mô-đun của thanh trên cùng. */
 export const DV_MODULES = ['battle', 'skill', 'char', 'monster', 'item', 'check'] as const;
 export type DvModule = (typeof DV_MODULES)[number];
-/** Mô-đun đã có Thanh tra (chỉ Trận; còn lại Thanh tra báo "sắp có", các PR DV2 sau). */
-export const READY_MODULES: readonly DvModule[] = ['battle'];
+/** Mô-đun có Thanh tra riêng: Trận (các mục cũ) và Vật phẩm (DV2-5a: điều khiển xem thẻ món đồ); còn lại chỉ phần chung (DV2-1b). */
+export const READY_MODULES: readonly DvModule[] = ['battle', 'item'];
 export const moduleReady = (m: DvModule): boolean => READY_MODULES.includes(m);
 /** Mô-đun đã có cây ở Thư viện (DV2-0b; Kiểm: DV2-6). */
 export const LIB_MODULES: readonly DvModule[] = ['battle', 'skill', 'char', 'monster', 'item'];

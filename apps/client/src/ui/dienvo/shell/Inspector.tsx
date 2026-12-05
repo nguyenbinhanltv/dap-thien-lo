@@ -4,7 +4,7 @@ import { FLAGS } from '../../../base/flags';
 import { activeDisplay } from '../../../game/dienvo/meters';
 import { fxQuality } from '../../../game/fx/fxSettings';
 import type { DienVoCtx } from '../../../game/dienvo/mount';
-import { DV_SECTIONS, moduleLabel, moduleReady, sectionLabel, type DvSection, type DvShell } from '../../../game/dienvo/modules';
+import { DV_SECTIONS, moduleLabel, sectionLabel, type DvSection, type DvShell } from '../../../game/dienvo/modules';
 import { ActionGroup } from '../ActionGroup';
 import { AnimGroup } from '../AnimGroup';
 import { CheckButton } from '../CheckButton';
@@ -20,6 +20,7 @@ import { CameraGroup, TimeGroup } from '../TimeGroup';
 import { UiGroup } from '../UiGroup';
 import { FxBenchPanel } from '../inspect/FxBenchPanel';
 import { InspectBlocks, SelTitle } from '../inspect/InspectBody';
+import { ItemsInspector } from '../items/ItemsInspector';
 import { usePresets } from '../inspect/PresetPanel';
 import { ClipPanel } from '../inspect/ClipPanel';
 import { DvIco, InkMountains, TitleWash, type DvIcoName } from './Deco';
@@ -114,6 +115,7 @@ function AbSwitch({ ctx }: { ctx: DienVoCtx }) {
  * Cột phải Thanh tra. Mọi mô-đun (DV2-1b): tiêu đề đối tượng đang chọn (`dvSelection`) + Hoàn tác/Làm lại, rồi ba mục chung Núm (nguồn núm lọc
  * theo mô-đun; chưa có núm thì "sắp có") · Số đo (`ctx.probe`) · Ghi chú (theo đối tượng). Mô-đun Trận (DV2-0a) thêm trước đó: thanh trạng thái,
  * hàng công cụ (Chia sẻ kịch bản, Kiểm toàn bộ) và các mục gập = thẻ cũ (Trận · Chơi tay · Chiêu/VFX · Thời gian/Camera · HUD · Màn UI).
+ * Mô-đun Vật phẩm (DV2-5a) thêm điều khiển xem thẻ món đồ (mẫu · phẩm · khí giai · cấp Đồ Phổ · hạt giống · bộ), không có mục Núm.
  */
 export function Inspector({ ctx, shell }: { ctx: DienVoCtx; shell: DvShell }) {
   const mod = shell.mod;
@@ -128,7 +130,8 @@ export function Inspector({ ctx, shell }: { ctx: DienVoCtx; shell: DvShell }) {
       </h3>
       <div className="dv-col-body">
         <SelTitle ctx={ctx} />
-        {moduleReady(mod) && (
+        {mod === 'item' && <ItemsInspector ctx={ctx} />}
+        {mod === 'battle' && (
           <>
             <StatusBar ctx={ctx} />
             {!FLAGS.dienvoGm && (
@@ -149,7 +152,7 @@ export function Inspector({ ctx, shell }: { ctx: DienVoCtx; shell: DvShell }) {
         {mod === 'skill' && <FxBenchPanel ctx={ctx} />}
         {mod === 'char' && <ClipPanel ctx={ctx} />}
         <InspectBlocks ctx={ctx} mod={mod} />
-        {moduleReady(mod) && <p className="dv-hint">{FLAGS.dienvoGm ? t('dienvo.hint_gm') : t('dienvo.hint')}</p>}
+        {mod === 'battle' && <p className="dv-hint">{FLAGS.dienvoGm ? t('dienvo.hint_gm') : t('dienvo.hint')}</p>}
       </div>
     </aside>
   );

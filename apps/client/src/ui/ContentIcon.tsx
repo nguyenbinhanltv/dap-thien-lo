@@ -18,6 +18,8 @@ let resolved: Atlas | null | undefined;
 // Bảng ảnh đã tải xong. Mọi tấm (kể cả `hud`) nạp lười khi có ô đầu tiên của nó cần vẽ (T7). Trước 12/2026 `hud` nạp ngay sau
 // manifest (thanh chiêu MMORPG); idle không dùng tấm đó ở màn đầu nên bỏ nạp sẵn, tránh 300 KB thừa khi chỉ cần tấm Thủy Mặc.
 const ready = new Set<string>();
+/** Bảng đã thử tải xong (được hoặc lỗi): có trong `settled` mà không có trong `ready` = bảng lỗi, ô vẽ dự phòng. */
+const settled = new Set<string>();
 const loading = new Map<string, Promise<void>>();
 const listeners = new Set<() => void>();
 const EAGER: string[] = [];
@@ -36,7 +38,10 @@ function loadSheet(data: Atlas, name: string): Promise<void> {
       };
       image.onerror = () => resolve();
       image.src = base + sheet.file;
-    }).then(() => listeners.forEach((fn) => fn()));
+    }).then(() => {
+      settled.add(name);
+      listeners.forEach((fn) => fn());
+    });
     loading.set(name, p);
   }
   return p;
@@ -90,6 +95,32 @@ export function contentIconStyle(icon: string): Record<string, string> | null {
   if (resolved === undefined) void loadAtlas();
   const c = cellOf(icon);
   return c ? styleOf(c) : null;
+}
+
+/**
+ * Trạng thái ô atlas của một icon (cho phòng tập Diễn Võ Trường, mô-đun Vật phẩm; không đổi cách vẽ): `ok` = tranh vẽ được,
+ * `loading` = manifest/bảng đang tải, `seal` = có ô nhưng manifest hoặc bảng lỗi nên vẽ dự phòng, `missing` = manifest không có ô.
+ * Gọi lần đầu thì bắt đầu tải manifest và bảng của ô (như `ContentIcon`).
+ */
+export type ContentIconStatus = 'ok' | 'loading' | 'seal' | 'missing';
+export function contentIconStatus(icon: string): ContentIconStatus {
+  if (resolved === undefined) {
+    void loadAtlas();
+    return 'loading';
+  }
+  if (resolved === null) return 'seal';
+  const cell = resolved.icons[icon];
+  if (!cell) return 'missing';
+  if (ready.has(cell.s)) return 'ok';
+  void loadSheet(resolved, cell.s);
+  return settled.has(cell.s) ? 'seal' : 'loading';
+}
+
+/** Báo khi manifest hoặc một bảng tải xong (cùng nhịp vẽ lại của `ContentIcon`); trả hàm gỡ. */
+export function onContentIcons(fn: () => void): () => void {
+  listeners.add(fn);
+  if (resolved === undefined) void loadAtlas().then(() => listeners.has(fn) && fn());
+  return () => void listeners.delete(fn);
 }
 
 /**

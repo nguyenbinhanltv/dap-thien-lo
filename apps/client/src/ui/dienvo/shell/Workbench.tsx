@@ -14,6 +14,7 @@ import { Library } from './Library';
 import { ModuleBar } from './ModuleBar';
 import { StageTools } from './StageTools';
 import { TimelineDock } from './TimelineDock';
+import { ItemsPanel } from '../items/ItemsPanel';
 import '../dienvo.css';
 import './shell.css';
 
@@ -37,6 +38,8 @@ export function Workbench({ ctx }: { ctx: DienVoCtx }) {
   useUndoKeys(ctx.undo);
   useAbKey(ctx.presets);
   const { shown, cols, mod } = shell;
+  // Mô-đun Vật phẩm (DV2-5a): tấm lưới icon + thẻ món đồ phủ ô sân, không có thanh thời gian
+  const items = mod === 'item';
   const field = ctx.field.mode;
   useEffect(() => ctx.field.onChange(() => bump((n) => n + 1)), [ctx]);
   const cell = useRef<HTMLDivElement>(null);
@@ -63,7 +66,7 @@ export function Workbench({ ctx }: { ctx: DienVoCtx }) {
       data-mod={mod}
       data-lib={shown && cols.lib}
       data-insp={shown && cols.insp}
-      data-dock={shown && cols.dock}
+      data-dock={shown && cols.dock && !items}
       data-act={actionMode}
       data-field={field}
       data-testid="dienvo"
@@ -73,10 +76,11 @@ export function Workbench({ ctx }: { ctx: DienVoCtx }) {
       <ModuleBar shell={shell} actionMode={actionMode} ctx={ctx} />
       {shown && <Library mod={mod} lib={ctx.lib} pick={(it) => void pickItem(ctx, it)} />}
       <div className="dv-stage" ref={cell} data-testid="dienvo-stage">
-        {shown && <FieldBar ctx={ctx} />}
-        {shown && <StageTools ctx={ctx} cell={cell} />}
+        {shown && !items && <FieldBar ctx={ctx} />}
+        {shown && !items && <StageTools ctx={ctx} cell={cell} />}
       </div>
-      {shown && <TimelineDock ctx={ctx} />}
+      {shown && items && <ItemsPanel ctx={ctx} />}
+      {shown && !items && <TimelineDock ctx={ctx} />}
       {shown && <Inspector ctx={ctx} shell={shell} />}
       <Footer ctx={ctx} />
       <Palette ctx={ctx} />
