@@ -68,6 +68,9 @@ export function labEnemy(def: MonsterDef, boss = false): IdleEnemy {
   return e;
 }
 
+/** Build tham chiếu của bia trong mô phỏng đòn (chỉ số không ảnh hưởng thời điểm / vùng; nạp muộn: gói build idle chỉ cần khi bấm). */
+export const refTargetBuild = (): Promise<IdleBuild> => import('@dtl/content/idle-build').then((ib) => ib.refBuild('kiem_tu', 20, { q: 2, plus: 0, bpLevel: 1 }));
+
 /** Luật Ải Chủ rỗng (không cơ chế, không cuồng nộ trong lúc thử). */
 const NO_RULES: IdleBossRules = { enrageSec: 3600, enrageRamp: 0, mechanics: [] };
 

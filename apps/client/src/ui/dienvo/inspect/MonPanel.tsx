@@ -2,14 +2,23 @@ import { useEffect, useState } from 'react';
 import { t } from '@dtl/content';
 import type { DienVoCtx } from '../../../game/dienvo/mount';
 import { GAME_CAMS, bodyRadius, gameCamDist, type GameCam } from '../../../game/dienvo/monLab';
-import type { SweepRow } from '../../../game/dienvo/monSweep';
+import { atkCellText, type SweepRow } from '../../../game/dienvo/monSweep';
 import { DvIco } from '../shell/Deco';
 import { LabControls, sec } from './LabControls';
+import { MonAttackPanel } from './MonAttackPanel';
 import '../shell/clip.css';
 
 const m2 = (v: number): string => `${v.toFixed(2).replace('.', ',')} m`;
 const pct = (v: number): string => `${Math.round(v * 100)}%`;
 const noName = (): string => '';
+
+/** Lệch khung trúng lớn nhất (|ms|, có dấu) của các đòn đo được; '–' khi không đo được đòn nào / không có mốc. */
+function skewOf(r: SweepRow): string {
+  const xs = Object.values(r.atk).flatMap((a) => (a && a.skew !== null ? [a.skew] : []));
+  if (!xs.length) return Object.keys(r.atk).length ? '·' : '–';
+  const m = xs.reduce((a, b) => (Math.abs(b) > Math.abs(a) ? b : a));
+  return `${m > 0 ? '+' : ''}${m}`;
+}
 
 /** Hàng ngắn của bảng duyệt (bảng đầy đủ: nút Chép bảng / `__dienvo.mon.markdown()`). */
 function SweepTable({ rows }: { rows: readonly SweepRow[] }) {
@@ -23,6 +32,8 @@ function SweepTable({ rows }: { rows: readonly SweepRow[] }) {
             <th>{t('dienvo.mon.col_h')}</th>
             <th>{t('dienvo.mon.col_frame')}</th>
             <th>{t('dienvo.mon.col_clips')}</th>
+            <th title={t('dienvo.mon.col_atk_hint')}>{t('dienvo.mon.col_atk')}</th>
+            <th>{t('dienvo.mon.col_flags')}</th>
             <th>{t('dienvo.mon.col_err')}</th>
           </tr>
         </thead>
@@ -35,6 +46,10 @@ function SweepTable({ rows }: { rows: readonly SweepRow[] }) {
               <td>{r.loaded ? r.top.toFixed(2).replace('.', ',') : `✗ ${r.why}`}</td>
               <td data-tone={r.fits.horde === false ? 'over' : ''}>{r.fits.horde === undefined ? '–' : r.fits.horde ? '✓' : '✗'}</td>
               <td>{r.block ? t('dienvo.mon.block_s') : `${r.clips}${r.missing.length ? ` −${r.missing.length}` : ''}`}</td>
+              <td title={`${t('dienvo.mon.atk.kind_basic')}: ${atkCellText(r.atk.basic)} · ${t('dienvo.mon.atk.kind_special')}: ${atkCellText(r.atk.special)}`}>{skewOf(r)}</td>
+              <td data-tone={r.flags.length ? 'flag' : ''} data-testid={r.flags.length ? 'dienvo-mon-flag' : undefined}>
+                {r.flags.map((f) => t(`dienvo.mon.flag.${f}`)).join(' · ')}
+              </td>
               <td data-tone={r.errors.length ? 'over' : ''}>{r.errors.length}</td>
             </tr>
           ))}
@@ -83,6 +98,19 @@ function SweepBlock({ ctx, total }: { ctx: DienVoCtx; total: number }) {
           {t('dienvo.mon.sum', { loaded: s.loaded, total: s.total, block: s.block, err: s.errors, over: s.over.horde, miss: s.missing })}
         </p>
       )}
+      {api.rows.length > 0 && (
+        <p className="dv-mon-sum" data-testid="dienvo-mon-sum-atk" data-attacks={s.attacks} data-skew={s.flags.skew} data-size={s.flags.size}>
+          {t('dienvo.mon.sum_atk', { atk: s.attacks, skew: s.flags.skew, ms: s.skewMax, size: s.flags.size, clip: s.flags.clip })}
+        </p>
+      )}
+      {api.rows.length > 0 &&
+        (['horde', 'action'] as const).map((c) =>
+          s.overIds[c].length ? (
+            <p key={c} className="dv-mon-warn dv-mon-over" data-testid={`dienvo-mon-over-${c}`} data-n={s.overIds[c].length}>
+              {t('dienvo.mon.over_list', { cam: t(`dienvo.mon.cam.${c}`, { m: gameCamDist(c) }), n: s.overIds[c].length })} <code>{s.overIds[c].join(', ')}</code>
+            </p>
+          ) : null,
+        )}
       <SweepTable rows={api.rows} />
     </div>
   );
@@ -101,7 +129,7 @@ export function MonPanel({ ctx }: { ctx: DienVoCtx }) {
   const total = ctx.lib.monster.reduce((n, g) => n + g.items.length, 0);
   useEffect(() => {
     const f = (): void => bump((n) => n + 1);
-    const offs = [v?.onChange(f), api.onChange(f)];
+    const offs = [v?.onChange(f), api.onChange(f), api.hordeCtl?.onChange(f)];
     // nạp model + đo hộp bao xong ở khung sau: làm mới nhẹ
     const id = window.setInterval(f, 300);
     return () => {
@@ -184,6 +212,8 @@ export function MonPanel({ ctx }: { ctx: DienVoCtx }) {
         </p>
       )}
       {b.rigged && <LabControls lab={b.lab} clips={clips.map((c) => c.name)} name={noName} tid="mon" noMarks={t('dienvo.mon.no_marks')} />}
+
+      <MonAttackPanel ctx={ctx} v={v} />
 
       <h4 className="dv-clip-h">
         <DvIco name="probe" size={14} /> {t('dienvo.mon.size')}

@@ -18,7 +18,9 @@ const HORIZON = new THREE.Color(0.86, 0.84, 0.79);
 const SKY_TOP = new THREE.Color(0.93, 0.92, 0.89);
 const INK = new THREE.Color(0.16, 0.15, 0.13);
 const STONE = new THREE.Color(0.55, 0.53, 0.49);
-const GHOST = new THREE.Color(0.32, 0.45, 0.42);
+/** Bóng người: lục mực đậm hơn bản DV2-4a (quá mờ trên sàn sáng), vẫn trong suốt (`GHOST_OPACITY`). */
+const GHOST = new THREE.Color(0.22, 0.36, 0.33);
+export const GHOST_OPACITY = 0.58;
 /** Vạch đỉnh model (DV2-4a): kim tuyến (màu số đo/được chọn của kit), không đỏ. */
 const GOLD = new THREE.Color(0.62, 0.45, 0.16);
 
@@ -152,8 +154,8 @@ export class SoiSet {
     rim.position.y = 0.002;
     this.pedestal.add(rim);
     this.owned.push(rim.geometry, rim.material as THREE.Material);
-    // bóng người trong suốt đúng tỉ lệ
-    const gm = new THREE.MeshBasicNodeMaterial({ color: GHOST, transparent: true, opacity: 0.32, depthWrite: false, fog: false });
+    // bóng người trong suốt đúng tỉ lệ (DV2-4b: rõ hơn, vẫn thấy sàn/lưới qua)
+    const gm = new THREE.MeshBasicNodeMaterial({ color: GHOST, transparent: true, opacity: GHOST_OPACITY, depthWrite: false, fog: false });
     this.figure = new THREE.Mesh(figureGeometry(), gm);
     this.figure.renderOrder = 3;
     const lg = new THREE.BufferGeometry();

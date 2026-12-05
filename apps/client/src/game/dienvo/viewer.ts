@@ -28,6 +28,9 @@ import { dvSelection, type DvKind, type DvSel } from './selection';
 import { HUMAN_H, SoiSet } from './soiSet';
 import { axisTicks, type AxisRect, type AxisTick } from './axes';
 import { WoodDummies } from './woodDummy';
+import { MonStrike, STRIKE_SIDE, strikeRows } from './monStrike';
+import { applyFeel, FEEL_DEFAULT, type FeelOpts, type FeelPart, type FeelTarget } from './monFeel';
+import { refTargetBuild, type AtkKind } from './monAttack';
 import { addDevTick } from './ticks';
 import type { Transport } from './transport';
 
@@ -76,9 +79,12 @@ export function onceRun(run: IdleRun, skill: string): IdleRun {
   return { ...run, result: { ...run.result, events: [...kept, { t: HOLD_TICKS, e: 'mark' }] } };
 }
 
-export type TrackTone = 'gold' | 'jade' | 'ink';
+/** `warn` = vạch báo của quái (màu cảnh báo của địch), `skew` = dải vàng độ lệch khung trúng ↔ sát thương (DV2-4b). */
+export type TrackTone = 'gold' | 'jade' | 'ink' | 'warn' | 'skew';
 /** Mốc trên một hàng track (DV2-2a: clip): giây trên TRỤC (đã cộng `t0` của hàng). */
-export interface DvMark extends ClipMark {
+export interface DvMark extends Omit<ClipMark, 'kind'> {
+  /** `dmg` = khung sát thương của sim, `tele` = vạch báo kín (đòn của quái, DV2-4b). */
+  kind: ClipMark['kind'] | 'dmg' | 'tele';
   key: string;
 }
 export interface DvTrackRow {
@@ -340,6 +346,13 @@ export class DvViewer {
   private framed = '';
   /** Quái đang soi (DV2-4a, monLab.ts): hàng soi clip một model + số đo + thử khung; null khi soi loại khác. */
   private mon: MonBench | null = null;
+  /** Nút "Đánh" của quái đang soi (DV2-4b, monStrike.ts): ActionSim cục bộ + vạch báo + viền vùng thật + hình nộm làm bia. */
+  private strike: MonStrike | null = null;
+  /** Vừa đánh (để về idle khi hết cảnh giữ) và khung camera của đòn (giữ tới khi đổi quái). */
+  private strikeWas = false;
+  private atkFrame = '';
+  /** Thử cảm giác trúng đòn (DV2-4b): giá trị thử khựng / chí mạng / nặng / hệ số đẩy. */
+  feelOpts: FeelOpts = { ...FEEL_DEFAULT };
   /** Khung camera game (DV2-4a): bật thì camera Soi khóa vào tư thế camera trận thật (`frameCam`), ô sân vẽ khung 16:9. */
   frameOn = false;
   frameCam: GameCam = 'horde';
@@ -533,13 +546,66 @@ export class DvViewer {
       m.lab.setLoop(this.loop);
       m.lab.onChange(() => this.emit());
       this.mon = m;
+      const st = new MonStrike(this.eng, m, this.shown.kind === 'boss' || !!m.def.boss, refTargetBuild);
+      st.onChange(() => this.emit());
+      this.strike = st;
+      this.atkFrame = '';
+      this.strikeWas = false;
+      void st.prepare().then(
+        () => this.emit(),
+        () => undefined,
+      );
     }
+    this.strike?.stop();
     this.mon!.play();
   }
 
   private dropMon(): void {
+    this.strike?.dispose();
+    this.strike = null;
     this.mon?.dispose();
     this.mon = null;
+  }
+
+  /** Bộ "Đánh" của quái đang soi (DV2-4b; null khi soi loại khác). */
+  get monStrike(): MonStrike | null {
+    return this.strike;
+  }
+
+  /** Bấm "Đánh": quái đang soi tung đòn `kind` lên hình nộm (tắt khung camera game, bỏ Dừng để thấy cả đòn). */
+  async fireStrike(kind?: AtkKind): Promise<boolean> {
+    const s = this.strike;
+    if (!s) return false;
+    if (this.frameOn) this.setFrame(false);
+    const ok = await s.fire(kind);
+    if (ok) this.time.setPaused(false);
+    this.emit();
+    return ok;
+  }
+
+  /**
+   * Thử cảm giác trúng đòn (DV2-4b): phần `part` lên quái đang soi (`mon`: đẩy ra xa hình nộm khi vừa đánh, không thì ra xa camera) hoặc hình nộm gỗ
+   * (`dummy`: hiện ở chỗ bia của đòn, đẩy ra xa quái). Cả bộ trên quái thì phát thêm clip trúng đòn của model. false khi chưa soi quái / model chưa có.
+   */
+  feel(target: FeelTarget, part: FeelPart, o: Partial<FeelOpts> = {}): boolean {
+    const m = this.mon;
+    const st = this.strike;
+    if (!m) return false;
+    const opts = { ...this.feelOpts, ...o };
+    if (target === 'dummy') {
+      if (!st) return false;
+      st.showDummy();
+      applyFeel(st.dummyHit, part, { x: Math.sin(st.yaw), z: Math.cos(st.yaw) }, opts);
+      this.time.setPaused(false);
+      return true;
+    }
+    const v = m.view;
+    if (!v?.hit) return false;
+    const away = st?.active ? { x: -Math.sin(st.yaw), z: -Math.cos(st.yaw) } : { x: Math.sin(this.foeYaw), z: Math.cos(this.foeYaw) };
+    const clip = applyFeel(v.hit, part, away, opts) ? m.skin?.clips.hit : undefined;
+    if (clip && m.lab.clipsOf(MON_G).some((c) => c.name === clip)) m.play(clip);
+    this.time.setPaused(false);
+    return true;
   }
 
   /** Hàng soi quái đang hiện (DV2-4a; null khi soi loại khác). */
@@ -626,21 +692,6 @@ export class DvViewer {
     this.subj.x = c.x;
     this.subj.y = gy;
     this.subj.z = c.z;
-    // hình nộm gỗ ở chỗ quái thử (theo vị trí vẽ của model: bị đẩy lùi thì hình nộm lùi theo), mặt hướng về nhân vật
-    const wood = this.wood;
-    if (wood) {
-      wood.begin();
-      if (!isFoeKind(k) && a) {
-        for (const e of pl.ents) {
-          if (e.side !== 'B' || !e.visible) continue;
-          const at = this.eng.ents.monsters.get(`i${e.idx}`)?.model.root.position;
-          const x = at?.x ?? e.x;
-          const z = at?.z ?? e.z;
-          wood.place(x, groundAt(x, z), z, a.x, a.z);
-        }
-      }
-      wood.end();
-    }
     // hướng nhìn mặc định: từ phía trước-bên của nhân vật (nhìn về địch), hoặc thẳng mặt quái
     const face = a && foe ? unit(foe.home.x - a.home.x, foe.home.z - a.home.z) : { x: 0, z: -1 };
     let height = HUMAN_H;
@@ -652,17 +703,38 @@ export class DvViewer {
       this.foeAt.set(home.x, groundAt(home.x, home.z), home.z);
       this.foeYaw = yawOf(look);
       const m = this.mon;
+      const st = this.strike;
       if (m) {
-        // hàng soi quái đứng đúng chỗ quái của trận, quay mặt về phía camera (như quái nhìn người chơi); quái bay giữ độ bay của dữ liệu
-        m.lab.place(home.x, this.foeAt.y + (m.def.hover ?? 0), home.z, yawOf({ x: -look.x, z: -look.z }), right);
-        m.tick(dt, this.foeAt.y, home, this.foeYaw);
+        // đòn (DV2-4b): quái quay về hình nộm đứng chếch `STRIKE_SIDE` khỏi trục camera, về bên trái (bóng người 1,75 m đứng bên phải bệ)
+        const cs = Math.cos(STRIKE_SIDE);
+        const sn = Math.sin(STRIKE_SIDE);
+        const toward = unit(-look.x * cs - right.x * sn, -look.z * cs - right.z * sn);
+        st?.tick(dt, { x: home.x, y: this.foeAt.y, z: home.z }, yawOf(toward));
+        const busy = !!st?.active;
+        if (this.strikeWas && !busy) m.play();
+        this.strikeWas = busy;
+        if (busy && st?.zoneNow) this.atkFrame = `${this.seq}:atk:${st.kind}`;
+        // hàng soi quái đứng đúng chỗ quái của trận, quay mặt về phía camera (như quái nhìn người chơi; đang đánh: về hình nộm); quái bay giữ độ bay của dữ liệu
+        m.lab.place(home.x, this.foeAt.y + (m.def.hover ?? 0), home.z, busy ? yawOf(toward) : yawOf({ x: -look.x, z: -look.z }), right);
+        m.tick(dt, this.foeAt.y, home, this.foeYaw, st?.drive() ?? null);
       }
       const size = m?.size ?? null;
       const ready = !!size;
       height = ready ? Math.max(0.3, size.top) : Math.max(0.5, (m?.def.scale ?? 1) * 1.6);
       radius = Math.max(0.9, (ready ? size.radius : (m ? Math.max(0.6, m.def.scale * 0.6) : 0.8)) * 1.15);
       set.setFoe({ x: home.x, y: this.foeAt.y, z: home.z, height, radius, right, top: ready ? size.top : 0 });
-      if (this.frameOn && ready) {
+      const zn = this.strike?.zoneNow ?? null;
+      if (this.atkFrame && zn && !this.frameOn) {
+        // vừa đánh: khung bao quái + hình nộm + vùng sát thương, nhìn chếch xuống để thấy vạch báo / viền vùng trên sàn
+        const d = this.strike!.dummyAt() ?? home;
+        const x0 = Math.min(home.x, d.x, zn.x - zn.r);
+        const x1 = Math.max(home.x, d.x, zn.x + zn.r);
+        const z0 = Math.min(home.z, d.z, zn.z - zn.r);
+        const z1 = Math.max(home.z, d.z, zn.z + zn.r);
+        const span = Math.max(x1 - x0, z1 - z0);
+        const h = Math.max(height, HUMAN_H);
+        this.frame(this.atkFrame, () => ({ tx: (x0 + x1) / 2, tz: (z0 + z1) / 2, ty: Math.min(1.4, h * 0.4), dist: fitDist(span + 1, h + 0.6, this.cellFit()) * 1.1, yaw: yawOf(look), pitch: 0.62 }));
+      } else if (this.frameOn && ready) {
         // khung camera game: camera Soi đứng ĐÚNG chỗ camera trận thật, FOV rộng hơn để khung 16:9 của game nằm gọn giữa ô sân
         // `ty` của tư thế tính từ mặt sân: sân khấu tự cộng độ cao mặt đất ở điểm nhìn (`IdleStage.camera`)
         const pose = gameCamPose(this.frameCam, home, this.foeYaw);
@@ -734,6 +806,24 @@ export class DvViewer {
           this.frame(`${this.seq}`, () => ({ tx: a.home.x, tz: a.home.z, ty: 0.95, dist: fitDist(1.6, HUMAN_H * 1.3, this.cellFit()) + 0.4, yaw: yawOf({ x: -from.x, z: -from.z }), pitch: 0.14 }));
         }
       }
+    }
+    // hình nộm gỗ ở chỗ quái thử (theo vị trí vẽ của model: bị đẩy lùi thì hình nộm lùi theo), mặt hướng về nhân vật; soi quái: bia của nút Đánh
+    const wood = this.wood;
+    if (wood) {
+      wood.begin();
+      if (!isFoeKind(k) && a) {
+        for (const e of pl.ents) {
+          if (e.side !== 'B' || !e.visible) continue;
+          const at = this.eng.ents.monsters.get(`i${e.idx}`)?.model.root.position;
+          const x = at?.x ?? e.x;
+          const z = at?.z ?? e.z;
+          wood.place(x, groundAt(x, z), z, a.x, a.z);
+        }
+      } else if (foeMode) {
+        const d = this.strike?.dummy();
+        if (d) wood.place(d.x, groundAt(d.x, d.z), d.z, d.fx, d.fz);
+      }
+      wood.end();
     }
     if (k === 'clip') this.anim.lab.tick(dt);
   }
@@ -832,6 +922,12 @@ export class DvViewer {
     }
     if (isFoeKind(k)) {
       const m = this.mon;
+      const sk = this.strike;
+      if (m && sk?.active && sk.result) {
+        // đòn vừa đánh (DV2-4b): clip như sân khấu hẹn + mốc trúng, vạch báo (kín), sát thương của sim, dải vàng = độ lệch
+        const tr = strikeRows(sk.result, (c) => m.lab.clipsOf(MON_G).find((x) => x.name === c)?.dur ?? 0, sk.t);
+        return { kind: k, dur: tr.dur, t: Math.min(tr.dur, Math.max(0, sk.t)), rows: tr.rows, active: 'atk:clip', scrub: !sk.running, marks: true };
+      }
       if (!m?.rigged) return { kind: k, dur: 1, t: 0, rows: [], active: '', scrub: false };
       const st = m.lab.state();
       const rows = clipTrackRows<MonG>(st, m.lab.marks(), () => 0, () => '').map((r) =>
@@ -848,7 +944,10 @@ export class DvViewer {
     const k = this.shown.kind;
     if (this.fxOn) return this.fx!.scrub(t);
     if (k === 'clip') this.anim.lab.seek(t);
-    else if (isFoeKind(k) && this.mon) this.mon.lab.seek(t);
+    else if (isFoeKind(k) && this.strike?.active && this.strike.result) {
+      this.strike.seek(t);
+      this.time.setPaused(true);
+    } else if (isFoeKind(k) && this.mon) this.mon.lab.seek(t);
     else if (k === 'skill' && this.plan) {
       const p = this.plan;
       const now = this.stage.player.time;

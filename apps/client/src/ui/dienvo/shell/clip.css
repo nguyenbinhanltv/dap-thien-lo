@@ -6,6 +6,9 @@
 .dv-tl-mk[data-kind='hit'] { transform: rotate(45deg) scale(0.85); border: 1px solid var(--u-tm-paper); }
 .dv-tl-mk[data-kind='foot'] { top: 4px; width: 8px; height: 8px; margin-left: -4px; border-radius: 50%; background: var(--u-tm-paper); border: 2px solid var(--u-tm-jade); }
 .dv-tl-mk[data-kind='foot'][data-side='L'] { border-style: dotted; }
+/* đòn của quái (DV2-4b): sát thương của sim = khối ngà viền mực (như viền vùng thật trên sàn); vạch báo kín = màu cảnh báo của địch */
+.dv-tl-mk[data-kind='dmg'] { width: 4px; height: 14px; margin-left: -2px; top: 1px; background: var(--u-tm-paper); border: 1px solid var(--u-tm-ink); }
+.dv-tl-mk[data-kind='tele'] { width: 4px; height: 14px; margin-left: -2px; top: 1px; background: var(--u-tm-dot); border: 1px solid var(--u-tm-ink); }
 .dv-tl-mk:hover, .dv-tl-mk:focus-visible { outline: 2px solid var(--u-tm-gold); outline-offset: 1px; }
 .dv-clip { display: grid; gap: 6px; }
 .dv-clip-row { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 6px; font-size: 12px; }
@@ -58,3 +61,19 @@
 .dv-mon-tbl td code { font-size: 10px; }
 .dv-mon-tbl tr[data-ok='false'] td:first-child { box-shadow: inset 2px 0 0 var(--u-tm-gold-deep); }
 .dv-mon-tbl td[data-tone='over'] { color: var(--u-tm-bad); }
+/* DV2-4b: nút "Đánh" to như concept 4 (khung kim tuyến, giấy ngà), kết quả ba mốc, thử cảm giác trúng đòn, bầy Biển Quái + G1 */
+.dv-mon-strike-w, .dv-mon-feel, .dv-mon-horde { display: grid; gap: 6px; }
+.dv-mon-strike { display: flex; align-items: center; justify-content: center; gap: 10px; width: 100%; min-height: 46px; padding: 8px 14px; font-family: var(--u-tm-font-head); font-size: 19px; color: var(--u-tm-ink); background: linear-gradient(180deg, color-mix(in srgb, var(--u-tm-gold) 26%, var(--u-tm-paper)), color-mix(in srgb, var(--u-tm-gold) 12%, var(--u-tm-paper-lo))); border: 2px solid var(--u-tm-gold-deep); border-radius: var(--dv-r-s); box-shadow: inset 0 0 0 2px color-mix(in srgb, var(--u-tm-paper) 70%, transparent), 0 2px 0 color-mix(in srgb, var(--u-tm-ink) 25%, transparent); cursor: pointer; }
+.dv-mon-strike:hover:not(:disabled) { background: linear-gradient(180deg, color-mix(in srgb, var(--u-tm-gold) 40%, var(--u-tm-paper)), color-mix(in srgb, var(--u-tm-gold) 20%, var(--u-tm-paper-lo))); }
+.dv-mon-strike:active:not(:disabled) { transform: translateY(1px); box-shadow: inset 0 0 0 2px color-mix(in srgb, var(--u-tm-paper) 70%, transparent); }
+.dv-mon-strike:disabled { opacity: 0.55; cursor: default; }
+.dv-mon-strike:focus-visible { outline: 2px solid var(--u-tm-gold); outline-offset: 2px; }
+.dv-mon-atk dd[data-tone='ok'] { color: var(--u-tm-jade); }
+.dv-mon-atk dd[data-tone='warn'] { font-weight: 700; color: var(--u-tm-gold-deep); }
+.dv-mon-atk dd code { font-size: 11px; }
+.dv-mon-feel .dv-tl-btn[data-part='all'] { border-color: var(--u-tm-gold-deep); }
+.dv-mon-g1 caption { caption-side: bottom; padding-top: 3px; font-size: 11px; text-align: left; color: var(--u-tm-ink-dim); }
+.dv-mon-g1 tr[data-ok='true'] td:last-child { color: var(--u-tm-jade); }
+.dv-mon-g1 tr[data-ok='false'] td:last-child { font-weight: 700; color: var(--u-tm-gold-deep); }
+.dv-mon-tbl td[data-tone='flag'] { font-size: 10px; color: var(--u-tm-gold-deep); }
+.dv-mon-over code { font-size: 10px; word-break: break-word; }

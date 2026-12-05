@@ -6,12 +6,14 @@
 // Đồng hồ = dt của phòng tập (Dừng / Bước / tốc độ áp như mọi thứ khác). Không gửi gì lên server, không đổi packages/shared.
 import * as THREE from 'three/webgpu';
 import { ACTION_HZ, type ActionPlan, type IdleBuild, type MonsterDef } from '@dtl/shared';
+import { t as tr } from '@dtl/content';
 import type { Game } from '../engine';
 import { HitReact } from '../combat/hitreact';
 import { foeMoveDelay } from '../action/bossWind';
 import { markVfxMask } from '../../render/post';
 import { AtkSim, atkPlan, clipTimeAt, clsOf, gameClipPlan, labEnemy, probeZone, type AtkKind, type AtkZone, type ClipPlan, type FoeCls } from './monAttack';
 import type { MonBench, MonDrive } from './monLab';
+import type { DvMark, DvTrackRow } from './viewer';
 
 /** Viền vùng sát thương: ngà (không đỏ/cam: đỏ chỉ là vạch báo). */
 const IVORY = new THREE.Color(0.97, 0.94, 0.86);
@@ -137,6 +139,11 @@ const STEP = 1 / ACTION_HZ;
 /** Giữ cảnh sau khung sát thương bao lâu rồi về idle (giây phòng tập). */
 const HOLD_AFTER = 1.1;
 
+/** Góc (rad) hình nộm đứng chếch khỏi trục camera → quái khi đánh (về bên trái; bóng người 1,75 m đứng bên phải bệ). */
+export const STRIKE_SIDE = 0.75;
+/** Hình nộm hiện bao lâu khi bấm thử cảm giác trúng đòn lên hình nộm mà không đánh (giây phòng tập). */
+const DUMMY_SHOW = 2.5;
+
 /** Hướng (đơn vị) của yaw kiểu `rotation.y`: nhìn về (sin, cos). */
 const fwd = (yaw: number): { x: number; z: number } => ({ x: Math.sin(yaw), z: Math.cos(yaw) });
 
@@ -160,6 +167,11 @@ export class MonStrike {
   private clipPlan: ClipPlan | null = null;
   private hazard: object | null = null;
   private holdUntil = 0;
+  /** Vị trí nghỉ của bia (hệ quái) cho thử cảm giác trúng đòn khi không đánh, và thời gian còn hiện. */
+  private rest = { x: 0, z: 2 };
+  private showT = 0;
+  /** Vùng sát thương thật đang vẽ (thế giới; null = không vẽ): viewer dùng để đóng khung camera. */
+  zoneNow: { x: number; z: number; r: number } | null = null;
   /** Hướng ra đòn (yaw thế giới của trục +z mô phỏng) và gốc quái. */
   yaw = 0;
   private home = { x: 0, y: 0, z: 0 };
@@ -196,6 +208,7 @@ export class MonStrike {
     const a = new AtkSim(plan);
     a.spawn();
     this.can_ = { basic: a.can('basic'), special: a.can('special') };
+    this.rest = { x: 0, z: a.standDist('basic') };
     for (const k of ['basic', 'special'] as const) this.zones.set(k, this.can_[k] ? probeZone(plan, k) : null);
     this.plan = plan;
     if (!this.can_[this.kind]) this.kind = this.can_.special ? 'special' : 'basic';
@@ -256,6 +269,7 @@ export class MonStrike {
     this.clock = 0;
     this.atk = null;
     this.zone.hide();
+    this.zoneNow = null;
     this.emit();
   }
 
@@ -269,12 +283,26 @@ export class MonStrike {
   /** Vị trí + hướng của hình nộm gỗ (bia của mô phỏng); null khi không đánh. */
   dummy(): { x: number; z: number; fx: number; fz: number } | null {
     const a = this.atk;
-    if (!this.active || !a) return null;
-    const p = a.sim.ent(0);
-    if (!p) return null;
-    const w = this.world(p.x, p.z);
+    const p = this.active && a ? a.sim.ent(0) : null;
+    const at = p ?? (this.showT > 0 ? this.rest : null);
+    if (!at) return null;
+    const w = this.world(at.x, at.z);
     const h = this.dummyHit;
-    return { x: w.x + h.kx, z: w.z + h.kz + h.shake * 0.4, fx: this.home.x, fz: this.home.z };
+    // rung ngang theo trục vuông góc hướng quái → hình nộm
+    const sx = Math.cos(this.yaw) * h.shake * 0.4;
+    const sz = -Math.sin(this.yaw) * h.shake * 0.4;
+    return { x: w.x + h.kx + sx, z: w.z + h.kz + sz, fx: this.home.x, fz: this.home.z };
+  }
+
+  /** Vị trí hình nộm trên sàn (thế giới), null khi không hiện. */
+  dummyAt(): { x: number; z: number } | null {
+    const d = this.dummy();
+    return d ? { x: d.x, z: d.z } : null;
+  }
+
+  /** Hiện hình nộm ở chỗ bia mặc định một lúc (thử cảm giác trúng đòn lên hình nộm khi không đánh). */
+  showDummy(): void {
+    this.showT = DUMMY_SHOW;
   }
 
   /** Clip + mốc ép lên hàng soi; null = để hàng soi tự chạy (idle). */
@@ -294,8 +322,10 @@ export class MonStrike {
     this.home = home;
     this.yaw = yaw;
     this.dummyHit.update(dt);
+    if (this.showT > 0) this.showT = Math.max(0, this.showT - dt);
     if (!this.active) {
       this.zone.hide();
+      this.zoneNow = null;
       return;
     }
     const prev = this.clock;
@@ -330,7 +360,11 @@ export class MonStrike {
     if (z && this.cueAt >= 0 && a) {
       const c = z.at === 'self' ? this.world(0, 0) : this.world(a.at.x, a.at.z);
       this.zone.set(c.x, home.y, c.z, z.r, z.arc, yaw);
-    } else this.zone.hide();
+      this.zoneNow = { x: c.x, z: c.z, r: z.r };
+    } else {
+      this.zone.hide();
+      this.zoneNow = null;
+    }
   }
 
   private onCue(a: AtkSim, frameStart: number): void {
@@ -373,7 +407,8 @@ export class MonStrike {
 
   /** Tua (playhead): chỉ tua động tác của quái tới mốc `t` (giây sau cue) khi đã có kết quả; mô phỏng/vạch không chạy lại. */
   seek(t: number): void {
-    if (this.cueAt < 0) return;
+    // đang chạy mô phỏng thì không tua (đồng hồ bước 30 Hz đi theo đồng hồ phòng tập)
+    if (this.cueAt < 0 || this.running) return;
     this.clock = this.cueAt + Math.max(0, t);
     this.holdUntil = Math.max(this.holdUntil, this.clock + HOLD_AFTER);
     this.emit();
@@ -384,3 +419,58 @@ export class MonStrike {
     this.subs.clear();
   }
 }
+
+// ------------------------------------------------------------ hàng track ----
+
+const mk = (kind: DvMark['kind'], t: number, key: string): DvMark => ({ kind, t, src: 'data', key });
+
+/**
+ * Hàng Thanh thời gian của một lần đánh (thuần, test được; trục = giây sau cue ra đòn): clip như sân khấu hẹn (+ mốc trúng (a)), mô phỏng (tới khung
+ * sát thương (b)), vạch báo (tới lúc kín (c), màu cảnh báo của địch) và dải vàng độ lệch (a)↔(b) như concept 4. `clipDur(clip)` = độ dài clip ở 1×.
+ */
+export function strikeRows(r: StrikeResult, clipDur: (clip: string) => number, now = 0): { dur: number; rows: DvTrackRow[] } {
+  const rows: DvTrackRow[] = [];
+  const p = r.clip;
+  let end = Math.max(now, r.dmg, r.tele ?? 0, r.teleSec ?? 0, r.hit ?? 0);
+  if (p) {
+    const d = clipDur(p.clip);
+    const len = d > 0 ? Math.max(0.05, (d - p.from) / p.rate) : Math.max(0.05, (r.hit ?? 0.5) - p.wait);
+    end = Math.max(end, p.wait + len);
+    rows.push({
+      key: 'atk:clip',
+      label: tr('dienvo.mon.atk.row_clip', { clip: p.clip, move: tr(`dienvo.mon.atk.move.${p.move}`), rate: p.rate.toFixed(2).replace('.', ',') }) + (r.hit === null ? ` · ${tr('dienvo.mon.no_marks')}` : ''),
+      t0: p.wait,
+      dur: len,
+      tone: 'gold',
+      marks: r.hit === null ? [] : [mk('hit', r.hit, 'atk:clip:hit')],
+    });
+  }
+  rows.push({
+    key: 'atk:sim',
+    label: tr('dienvo.mon.atk.row_sim'),
+    t0: 0,
+    dur: Math.max(0.05, r.dmg >= 0 ? r.dmg : now),
+    tone: 'ink',
+    marks: r.dmg >= 0 ? [mk('dmg', r.dmg, 'atk:sim:dmg')] : [],
+  });
+  if (r.teleSec !== null) {
+    const c = r.tele ?? r.teleSec;
+    rows.push({ key: 'atk:tele', label: tr('dienvo.mon.atk.row_tele', { r: (r.teleR ?? 0).toFixed(2).replace('.', ',') }), t0: 0, dur: Math.max(0.05, c), tone: 'warn', marks: [mk('tele', c, 'atk:tele:c')] });
+  }
+  if (r.hit !== null && r.dmg >= 0) {
+    const a = Math.min(r.hit, r.dmg);
+    const b = Math.max(r.hit, r.dmg);
+    rows.push({
+      key: 'atk:skew',
+      label: tr('dienvo.mon.atk.row_skew', { ms: fmtSkew(r.skewHit ?? msOf(r.hit - r.dmg)) }),
+      t0: a,
+      dur: Math.max(0.01, b - a),
+      tone: 'skew',
+      marks: [mk('hit', r.hit, 'atk:skew:a'), mk('dmg', r.dmg, 'atk:skew:b')],
+    });
+  }
+  return { dur: Math.max(0.5, Math.ceil((end + 0.25) * 10) / 10), rows };
+}
+
+/** Lệch ms có dấu (+ = clip trúng SAU sát thương). */
+export const fmtSkew = (ms: number): string => `${ms > 0 ? '+' : ms < 0 ? '−' : '±'}${Math.abs(ms)} ms`;
