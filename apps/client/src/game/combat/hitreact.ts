@@ -1,6 +1,7 @@
 import * as THREE from 'three/webgpu';
 import { HIT_FEEL_HUMAN, type HitFeel } from '@dtl/shared';
 import { FLAGS } from '../../base/flags';
+import { tunables } from '../../base/tune';
 import { hasTmHurt, TM_HURT_CRIT_KEY, TM_HURT_DUR, TM_HURT_KEY, tmHurtLevel } from '../../render/style/thuymac/hurt';
 import { HIT_STOP_CAP, hitStopOf } from './hitjuice';
 
@@ -17,16 +18,27 @@ import { HIT_STOP_CAP, hitStopOf } from './hitjuice';
 const HIT_STOP_MAX = HIT_STOP_CAP;
 
 // Chớp trúng đòn là màu phẳng không đổ bóng: trắng tinh thì che mất hình nhân vật (art bible mục 5, 8), nên dùng màu kem/vàng dịu
-// (≈ 60% độ sáng, hậu kỳ nâng lên cream) và chớp ngắn (`FLASH_MAX`); vẫn đủ rõ để đọc đòn mà còn thấy dáng người.
+// (≈ 60% độ sáng, hậu kỳ nâng lên cream) và chớp ngắn (`HIT_REACT.flashMax`); vẫn đủ rõ để đọc đòn mà còn thấy dáng người.
 const FLASH_MAT = new THREE.MeshBasicMaterial({ color: 0x9c8f76 });
 const FLASH_MAT_CRIT = new THREE.MeshBasicMaterial({ color: 0xd2a850 });
-/** Chớp tối đa bao lâu (giây), kể cả khi khựng lâu hơn. */
-const FLASH_MAX = 0.05;
-
-/** Thời gian giật lùi đạt đỉnh, rồi tắt dần theo hàm mũ. */
-const KNOCK_RISE = 0.05;
-const KNOCK_DECAY = 9;
-const KNOCK_LIFE = 0.6;
+/**
+ * Hằng số hình của phản ứng trúng đòn (chỉ trình bày ở client; chỉnh sống ở Diễn Võ Trường, mô-đun Quái, nhóm `mon.hitReact`):
+ * chớp tối đa (giây, kể cả khi khựng lâu hơn), giật lùi (lên đỉnh `knockRise` giây rồi tắt dần mũ `knockDecay`, hết hẳn sau `knockLife`; biên độ
+ * m của đòn thường / chí mạng trước hệ số hạng thân), rung thân (biên độ m, tần số rad/s, kéo thêm `shakeTail` giây sau khựng).
+ * Khựng (hit-stop) theo bảng cấp đòn dùng chung `HIT_TIER` (packages/shared) nên KHÔNG có núm ở đây.
+ */
+export const HIT_REACT = tunables('mon.hitReact', {
+  flashMax: { v: 0.05, min: 0, max: 0.3, step: 0.005, unit: 's', label: 'dienvo.knob.hitReact.flashMax' },
+  knockRise: { v: 0.05, min: 0.005, max: 0.3, step: 0.005, unit: 's', label: 'dienvo.knob.hitReact.knockRise' },
+  knockDecay: { v: 9, min: 0.5, max: 40, step: 0.5, unit: '1/s', label: 'dienvo.knob.hitReact.knockDecay' },
+  knockLife: { v: 0.6, min: 0.05, max: 2, step: 0.05, unit: 's', label: 'dienvo.knob.hitReact.knockLife' },
+  knockAmp: { v: 0.22, min: 0, max: 1.5, step: 0.01, unit: 'm', label: 'dienvo.knob.hitReact.knockAmp' },
+  knockCrit: { v: 0.42, min: 0, max: 2, step: 0.01, unit: 'm', label: 'dienvo.knob.hitReact.knockCrit' },
+  shakeAmp: { v: 0.05, min: 0, max: 0.3, step: 0.005, unit: 'm', label: 'dienvo.knob.hitReact.shakeAmp' },
+  shakeCrit: { v: 0.09, min: 0, max: 0.4, step: 0.005, unit: 'm', label: 'dienvo.knob.hitReact.shakeCrit' },
+  shakeHz: { v: 95, min: 10, max: 200, step: 1, unit: 'rad/s', label: 'dienvo.knob.hitReact.shakeHz' },
+  shakeTail: { v: 0.1, min: 0, max: 0.5, step: 0.01, unit: 's', label: 'dienvo.knob.hitReact.shakeTail' },
+});
 
 export interface HitOpts {
   crit?: boolean;
@@ -59,7 +71,7 @@ export class HitReact {
   feel: HitFeel = HIT_FEEL_HUMAN;
   private stopT = 0;
   private flashT = 0;
-  private knockT = KNOCK_LIFE;
+  private knockT = Infinity;
   private knockAmp = 0;
   private dirX = 0;
   private dirZ = 0;
@@ -144,17 +156,17 @@ export class HitReact {
     } else {
       if (o.crit && !this.crit && this.flashing) for (const m of this.meshes) m.material = FLASH_MAT_CRIT;
       this.crit = !!o.crit || (this.crit && this.flashing);
-      if (!o.noFlash) this.flashT = Math.max(this.flashT, FLASH_MAX);
+      if (!o.noFlash) this.flashT = Math.max(this.flashT, HIT_REACT.flashMax);
     }
     if (!o.noStop) this.stopT = Math.min(HIT_STOP_MAX, Math.max(this.stopT, stop));
-    this.shakeT = stop + 0.1;
+    this.shakeT = stop + HIT_REACT.shakeTail;
     const f = this.feel;
-    this.shakeAmp = ((o.crit ? 0.09 : 0.05) + (o.heavy ? f.heavyShake : 0)) * f.shake;
+    this.shakeAmp = ((o.crit ? HIT_REACT.shakeCrit : HIT_REACT.shakeAmp) + (o.heavy ? f.heavyShake : 0)) * f.shake;
     const len = Math.hypot(o.dirX ?? 0, o.dirZ ?? 0);
     if (len > 1e-4) {
       this.dirX = (o.dirX ?? 0) / len;
       this.dirZ = (o.dirZ ?? 0) / len;
-      this.knockAmp = (o.crit ? 0.42 : 0.22) * (o.heavy ? f.heavyKnock : 1) * f.knock * Math.max(0.15, Math.min(1, o.mass ?? 1));
+      this.knockAmp = (o.crit ? HIT_REACT.knockCrit : HIT_REACT.knockAmp) * (o.heavy ? f.heavyKnock : 1) * f.knock * Math.max(0.15, Math.min(1, o.mass ?? 1));
       this.knockT = 0;
     }
   }
@@ -188,11 +200,13 @@ export class HitReact {
       this.setFlash(this.flashT > 0);
     }
 
-    if (this.knockT < KNOCK_LIFE) {
+    const life = HIT_REACT.knockLife;
+    if (this.knockT < life) {
       this.knockT += dt;
       const t = this.knockT;
-      const f = t < KNOCK_RISE ? t / KNOCK_RISE : Math.exp(-(t - KNOCK_RISE) * KNOCK_DECAY);
-      const a = t >= KNOCK_LIFE ? 0 : this.knockAmp * f;
+      const rise = HIT_REACT.knockRise;
+      const f = t < rise ? t / rise : Math.exp(-(t - rise) * HIT_REACT.knockDecay);
+      const a = t >= life ? 0 : this.knockAmp * f;
       this.kx = this.dirX * a;
       this.kz = this.dirZ * a;
     }
@@ -200,7 +214,7 @@ export class HitReact {
     if (this.shakeT > 0) {
       this.shakeT = Math.max(0, this.shakeT - dt);
       // Dao động tần số cao, biên độ giảm dần; dùng thời gian còn lại nên không cần đồng hồ riêng.
-      this.shake = Math.sin(this.shakeT * 95) * this.shakeAmp * Math.min(1, this.shakeT * 8);
+      this.shake = Math.sin(this.shakeT * HIT_REACT.shakeHz) * this.shakeAmp * Math.min(1, this.shakeT * 8);
     } else this.shake = 0;
 
     return animDt;
@@ -241,7 +255,7 @@ export class HitReact {
     this.updateInk(0);
     this.stopT = this.flashT = this.shakeT = 0;
     this.pendHitT = this.pendStopT = -1;
-    this.knockT = KNOCK_LIFE;
+    this.knockT = Infinity;
     this.kx = this.kz = this.shake = 0;
   }
 }

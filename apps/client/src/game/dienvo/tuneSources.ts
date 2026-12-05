@@ -14,4 +14,6 @@ export const TUNE_SOURCES: Readonly<Record<string, TuneSource>> = {
   'anim.body': { file: 'apps/client/src/game/character/ktBody.ts', name: 'ANIM_BODY' },
   'anim.chest': { file: 'apps/client/src/game/character/ktBody.ts', name: 'ANIM_CHEST' },
   'anim.spring': { file: 'apps/client/src/game/character/overlap.ts', name: 'OVERLAP_TUNE' },
+  'mon.hitReact': { file: 'apps/client/src/game/combat/hitreact.ts', name: 'HIT_REACT' },
+  'mon.minion': { file: 'apps/client/src/game/action/minionPool.ts', name: 'MINION_FX' },
 };

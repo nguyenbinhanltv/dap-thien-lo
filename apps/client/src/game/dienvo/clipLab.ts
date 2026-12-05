@@ -312,13 +312,16 @@ export class ClipLab<K extends string = LabModel> {
     return headDur(this.durA(), b ? { at: b.at, dur: b.dur, durB: this.durB() } : null);
   }
 
-  /** Mỗi khung (sau `ents.update`, `dt` của phòng tập): dựng model còn thiếu, đẩy playhead, ép mốc clip, cập nhật model. */
-  tick(dt: number): void {
+  /**
+   * Mỗi khung (sau `ents.update`, `dt` của phòng tập): dựng model còn thiếu, đẩy playhead, ép mốc clip, cập nhật model. `at` (DV2-4b): đặt playhead
+   * đúng mốc này thay vì đẩy theo `dt` (đòn của quái do mô phỏng hẹn nhịp; giữ yên khi đang khựng) — model vẫn `update(dt)` thật (phản ứng trúng đòn).
+   */
+  tick(dt: number, at?: number): void {
     if (!this.active) return;
     const vis = this.visible();
     for (const s of this.slots.values()) if (s.view) s.view.root.visible = vis.includes(s.g);
     const total = this.duration();
-    this.t = wrapHead(this.t + this.dir * dt, total, this.loop);
+    this.t = at === undefined ? wrapHead(this.t + this.dir * dt, total, this.loop) : Math.max(0, Math.min(total, at));
     const n = vis.length;
     const an = this.anchor;
     vis.forEach((g, i) => {

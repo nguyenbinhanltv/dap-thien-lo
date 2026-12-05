@@ -304,6 +304,12 @@ export function frameBox(cellAspect: number, pad = 0.07): { w: number; h: number
 
 // ---------------------------------------------------------- hàng soi quái ----
 
+/** Clip + mốc (giây trong clip) mà đòn đang phát ép lên hàng soi (DV2-4b). */
+export interface MonDrive {
+  clip: string;
+  t: number;
+}
+
 /** Một quái đang soi: hàng soi clip một model + số đo + kết quả thử khung. */
 export class MonBench {
   readonly lab: ClipLab<MonG>;
@@ -370,10 +376,20 @@ export class MonBench {
    * Mỗi khung (sau `lab.place`): chạy hàng soi, đo hộp bao khi model vừa hiện (khung thứ 3: mixer + xương đã chạy, LOD0 đã chọn), thử khung camera.
    * Model nạp xong mà clip A mặc định chưa đúng idle của model (tên clip chỉ biết khi model có) thì bắt đầu lại với idle.
    */
-  tick(dt: number, groundY: number, at: { x: number; z: number }, yaw: number): void {
-    this.lab.tick(dt);
+  tick(dt: number, groundY: number, at: { x: number; z: number }, yaw: number, drive: MonDrive | null = null): void {
+    const hit = this.view?.hit;
+    if (drive) {
+      // đòn (DV2-4b): clip + mốc do mô phỏng hẹn (monStrike.ts)
+      if (this.lab.clip !== drive.clip) this.lab.start(drive.clip);
+      this.lab.tick(dt, drive.t);
+    } else this.lab.tick(dt, hit?.stopped ? this.lab.t : undefined); // khựng (hit-stop) của chính quái: playhead đứng, model vẫn cập nhật
     const v = this.view;
     if (!v) return;
+    // giật lùi hiển thị của phản ứng trúng đòn (game cộng ở `EntityManager`; hàng soi đặt vị trí riêng nên cộng ở đây)
+    if (hit) {
+      v.root.position.x += hit.kx;
+      v.root.position.z += hit.kz;
+    }
     if (this.seen === 0 && this.rigged && !this.lab.clipsOf(MON_G).some((c) => c.name === this.lab.clip)) this.play();
     if (this.size || ++this.seen < 3) return;
     this.size = measureView(v, groundY);
