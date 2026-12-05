@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { MONSTERS } from '@dtl/content';
 import { IDLE_BOSSES } from '@dtl/content/idle';
 import type { MonBench } from './monLab';
-import { rowOf, runSweep, sweepEntries, sweepMarkdown, sweepSample, sweepSummary, type SweepDeps, type SweepEntry } from './monSweep';
+import { atkCellText, flagRows, rowOf, runSweep, sweepEntries, sweepMarkdown, sweepSample, sweepSummary, type SweepDeps, type SweepEntry, type SweepRow } from './monSweep';
 
 /** Hàng soi giả: đủ trường `rowOf` đọc. */
 const fakeBench = (id: string, o: { size?: boolean; rigged?: boolean; clips?: string[]; missing?: string[]; over?: boolean } = {}): MonBench =>
@@ -118,11 +118,53 @@ describe('monSweep: hàng + bộ chạy', () => {
     const { d } = env();
     const rows = await runSweep(list.slice(0, 2), d);
     const md = sweepMarkdown(rows).split('\n');
-    expect(md).toHaveLength(4);
+    // đầu + phân cách + 2 dòng + dòng trống + danh sách tràn khung Biển Quái / Chơi tay (DV2-4b)
+    expect(md).toHaveLength(7);
     expect(md[0]).toContain('khung horde');
     expect(md[0]).toContain('thiếu clip chuẩn');
+    expect(md[0]).toContain('đặc chiêu ms');
     expect(md[1]!.split('|').length).toBe(md[0]!.split('|').length);
-    expect(md[3]).toContain('| boss | ac_1 | boss_kiem_khoi | ✓ |');
+    expect(md[2]!.split('|').length).toBe(md[0]!.split('|').length);
+    expect(md[3]).toContain('| boss | ac_1 | boss_kiem_khoi | boss | ✓ |');
     expect(md[3]).toContain('✗');
+    expect(md[5]).toBe('- Tràn khung horde (1): ac_1');
+    expect(md[6]).toBe('- Tràn khung action (1): ac_1');
+  });
+
+  it('DV2-4b: đo đòn từng mục qua `attack`, cờ lệch > 50 ms, tóm tắt đòn + mục tràn khung', async () => {
+    const { d } = env();
+    const seen: string[] = [];
+    const rows = await runSweep(list, {
+      ...d,
+      attack: (x, b) => {
+        seen.push(`${x.id}:${b.id}`);
+        if (x.id === 'mon_b') return { atk: {}, harmless: true };
+        return x.id === 'ac_1'
+          ? { atk: { basic: { dmg: 0.3, hit: 0.3, tele: null, skew: 0, clip: 'Sword_Attack', move: 'strike' }, special: { dmg: 0.8, hit: 0.9, tele: 0.8, skew: 100, clip: 'Slam', move: 'slam' } }, harmless: false }
+          : { atk: { basic: { dmg: 0.3, hit: null, tele: null, skew: null, clip: 'attack', move: 'attack' } }, harmless: false };
+      },
+    });
+    expect(seen).toEqual(['mon_a:mon_a', 'ac_1:boss_kiem_khoi', 'mon_b:mon_b']);
+    expect(rows[1]!.cls).toBe('boss');
+    expect(rows[1]!.flags).toEqual(['skew']);
+    expect(rows[0]!.flags).toEqual([]);
+    const s = sweepSummary(rows);
+    expect(s).toMatchObject({ attacks: 3, harmless: 1, skewMax: 100, flags: { clip: 0, size: 0, skew: 1 } });
+    expect(rows[2]!.harmless).toBe(true);
+    expect(sweepMarkdown(rows)).toContain('(không ra đòn)');
+    expect(s.overIds).toEqual({ horde: ['ac_1'], action: ['ac_1'], replay: [] });
+    expect(sweepMarkdown(rows)).toContain('800 / 900 / +100');
+    expect(atkCellText(undefined)).toBe('–');
+    // đo đòn hỏng không làm hỏng mục
+    const bad = await runSweep(list.slice(0, 1), { ...env().d, attack: () => Promise.reject(new Error('x')) });
+    expect(bad[0]).toMatchObject({ loaded: true, atk: {} });
+  });
+
+  it('flagRows: cỡ lạ so với median đỉnh của nhóm cùng hạng thân (≥ 3 mục), thiếu clip chuẩn', () => {
+    const mk = (id: string, top: number, missing: string[] = []): SweepRow => ({ ...rowOf({ kind: 'monster', id, enemy: 'mon_soi_xam' }, fakeBench('mon_soi_xam', { missing }), { errors: [], ms: 0, error: '' }), top });
+    const rows = flagRows([mk('a', 1), mk('b', 1.2), mk('c', 1.1), mk('d', 3), mk('e', 0.4, ['hit'])]);
+    expect(rows.map((r) => r.flags)).toEqual([[], [], [], ['size'], ['clip', 'size']]);
+    // nhóm < 3 mục: không so cỡ
+    expect(flagRows([mk('a', 1), mk('d', 9)]).every((r) => !r.flags.includes('size'))).toBe(true);
   });
 });
