@@ -20,7 +20,7 @@ describe('vỏ Diễn Võ: mô-đun và mục', () => {
     expect(DV_MODULES.filter(moduleReady)).toEqual(['battle', 'item', 'check']);
     expect(DV_MODULES.filter(libReady)).toEqual(['battle', 'skill', 'char', 'monster', 'item']);
     expect(DV_MODULES.filter(moduleSoon)).toEqual([]);
-    expect(DV_SECTIONS).toEqual(['scene', 'play', 'fx', 'time', 'hud', 'ui']);
+    expect(DV_SECTIONS).toEqual(['scene', 'play', 'fx', 'time', 'hud', 'ui', 'cam', 'log']);
   });
 });
 

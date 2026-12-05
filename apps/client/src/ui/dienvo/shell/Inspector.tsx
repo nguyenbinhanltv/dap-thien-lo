@@ -23,7 +23,9 @@ import { InspectBlocks, SelTitle } from '../inspect/InspectBody';
 import { ItemsInspector } from '../items/ItemsInspector';
 import { TryOnPanel } from '../items/TryOnPanel';
 import { usePresets } from '../inspect/PresetPanel';
+import { CamRoomPanel } from '../inspect/CamRoomPanel';
 import { ClipPanel } from '../inspect/ClipPanel';
+import { EventLogPanel } from '../inspect/EventLogPanel';
 import { LayersPanel } from '../inspect/LayersPanel';
 import { LocoPanel } from '../inspect/LocoPanel';
 import { MonPanel } from '../inspect/MonPanel';
@@ -31,7 +33,7 @@ import { BatchPanel } from '../inspect/BatchPanel';
 import { DvIco, InkMountains, TitleWash, type DvIcoName } from './Deco';
 import { InkArt } from './DecoArt';
 
-const SEC_ICO: Record<DvSection, DvIcoName> = { scene: 'scene', play: 'user', fx: 'sword', time: 'hourglass', hud: 'grid', ui: 'list' };
+const SEC_ICO: Record<DvSection, DvIcoName> = { scene: 'scene', play: 'user', fx: 'sword', time: 'hourglass', hud: 'grid', ui: 'list', cam: 'camera', log: 'film' };
 
 /** Ruột từng mục của mô-đun Trận = đúng các nhóm của thẻ cũ (Đ2/Đ3), không đổi logic. */
 function SectionBody({ ctx, k }: { ctx: DienVoCtx; k: DvSection }) {
@@ -66,6 +68,10 @@ function SectionBody({ ctx, k }: { ctx: DienVoCtx; k: DvSection }) {
       return <HudGroup hud={ctx.hud} />;
     case 'ui':
       return <UiGroup scene={ctx.scene} />;
+    case 'cam':
+      return <CamRoomPanel ctx={ctx} />;
+    case 'log':
+      return <EventLogPanel ctx={ctx} />;
   }
 }
 

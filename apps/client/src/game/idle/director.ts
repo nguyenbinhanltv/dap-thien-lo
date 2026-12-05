@@ -5,6 +5,7 @@ import type { Cue } from './replay';
 import { FRAME_FULL, type StageFrame } from './stageFrame';
 import type { Pt } from './stageLayout';
 import { stepTallMul, tallLift, tallMul, type TallFoe } from '../camera/bossFrame';
+import { tunables } from '../../base/tune';
 
 export interface DirectorPose {
   /** Điểm nhìn (mét, thế giới). */
@@ -30,11 +31,41 @@ export interface DirectorOpts {
 }
 
 /**
+ * Núm camera Phát lại (Diễn Võ Trường, mô-đun Trận, phòng camera DV2-6b): góc nghiêng / FOV / khoảng cách gốc + kẹp của khung đạo diễn
+ * `DIRECTOR_DEFAULT`. Giá trị gốc = số của game; ngoài phòng tập và ở bản build là object hằng.
+ */
+export const CAM_REPLAY = tunables('cam.replay', {
+  dist: { v: 20, min: 6, max: 60, step: 0.5, unit: 'm', label: 'dienvo.knob.camReplay.dist' },
+  minDist: { v: 13.6, min: 2, max: 60, step: 0.1, unit: 'm', label: 'dienvo.knob.camReplay.minDist' },
+  maxDist: { v: 27.2, min: 4, max: 80, step: 0.1, unit: 'm', label: 'dienvo.knob.camReplay.maxDist' },
+  pitch: { v: 0.4, min: 0.1, max: 1.5, step: 0.01, unit: 'rad', label: 'dienvo.knob.camReplay.pitch' },
+  fov: { v: 40, min: 20, max: 80, step: 1, unit: '°', label: 'dienvo.knob.camReplay.fov' },
+});
+
+/**
  * Khung của chế độ `director` (mặc định 01/12): nghiêng 0,40 rad (≈ 23°), FOV 40°. Tia mép trên khung còn chúc xuống ~3° nên đường chân trời KHÔNG vào khung, nhưng dải trên của khung
  * thấy được ngoài mép bắc sân: sương và ba lớp núi mực của phông `stage` (`STAGE_RIDGES` ở `render/style/thuymac/envPaper.ts`, số đo chọn theo khung này).
  * Khoảng cách co lại theo FOV (25 → 20 m) để nhân vật giữ nguyên cỡ trên màn so với khung cũ.
  */
-export const DIRECTOR_DEFAULT: DirectorOpts = { yaw: Math.PI, pitch: 0.4, fov: 40, baseDist: 20, minDist: 13.6, maxDist: 27.2 };
+export const DIRECTOR_DEFAULT: DirectorOpts = {
+  yaw: Math.PI,
+  // đọc sống từ núm `cam.replay` (getter; Director đọc `opts` mỗi khung): ngoài phòng tập là hằng 0,4 / 40 / 20 / 13,6 / 27,2
+  get pitch(): number {
+    return CAM_REPLAY.pitch;
+  },
+  get fov(): number {
+    return CAM_REPLAY.fov;
+  },
+  get baseDist(): number {
+    return CAM_REPLAY.dist;
+  },
+  get minDist(): number {
+    return CAM_REPLAY.minDist;
+  },
+  get maxDist(): number {
+    return CAM_REPLAY.maxDist;
+  },
+};
 export const DIRECTOR_TOP: DirectorOpts = { yaw: Math.PI, pitch: 0.6, fov: 32, baseDist: 25, minDist: 17, maxDist: 34 };
 
 /** Cận cảnh: giữ bao lâu (giây) và nghỉ tối thiểu giữa hai lần. */

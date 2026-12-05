@@ -309,7 +309,48 @@ export interface DienVoFxMeasure {
   strike: { dmg: number; zone: { r: number; arc: number } | null; tele: number | null } | null;
 }
 
+/** Mặt API agent thống nhất (DV2-6b, game/dienvo/api.ts + apiTypes.ts): phần shots dùng. Lỗi = Error có `code` + `cmd`. */
+export interface DienVoApi {
+  version: string;
+  help(filter?: string): { cmd: string; group: string }[];
+  pick: {
+    list(kind?: string, q?: string, max?: number): { kind: string; id: string; owner?: string }[];
+    boss(id: string): Promise<{ sel: { kind: string; id: string }; reload: boolean }>;
+    monster(id: string): Promise<{ sel: { kind: string; id: string }; reload: boolean }>;
+    field(f: 'soi' | 'replay' | 'action' | 'horde'): Promise<string>;
+  };
+  knob: {
+    groups(prefix?: string): string[];
+    get(g: string, k: string): unknown;
+    set(g: string, k: string, v: unknown): unknown;
+    reset(g?: string, k?: string): void;
+  };
+  run: { probe(ms?: number): Promise<unknown> };
+  read: {
+    state(): { field: string; module: string; sel: { kind: string; id: string }; stage: string; busy: boolean };
+    meters(): { drawCalls: number; triangles: number };
+    probe(): unknown;
+  };
+  shot: { cell(o?: { scale?: number; type?: string; quality?: number }): Promise<{ dataUrl: string; w: number; h: number; draws: number }> };
+  camRoom: {
+    frame(on: boolean, cam?: 'action' | 'horde' | 'replay'): unknown;
+    previewBoss(o?: { id?: string; cam?: 'action' | 'horde' | 'replay'; ahead?: number; timeoutMs?: number }): Promise<{
+      mon: string | null;
+      measured: boolean;
+      camTop: number;
+      fits: Record<string, { fits: boolean; fill: number; dist: number } | null>;
+    }>;
+  };
+  events: {
+    source(): 'replay' | 'action' | null;
+    list(o?: { groups?: string[]; q?: string; max?: number }): { i: number; t: number; frame: number; k: string }[];
+    seek(target: number | { t: number }): Promise<{ t: number; frame: number; via: string }>;
+  };
+}
+
 export interface DienVoDebug {
+  /** Mặt API agent (DV2-6b). */
+  api: DienVoApi;
   scene: { running: { arena: string }; error: string; actionMode: boolean };
   act: { set(k: Record<string, unknown>): void; info(): { wave: number; waves: number; alive: number; kills: number } } | null;
   meters(): { fps: number; drawCalls: number; triangles: number; backend: string };
