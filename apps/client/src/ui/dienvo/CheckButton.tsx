@@ -6,6 +6,7 @@ import { checkSteps, loadRun, runCheck, stepLabel, summarize, type CheckDeps, ty
 import { takeErrors } from '../../game/dienvo/errlog';
 import { STEP_SEC } from '../../game/dienvo/transport';
 import { soiSample } from '../../game/dienvo/viewer';
+import { labCheck } from '../../game/dienvo/clipLab';
 import { moduleOfKind, pickItem } from '../../game/dienvo/library';
 import { dvSelection } from '../../game/dienvo/selection';
 import { logger } from '../../base/log';
@@ -116,6 +117,20 @@ function depsOf(ctx: DienVoCtx): CheckDeps {
       return d > 0 ? d : d === 0 ? 0 : -STEP_SEC;
     },
     inSoi: () => ctx.field.mode === 'soi',
+    anim: async () => {
+      const why = await labCheck(ctx.anim.lab, {
+        select: async (clip) => {
+          await ctx.select('clip', clip, 'kiem_tu');
+          await sleep(50);
+          await soiSettled(ctx);
+        },
+        sleep,
+      });
+      // bước tua Dừng Transport: chạy lại cho các bước sau
+      ctx.time.setPaused(false);
+      if (why) logger('dienvo').warn(`Kiểm clip ba model hỏng: ${why}`);
+      return !why;
+    },
     wait: (ms) => new Promise((r) => window.setTimeout(r, ms)),
   };
 }

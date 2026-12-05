@@ -2,7 +2,8 @@ import { useEffect, useRef, useState, type PointerEvent } from 'react';
 import { t } from '@dtl/content';
 import type { DienVoCtx } from '../../../game/dienvo/mount';
 import { DV_RATES, type DvRate } from '../../../game/dienvo/transport';
-import type { DvTrack } from '../../../game/dienvo/viewer';
+import type { DvMark, DvTrack } from '../../../game/dienvo/viewer';
+import './clip.css';
 
 /** Giây với 3 số lẻ, dấu phẩy thập phân (giữ cột thẳng). */
 const sec = (v: number): string => v.toFixed(3).replace('.', ',');
@@ -32,8 +33,16 @@ const read = (ctx: DienVoCtx): DockState => ({
   track: ctx.viewer?.active ? ctx.viewer.track() : null,
 });
 
+/** Chữ ký hàng + mốc của track (mốc chạm đất hiện muộn khi model nạp xong). */
+const sig = (tk: DvTrack | null): string => (tk ? tk.rows.map((r) => `${r.key}:${r.label}:${r.t0}:${r.dur}:${r.marks?.length ?? 0}`).join('|') : '');
+
 const same = (a: DockState, b: DockState): boolean =>
+  sig(a.track) === sig(b.track) &&
   a.frames === b.frames && a.paused === b.paused && a.rate === b.rate && a.loop === b.loop && Math.abs((a.track?.t ?? 0) - (b.track?.t ?? 0)) < 1e-3 && a.track?.rows.length === b.track?.rows.length && a.track?.active === b.track?.active && a.track?.kind === b.track?.kind;
+
+/** Chú thích của một mốc (loại, chân, nguồn, giây). */
+const markTitle = (m: DvMark): string =>
+  (m.kind === 'hit' ? t('dienvo.anim.mark_hit', { t: sec(m.t) }) : t('dienvo.anim.mark_foot', { side: t(`dienvo.anim.side.${m.side ?? 'L'}`), t: sec(m.t) })) + ` · ${t(m.src === 'data' ? 'dienvo.anim.src_data' : 'dienvo.anim.src_infer')}`;
 
 /**
  * Thanh thời gian dưới sân (DV2-0c): Transport thật (Chạy/Dừng, Bước 1 khung, tốc độ 0,1–2×, Lặp, Phát lại, đồng hồ phòng tập) và track CHỈ ĐỌC của
@@ -122,6 +131,14 @@ export function TimelineDock({ ctx }: { ctx: DienVoCtx }) {
         <span className="dv-tl-clock" data-testid="dienvo-tl-clock" data-clock={s.clock.toFixed(4)} data-frames={s.frames}>
           {t('dienvo.dock.clock', { t: sec(s.clock), n: s.frames })}
         </span>
+        {tk?.marks && (
+          <span className="dv-tl-legend" data-testid="dienvo-tl-legend">
+            <i className="dv-tl-mk" data-kind="hit" data-src="data" aria-hidden="true" />
+            {t('dienvo.anim.legend_hit')}
+            <i className="dv-tl-mk" data-kind="foot" data-src="infer" aria-hidden="true" />
+            {t('dienvo.anim.legend_foot')}
+          </span>
+        )}
         {tk && (
           <span className="dv-tl-at" data-testid="dienvo-tl-at">
             {t('dienvo.dock.at', { t: sec(at), dur: sec(dur) })}
@@ -151,6 +168,22 @@ export function TimelineDock({ ctx }: { ctx: DienVoCtx }) {
                   </button>
                   <div className="dv-tl-lane">
                     <b className="dv-tl-bar-seg" data-tone={r.tone} style={{ left: pct(r.t0), width: `max(4px, ${pct(r.dur)})` }} />
+                    {r.marks?.map((m) => (
+                      <button
+                        key={m.key}
+                        type="button"
+                        className="dv-tl-mk"
+                        data-kind={m.kind}
+                        data-src={m.src}
+                        data-side={m.side ?? ''}
+                        data-t={m.t.toFixed(4)}
+                        style={{ left: pct(m.t) }}
+                        title={markTitle(m)}
+                        aria-label={markTitle(m)}
+                        onClick={() => ctx.viewer?.scrub(m.t)}
+                        data-testid={`dienvo-tl-mark-${m.kind}`}
+                      />
+                    ))}
                   </div>
                 </div>
               ))}
