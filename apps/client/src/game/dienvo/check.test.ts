@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { CHECK_KEY, checkSteps, loadRun, runCheck, saveRun, stepName, summarize, verdict, type CheckDeps, type CheckSample } from './check';
 import { DV_ARENAS, type DvArena } from './scene';
-import { DV_TABS } from './tabs';
+import { DV_SECTIONS } from './modules';
 
 const OK: CheckSample = { errors: [], drawCalls: 40, triangles: 9000, sceneError: '', arenaOk: true, panelOk: true };
 
@@ -11,15 +11,15 @@ const mem = () => {
 };
 
 describe('Kiểm toàn bộ: trình tự', () => {
-  it('mọi đấu trường phát lại, mọi thẻ, rồi Chơi tay và thẻ của nó', () => {
+  it('mọi đấu trường phát lại, mọi mục, rồi Chơi tay và mục của nó', () => {
     const names = checkSteps().map(stepName);
     for (const a of DV_ARENAS) expect(names).toContain(`arena:${a}`);
-    for (const t of DV_TABS) expect(names).toContain(`tab:${t}`);
+    for (const t of DV_SECTIONS) expect(names).toContain(`sec:${t}`);
     // Chơi tay đi sau mọi đấu trường phát lại (chỉ một lần tải lại trang)
     const iAct = names.indexOf('arena:action');
     expect(names.slice(0, iAct).every((n) => n !== 'arena:action')).toBe(true);
-    expect(names.slice(iAct + 1).every((n) => n.startsWith('tab:'))).toBe(true);
-    expect(names.slice(iAct + 1)).toContain('tab:play');
+    expect(names.slice(iAct + 1).every((n) => n.startsWith('sec:'))).toBe(true);
+    expect(names.slice(iAct + 1)).toContain('sec:play');
   });
 });
 
@@ -27,17 +27,17 @@ describe('Kiểm toàn bộ: phán', () => {
   it('bước sạch thì qua', () => {
     expect(verdict({ kind: 'arena', arena: 'dummy' }, OK)).toMatchObject({ step: 'arena:dummy', ok: true, why: [] });
   });
-  it('lỗi console, khung trống, lỗi dựng trận, sai đấu trường, thẻ không hiện', () => {
+  it('lỗi console, khung trống, lỗi dựng trận, sai đấu trường, mục không hiện', () => {
     const r = verdict({ kind: 'arena', arena: 'boss' }, { errors: ['x'], drawCalls: 0, triangles: 10, sceneError: 'dienvo.err.boss', arenaOk: false, panelOk: false });
     expect(r.ok).toBe(false);
     expect(r.why).toEqual(['errors', 'blank', 'scene', 'arena', 'panel']);
-    expect(verdict({ kind: 'tab', tab: 'hud' }, { ...OK, triangles: 0 }).why).toEqual(['blank']);
+    expect(verdict({ kind: 'sec', sec: 'hud' }, { ...OK, triangles: 0 }).why).toEqual(['blank']);
   });
   it('tóm tắt đếm bước qua/hỏng và tổng lỗi', () => {
-    const rs = [verdict({ kind: 'tab', tab: 'fx' }, OK), verdict({ kind: 'tab', tab: 'ui' }, { ...OK, errors: ['a', 'b'] })];
+    const rs = [verdict({ kind: 'sec', sec: 'fx' }, OK), verdict({ kind: 'sec', sec: 'ui' }, { ...OK, errors: ['a', 'b'] })];
     const s = summarize(rs);
     expect(s).toMatchObject({ total: 2, passed: 1, errors: 2 });
-    expect(s.failed.map((f) => f.step)).toEqual(['tab:ui']);
+    expect(s.failed.map((f) => f.step)).toEqual(['sec:ui']);
   });
 });
 
@@ -67,7 +67,7 @@ describe('Kiểm toàn bộ: bộ chạy', () => {
         log.push(`set:${a}`);
         arena = a;
       },
-      setTab: (t) => void log.push(`tab:${t}`),
+      setSec: (t) => void log.push(`sec:${t}`),
       running: () => ({ arena, error: '' }),
       panelShown: () => true,
       meters: () => ({ drawCalls: 10, triangles: 100 }),

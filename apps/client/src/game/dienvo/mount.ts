@@ -1,6 +1,6 @@
 // Điểm vào duy nhất của phòng tập Diễn Võ Trường. Chỉ được gọi sau cổng `import.meta.env.DEV && FLAGS.dienvo` (frameLoop.ts),
 // nên toàn bộ thư mục này và ui/dienvo bị loại khỏi bundle production. Không ghi gì lên server hay nhân vật thật.
-// Hai sân khấu: phát lại (`mountDienVo`, `IdleStage`) và Chơi tay (`mountDienVoAction`, `ActionStage`, Đ3); cùng một bảng.
+// Hai sân khấu: phát lại (`mountDienVo`, `IdleStage`) và Chơi tay (`mountDienVoAction`, `ActionStage`, Đ3); cùng một vỏ "Xưởng" (DV2-0a, ui/dienvo/shell).
 import { createRoot, type Root } from 'react-dom/client';
 import { createElement } from 'react';
 import type { Game } from '../engine';
@@ -11,14 +11,14 @@ import { FLAGS } from '../../base/flags';
 import { DvCamera, actionCamHost, idleCamHost, type DvCamHost } from './camera';
 import { DvHud } from './hud';
 import { Scene, needsApplyOnMount, scenarioFromQuery } from './scene';
-import { DvTabs } from './tabs';
+import { DvShell } from './modules';
 import { Transport } from './transport';
 import { sampleMeters, type Meters } from './meters';
 import { DvAction } from './action';
 import { DV_CROWD_MON, DvCrowd } from './crowd';
 import { installErrLog } from './errlog';
 import type { DvLive } from './status';
-import { DienVoPanel } from '../../ui/dienvo/DienVoPanel';
+import { Workbench } from '../../ui/dienvo/shell/Workbench';
 
 export interface DienVoCtx {
   eng: Game;
@@ -35,9 +35,9 @@ export interface DienVoCtx {
   scene: Scene;
   anim: AnimBench;
   hud: DvHud;
-  /** Thẻ đang mở của bảng (Đ2). */
-  tabs: DvTabs;
-  /** Spike Biển Quái H0: bầy quái giả vẽ bằng VAT (`?crowd=<n>`, núm ở thẻ Chơi tay). */
+  /** Vỏ "Xưởng" (DV2-0a): mô-đun, mục mở của Thanh tra, cột hiện, F3. */
+  shell: DvShell;
+  /** Spike Biển Quái H0: bầy quái giả vẽ bằng VAT (`?crowd=<n>`, núm ở mục Chơi tay). */
   crowd: DvCrowd;
 }
 
@@ -54,7 +54,7 @@ function makeCrowd(eng: Game, target: () => { x: number; z: number }, cam: DvCam
 let host: HTMLDivElement | null = null;
 let root: Root | null = null;
 
-/** Khung chung: host DOM, đo fps, bảng React, `__dienvo`, dọn khi engine đóng. */
+/** Khung chung: host DOM, đo fps, vỏ React, `__dienvo`, dọn khi engine đóng. */
 function mountPanel(eng: Game, make: (fps: () => number) => DienVoCtx & { dispose(): void }): void {
   if (host) return;
   // lỗi console/trang cho "Kiểm toàn bộ" (Đ4)
@@ -79,7 +79,7 @@ function mountPanel(eng: Game, make: (fps: () => number) => DienVoCtx & { dispos
   };
   raf = requestAnimationFrame(loop);
   const ctx = make(() => fps);
-  root.render(createElement(DienVoPanel, { ctx }));
+  root.render(createElement(Workbench, { ctx }));
   (window as unknown as { __dienvo?: unknown }).__dienvo = ctx;
   const stopWhenGone = window.setInterval(() => {
     if (!eng.disposed) return;
@@ -123,7 +123,7 @@ export function mountDienVo(eng: Game, stage: IdleStage): void {
       const st = stage.status();
       return { ended: st.ended, winner: st.winner, time: st.time };
     };
-    const ctx = { eng, stage, act: null, live, meters: () => sampleMeters(eng, fps()), cam, time, scene, anim, hud, tabs: new DvTabs(), crowd };
+    const ctx = { eng, stage, act: null, live, meters: () => sampleMeters(eng, fps()), cam, time, scene, anim, hud, shell: new DvShell(), crowd };
     return {
       ...ctx,
       dispose: () => {
@@ -163,7 +163,7 @@ export function mountDienVoAction(eng: Game, stage: ActionStage): void {
     time.onRestart = () => act.restart();
     const anim = new AnimBench(eng);
     const hud = new DvHud(eng, stage, () => scene.s.path);
-    const ctx = { eng, stage: null, act, live: () => act.live(), meters: () => sampleMeters(eng, fps()), cam, time, scene, anim, hud, tabs: new DvTabs(), crowd };
+    const ctx = { eng, stage: null, act, live: () => act.live(), meters: () => sampleMeters(eng, fps()), cam, time, scene, anim, hud, shell: new DvShell(), crowd };
     return {
       ...ctx,
       dispose: () => {

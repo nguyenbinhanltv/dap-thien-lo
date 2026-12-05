@@ -1,32 +1,32 @@
-// "Kiểm toàn bộ" của Diễn Võ Trường (Đ4): đi qua mọi đấu trường (kể cả Chơi tay) và mọi thẻ của bảng, mỗi bước ghi số đo + lỗi console, rồi tóm tắt.
+// "Kiểm toàn bộ" của Diễn Võ Trường (Đ4): đi qua mọi đấu trường (kể cả Chơi tay) và mọi mục của Thanh tra ở mô-đun Trận (= thẻ cũ, DV2-0a), mỗi bước ghi số đo + lỗi console, rồi tóm tắt.
 // Cùng trình tự với `pnpm shots dienvo` (tools/perf/src/scenarios/dienvo.ts; công cụ đó còn chụp ảnh và đo khung đen thật).
 // Đổi giữa phát lại và Chơi tay phải tải lại trang: tiến độ giữ ở sessionStorage rồi chạy tiếp sau khi bảng gắn lại.
 import { t } from '@dtl/content';
 import { DV_ARENAS, type DvArena } from './scene';
-import { DV_TABS, tabLabel, type DvTab } from './tabs';
+import { DV_SECTIONS, sectionLabel, type DvSection } from './modules';
 
-export type CheckStep = { kind: 'arena'; arena: DvArena } | { kind: 'tab'; tab: DvTab };
+export type CheckStep = { kind: 'arena'; arena: DvArena } | { kind: 'sec'; sec: DvSection };
 
-/** Thẻ kiểm ở đấu trường Chơi tay (thẻ còn lại đã kiểm ở sân khấu phát lại; Chơi tay có ruột khác ở Chơi tay, Thời gian/Camera, HUD). */
-export const ACTION_TABS: readonly DvTab[] = ['play', 'time', 'hud'];
+/** Mục kiểm ở đấu trường Chơi tay (mục còn lại đã kiểm ở sân khấu phát lại; Chơi tay có ruột khác ở Chơi tay, Thời gian/Camera, HUD). */
+export const ACTION_SECTIONS: readonly DvSection[] = ['play', 'time', 'hud'];
 
-/** Trình tự: các đấu trường phát lại → mọi thẻ → Chơi tay → các thẻ riêng của Chơi tay. */
+/** Trình tự: các đấu trường phát lại → mọi mục → Chơi tay → các mục riêng của Chơi tay. */
 export function checkSteps(): CheckStep[] {
   const replay = DV_ARENAS.filter((a) => a !== 'action');
   return [
     ...replay.map((arena): CheckStep => ({ kind: 'arena', arena })),
-    ...DV_TABS.map((tab): CheckStep => ({ kind: 'tab', tab })),
+    ...DV_SECTIONS.map((sec): CheckStep => ({ kind: 'sec', sec })),
     { kind: 'arena', arena: 'action' },
-    ...ACTION_TABS.map((tab): CheckStep => ({ kind: 'tab', tab })),
+    ...ACTION_SECTIONS.map((sec): CheckStep => ({ kind: 'sec', sec })),
   ];
 }
 
-export const stepName = (s: CheckStep): string => (s.kind === 'arena' ? `arena:${s.arena}` : `tab:${s.tab}`);
+export const stepName = (s: CheckStep): string => (s.kind === 'arena' ? `arena:${s.arena}` : `sec:${s.sec}`);
 
 /** Nhãn hiển thị của bước (`arena:boss` → "Đấu trường · Ải Chủ"). */
 export function stepLabel(name: string): string {
   const [k, v = ''] = name.split(':');
-  return k === 'arena' ? t('dienvo.check.step_arena', { name: t(`dienvo.arena.${v}`) }) : t('dienvo.check.step_tab', { name: tabLabel(v as DvTab) });
+  return k === 'arena' ? t('dienvo.check.step_arena', { name: t(`dienvo.arena.${v}`) }) : t('dienvo.check.step_sec', { name: sectionLabel(v as DvSection) });
 }
 
 /** Số đo của một bước. */
@@ -37,9 +37,9 @@ export interface CheckSample {
   triangles: number;
   /** Lỗi dựng trận của bảng (i18n `dienvo.err.*`), '' nếu không. */
   sceneError: string;
-  /** Đấu trường đang chạy đúng như bước yêu cầu (bước thẻ: luôn true). */
+  /** Đấu trường đang chạy đúng như bước yêu cầu (bước mục: luôn true). */
   arenaOk: boolean;
-  /** Ruột thẻ đã hiện (bước đấu trường: luôn true). */
+  /** Ruột mục đã hiện (bước đấu trường: luôn true). */
   panelOk: boolean;
 }
 
@@ -121,10 +121,11 @@ export interface CheckDeps {
   actionMode: boolean;
   /** Đặt đấu trường (đổi loại sân khấu thì trang tải lại: hàm không trả về). */
   setArena(a: DvArena): Promise<void>;
-  setTab(t: DvTab): void;
+  /** Mở một mục của Thanh tra (về mô-đun Trận, hiện Thanh tra). */
+  setSec(s: DvSection): void;
   /** Đấu trường của trận đang chạy + lỗi dựng trận. */
   running(): { arena: DvArena; error: string };
-  panelShown(t: DvTab): boolean;
+  panelShown(s: DvSection): boolean;
   meters(): { drawCalls: number; triangles: number };
   /** Lấy rồi xóa lỗi console gom được từ lần gọi trước. */
   takeErrors(): string[];
@@ -135,7 +136,7 @@ export interface CheckDeps {
 
 /** Thời gian chờ mỗi bước (ms): dựng trận + vài giây phát. */
 export const ARENA_SETTLE_MS = 2500;
-export const TAB_SETTLE_MS = 300;
+export const SEC_SETTLE_MS = 300;
 
 /**
  * Chạy từ `run.next` tới hết, lưu tiến độ trước mỗi bước đổi đấu trường (trang có thể tải lại ở đó).
@@ -158,8 +159,8 @@ export async function runCheck(deps: CheckDeps, run: CheckRun, onStep?: (r: Chec
       if (st.arena === 'action') deps.warmAction?.();
       await deps.wait(ARENA_SETTLE_MS);
     } else {
-      deps.setTab(st.tab);
-      await deps.wait(TAB_SETTLE_MS);
+      deps.setSec(st.sec);
+      await deps.wait(SEC_SETTLE_MS);
     }
     const m = deps.meters();
     const r = deps.running();
@@ -168,8 +169,8 @@ export async function runCheck(deps: CheckDeps, run: CheckRun, onStep?: (r: Chec
       drawCalls: m.drawCalls,
       triangles: m.triangles,
       sceneError: r.error,
-      arenaOk: st.kind === 'tab' || r.arena === st.arena,
-      panelOk: st.kind === 'arena' || deps.panelShown(st.tab),
+      arenaOk: st.kind === 'sec' || r.arena === st.arena,
+      panelOk: st.kind === 'arena' || deps.panelShown(st.sec),
     });
     run = { next: run.next + 1, results: [...run.results, res] };
     saveRun(run, store);
