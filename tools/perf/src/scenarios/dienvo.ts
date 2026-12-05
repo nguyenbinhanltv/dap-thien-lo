@@ -473,17 +473,15 @@ export default {
       }
       await tid(pg, 'dienvo-soi-fxn-3').click();
       // mốc trúng: chiêu có timing → mốc trúng đầu + 0,08 s; `__kiem`/startAt → 40% độ dài (≤ 1 s, lúc kiếm tới bia)
-      const ids = await pg.evaluate(() => {
-        const out: string[] = [];
-        const want = (f: (o: string, id: string) => boolean): void => {
-          for (const g of window.__dienvo!.lib.skill ?? [])
-            for (const it of g.items) for (const id of it.fx ?? []) if (!out.includes(id) && f(it.owner ?? '', id)) return void out.push(id);
-        };
-        want((o) => o === 'kiem_tu');
-        want((o) => o === 'tuyet_thuc');
-        want((_, id) => !id.endsWith('__kiem'));
-        return out;
-      });
+      // (không khai báo hàm lồng trong evaluate: tsx chèn `__name` không có ở trang)
+      const all3 = await pg.evaluate(() =>
+        (window.__dienvo!.lib.skill ?? []).flatMap((g) => g.items.flatMap((it) => (it.fx ?? []).map((id) => ({ owner: it.owner ?? '', id })))),
+      );
+      const ids: string[] = [];
+      for (const pick of [(x: { owner: string }) => x.owner === 'kiem_tu', (x: { owner: string }) => x.owner === 'tuyet_thuc', (x: { id: string }) => !x.id.endsWith('__kiem')]) {
+        const hit = all3.find((x) => !ids.includes(x.id) && pick(x));
+        if (hit) ids.push(hit.id);
+      }
       await pg.evaluate(() => window.__dienvo!.time.setPaused(true));
       for (const id of ids) {
         const t = await pg.evaluate(async (x) => {
