@@ -623,6 +623,10 @@ export class DvViewer {
           const from = rot(face, 0.22);
           const w = (n - 1) * LINEUP_GAP + 1.6;
           this.frame(`${this.seq}:clip:${n}`, () => ({ tx: a.home.x, tz: a.home.z, ty: 0.95, dist: fitDist(w, HUMAN_H * 1.3, this.cellFit()) + 0.4, yaw: yawOf({ x: -from.x, z: -from.z }), pitch: 0.12 }));
+        } else if (k === 'item') {
+          // món đồ (DV2-5b): nhân vật ẩn, khung rộng quanh chỗ đứng để thấy viên đồ nảy ra 0,9–1,6 m và chân cột sáng khi bấm thử rơi
+          const from = rot(face, 0.6);
+          this.frame(`${this.seq}:item`, () => ({ tx: a.home.x, tz: a.home.z, ty: 1.1, dist: fitDist(4.2, 3.2, this.cellFit()) + 0.6, yaw: yawOf({ x: -from.x, z: -from.z }), pitch: 0.22 }));
         } else {
           // nhân vật: chân dung 3/4 trước mặt
           const from = rot(face, 0.6);

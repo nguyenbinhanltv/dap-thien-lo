@@ -10,7 +10,7 @@
 // Luôn tắt tiếng (?mute=1, Chrome --mute-audio). Trình tự trong client: apps/client/src/game/dienvo/check.ts.
 import fs from 'node:fs';
 import path from 'node:path';
-import type { Page } from 'playwright';
+import type { Page, Request } from 'playwright';
 import { gameUrl, watchErrors } from '../lib/browser';
 import { blackVerdict, frameStats, glarePct, type FrameStats } from '../lib/blackcheck';
 import { opt } from '../lib/env';
@@ -344,6 +344,72 @@ export default {
       await shoot('items', from);
       await pg.locator('#dv-it-set').selectOption('');
       await tid(pg, 'dienvo-mod-battle').click();
+    }
+
+    // 0f) Vật phẩm (DV2-5b): Mặc thử (dp_weapon_r3 phẩm 4 vào nhân vật mẫu Kiếm tu cấp 24, bộ đồ q2 +0 Đồ Phổ cấp 1 = build tham chiếu của
+    // `pnpm idle:balance --level=24 --q=2`: LC/DPS/EHP trước phải khớp số của công cụ cân bằng) → So DPS (hai trận Hình nộm 30 s cùng hạt) →
+    // Luyện Bảo 1000 lần (tổng 1000, xác định theo hạt) → Bấm thử rơi trên ô xem trước 3D (canvas vẫn vẽ) → tắt ô xem trước = canvas dừng vẽ
+    // (draw 0) → mở lại vẽ tiếp. Cả bước không được có lời gọi mạng mới (fetch/xhr/websocket/POST).
+    {
+      const from = all.length;
+      const calls: string[] = [];
+      const onReq = (q: Request): void => {
+        const k = q.resourceType();
+        if (k === 'fetch' || k === 'xhr' || k === 'websocket' || k === 'eventsource' || q.method() !== 'GET') calls.push(`${q.method()} ${k} ${q.url()}`);
+      };
+      pg.on('request', onReq);
+      await tid(pg, 'dienvo-mod-item').click();
+      await pg.locator('[data-testid="dienvo-items-cell"][data-id="dp_weapon_r3"][data-q="4"]').click();
+      await pg.locator('#dv-it-q').selectOption('4');
+      const tryOn = tid(pg, 'dienvo-items-try');
+      await tryOn.waitFor({ timeout: 10_000 });
+      if ((await tryOn.getAttribute('data-level')) !== '24') all.push(`vật phẩm 5b: cấp nhân vật mẫu ${await tryOn.getAttribute('data-level')} (cần 24 = khí giai)`);
+      // số của `pnpm idle:balance --paths=kiem_tu --level=24 --q=2 --plus=0 --bp=1` (giữ khớp itemLab.test.ts)
+      const ref = { lc: 13439, dps: 1468, ehp: 19688 };
+      for (const [k, want] of Object.entries(ref)) {
+        const got = Math.round(Number(await tid(pg, 'dienvo-items-power').locator(`tr[data-k="${k}"]`).getAttribute('data-before')));
+        if (got !== want) all.push(`vật phẩm 5b: ${k} trước ${got} ≠ idle:balance ${want}`);
+      }
+      for (const k of ['atk', 'dps', 'lc'] as const) {
+        const tb = k === 'atk' ? 'dienvo-items-diff' : 'dienvo-items-power';
+        if ((await tid(pg, tb).locator(`tr[data-k="${k}"]`).getAttribute('data-trend')) !== 'up') all.push(`vật phẩm 5b: mặc thử vũ khí q4 → ${k} không tăng`);
+      }
+      await tid(pg, 'dienvo-items-duel-run').click();
+      const duel = tid(pg, 'dienvo-items-duel');
+      await duel.waitFor({ timeout: 10_000 });
+      const d0 = Number(await duel.getAttribute('data-dps-before'));
+      const d1 = Number(await duel.getAttribute('data-dps-after'));
+      if (Math.round(d0) !== ref.dps || !(d1 > d0)) all.push(`vật phẩm 5b: So DPS trước ${d0.toFixed(0)} (cần ${ref.dps}) sau ${d1.toFixed(0)}`);
+      console.log(`  items-lab: mặc thử dp_weapon_r3 q4 → LC/DPS/EHP trước khớp idle:balance · So DPS ${d0.toFixed(0)} → ${d1.toFixed(0)}`);
+      const forge = tid(pg, 'dienvo-items-forge');
+      await tid(pg, 'dienvo-items-forge-n-100').click();
+      await tid(pg, 'dienvo-items-forge-n-1000').click();
+      const c1 = (await forge.getAttribute('data-counts')) ?? '';
+      const sum = c1.split(',').reduce((a, x) => a + Number(x), 0);
+      await tid(pg, 'dienvo-items-forge-n-10000').click();
+      await tid(pg, 'dienvo-items-forge-n-1000').click();
+      if ((await forge.getAttribute('data-n')) !== '1000' || sum !== 1000 || (await forge.getAttribute('data-counts')) !== c1)
+        all.push(`vật phẩm 5b: Luyện Bảo 1000 lần → n ${await forge.getAttribute('data-n')}, tổng ${sum}, lặp lại ${(await forge.getAttribute('data-counts')) === c1 ? 'khớp' : 'lệch'}`);
+      console.log(`  items-lab: Luyện Bảo 1000 lần → ${c1} (xác định theo hạt giống)`);
+      await tid(pg, 'dienvo-items-drop').click();
+      await wait(700);
+      if ((await tid(pg, 'dienvo-items-preview').getAttribute('data-drops')) !== '1') all.push('vật phẩm 5b: bấm thử rơi không chạy');
+      const drawPv = await pg.evaluate(() => window.__dienvo!.meters().drawCalls);
+      if (!(drawPv > 0) || (await pg.evaluate(() => window.__dienvo!.eng.devHoldRender))) all.push(`vật phẩm 5b: ô xem trước mở mà canvas không vẽ (draw ${drawPv})`);
+      await shoot('items-lab', from);
+      await tid(pg, 'dienvo-items-pv-toggle').click();
+      await wait(400);
+      const hold = await pg.evaluate(() => ({ hold: window.__dienvo!.eng.devHoldRender, draw: window.__dienvo!.meters().drawCalls }));
+      if (!hold.hold || hold.draw !== 0) all.push(`vật phẩm 5b: tắt ô xem trước mà canvas vẫn vẽ (hold ${hold.hold}, draw ${hold.draw})`);
+      await pg.screenshot({ path: path.join(r.out, `${tag}-items-hold.png`) });
+      await tid(pg, 'dienvo-items-pv-toggle').click();
+      await tid(pg, 'dienvo-mod-battle').click();
+      await wait(400);
+      const back = await pg.evaluate(() => ({ hold: window.__dienvo!.eng.devHoldRender, draw: window.__dienvo!.meters().drawCalls }));
+      if (back.hold || !(back.draw > 0)) all.push(`vật phẩm 5b: rời mô-đun mà canvas chưa vẽ lại (hold ${back.hold}, draw ${back.draw})`);
+      console.log(`  items-lab: xem trước draw ${drawPv} · tắt ô → dừng vẽ (draw ${hold.draw}) · rời mô-đun → draw ${back.draw}`);
+      pg.off('request', onReq);
+      if (calls.length) all.push(`vật phẩm 5b: ${calls.length} lời gọi mạng mới: ${calls.slice(0, 3).join(' | ')}`);
     }
 
     // 0d) Sổ núm thật (DV2-1a): mô-đun Nhân vật có nhóm `anim.*`; đổi `anim.footPin/liftOn` ở Thanh tra → chấm đã đổi + object `FOOT_PIN`

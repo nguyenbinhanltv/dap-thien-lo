@@ -7,6 +7,8 @@ import { buildLibrary } from '../../../game/dienvo/library';
 import { itemBench } from '../../../game/dienvo/items';
 import { ItemsInspector } from './ItemsInspector';
 import { ItemsPanel, tally } from './ItemsPanel';
+import { TryOnPanel } from './TryOnPanel';
+import { labBench } from '../../../game/dienvo/itemLab';
 
 const css = fs.readFileSync(new URL('./items.css', import.meta.url), 'utf8').replace(/\r\n/g, '\n');
 const ctx = { lib: buildLibrary() } as unknown as DienVoCtx;
@@ -46,6 +48,32 @@ describe('mô-đun Vật phẩm (DV2-5a): tấm lưới + thẻ', () => {
     expect(insp).toContain(t('dienvo.items.q_seed'));
     expect(insp).toContain('data-testid="dienvo-items-roll"');
     b.set({ set: '', pieces: 0 });
+  });
+  it('DV2-5b: Mặc thử ở Thanh tra (điều khiển nhân vật mẫu, bảng trước/sau có thanh ngọc/mực, DPS/EHP/LC), nút So DPS', () => {
+    const b = itemBench();
+    b.set({ bp: 'dp_weapon_r3', q: 4, ilvl: 24, bpLv: 1 });
+    const html = renderToStaticMarkup(<TryOnPanel />);
+    for (const k of ['path', 'follow', 'gq', 'plus', 'gbp', 'dseed', 'dhp']) expect(html).toContain(`data-item-ctl="${k}"`);
+    expect(html).toContain('data-testid="dienvo-items-diff"');
+    expect(html).toContain('data-testid="dienvo-items-power"');
+    expect(html).toMatch(/data-k="atk" data-trend="up"/);
+    expect(html).toMatch(/data-k="lc" data-trend="up"/);
+    expect(html).toContain('data-testid="dienvo-items-duel-run"');
+    expect(html).toContain('data-level="24"');
+  });
+  it('DV2-5b: dải dưới = ô xem trước 3D (nút Bấm thử rơi) + Luyện Bảo mô phỏng (biểu đồ 6 cột, bảng theo phẩm); tắt ô xem trước = ghi chú dừng vẽ', () => {
+    labBench().set({ preview: true, forgeN: 1000, forgeSeed: 738421 });
+    let html = renderToStaticMarkup(<ItemsPanel ctx={ctx} />);
+    expect(html).toContain('data-testid="dienvo-items-preview"');
+    expect(html).toContain('data-testid="dienvo-items-drop"');
+    expect(html).toContain('data-testid="dienvo-items-forge"');
+    expect(html).toContain('data-n="1000"');
+    expect(count(html, 'class="dv-it-bcol"')).toBe(6);
+    labBench().set({ preview: false });
+    html = renderToStaticMarkup(<ItemsPanel ctx={ctx} />);
+    expect(html).not.toContain('data-testid="dienvo-items-preview"');
+    expect(html).toContain(t('dienvo.items.pv_hold'));
+    labBench().set({ preview: true });
   });
   it('đếm trạng thái icon', () => {
     expect(tally(new Map([['a', 'ok'], ['b', 'seal'], ['c', 'missing'], ['d', 'loading'], ['e', 'ok']] as const))).toEqual({ total: 5, ok: 2, seal: 1, missing: 1, loading: 1 });

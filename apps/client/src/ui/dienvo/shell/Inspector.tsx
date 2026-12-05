@@ -21,6 +21,7 @@ import { UiGroup } from '../UiGroup';
 import { FxBenchPanel } from '../inspect/FxBenchPanel';
 import { InspectBlocks, SelTitle } from '../inspect/InspectBody';
 import { ItemsInspector } from '../items/ItemsInspector';
+import { TryOnPanel } from '../items/TryOnPanel';
 import { usePresets } from '../inspect/PresetPanel';
 import { ClipPanel } from '../inspect/ClipPanel';
 import { DvIco, InkMountains, TitleWash, type DvIcoName } from './Deco';
@@ -130,7 +131,12 @@ export function Inspector({ ctx, shell }: { ctx: DienVoCtx; shell: DvShell }) {
       </h3>
       <div className="dv-col-body">
         <SelTitle ctx={ctx} />
-        {mod === 'item' && <ItemsInspector ctx={ctx} />}
+        {mod === 'item' && (
+          <>
+            <ItemsInspector ctx={ctx} />
+            <TryOnPanel />
+          </>
+        )}
         {mod === 'battle' && (
           <>
             <StatusBar ctx={ctx} />
