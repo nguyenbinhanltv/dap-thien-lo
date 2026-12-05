@@ -85,10 +85,11 @@
 @media (max-width: 700px) {
   .dienvo { inset: auto 0 72px; display: flex; flex-direction: column; max-height: 62vh; pointer-events: auto; border-top: 1px solid var(--u-tm-gold); }
   .dv-lib, .dv-dock, .dv-stage, .dv-colbtn[aria-pressed] { display: none; }
+  .dv-bar, .dv-foot { flex-shrink: 0; }
   .dv-bar { flex-wrap: wrap; gap: 4px 10px; padding: 4px 8px; }
   .dv-mods { order: 3; flex-basis: 100%; }
   .dv-bar-tools { margin-left: auto; }
   .dv-insp { flex: 1; border: 0; }
-  .dv-meters { gap: 10px; }
+  .dv-meters { flex-wrap: wrap; gap: 2px 10px; padding: 2px 0; }
   .dv-foot-keys { display: none; }
 }
