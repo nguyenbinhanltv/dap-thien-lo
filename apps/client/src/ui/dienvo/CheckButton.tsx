@@ -128,7 +128,8 @@ function depsOf(ctx: DienVoCtx): CheckDeps {
             pressUndo: () => window.dispatchEvent(new KeyboardEvent('keydown', { key: 'z', code: 'KeyZ', ctrlKey: true })),
             wait: sleep,
           },
-          fx.catalog(ctx.lib, true),
+          // danh mục ĐỦ: bản rút gọn chỉ có timeline đầu mỗi hướng tu (bộ Kiếm tu `__kiem` không có sự kiện `mesh` nên không có mẫu); dừng ở mẫu đầu nên rẻ
+          fx.catalog(ctx.lib, false),
         );
         if (!r.ok) logger('dienvo').warn(`Kiểm Sự kiện FX: ${r.id}#${r.idx}.${r.key} hỏng ${r.why.join(', ')}`);
         return r.ok;

@@ -795,7 +795,8 @@ export default {
         const f2 = all.length;
         const s = await pg.evaluate(async () => {
           const d = window.__dienvo!;
-          const x = d.fxEdit!.sample(d.fx!.catalog(d.lib, true));
+          // danh mục đủ: bản rút gọn chỉ có timeline `__kiem` đầu, không có sự kiện `mesh`
+          const x = d.fxEdit!.sample(d.fx!.catalog(d.lib, false));
           return x && (await d.fx!.openTimeline(x.skill, x.owner, x.id)) ? x : null;
         });
         if (!s) all.push('fxedit: không có/không mở được timeline mẫu');
