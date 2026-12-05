@@ -171,6 +171,27 @@ describe('cổng JSON sống: ghi', () => {
     expect(same.length / files.length).toBeGreaterThan(0.95);
   });
 
+  it('bộ chỉnh sự kiện FX (DV2-3b): sửa MỘT trường của một sự kiện rồi ghi → diff đúng một dòng, phần còn lại y từng byte', () => {
+    const dir = path.resolve(__dirname, '../../packages/content/data/fx');
+    let n = 0;
+    for (const f of fs.readdirSync(dir).filter((x) => x.endsWith('.json'))) {
+      const raw = fs.readFileSync(path.join(dir, f), 'utf8');
+      const json = JSON.parse(raw) as { events: Record<string, unknown>[] };
+      if (formatLike(raw, json) !== raw) continue;
+      const i = json.events.findIndex((e) => typeof e.alpha === 'number' || typeof e.t === 'number');
+      if (i < 0) continue;
+      const ev = json.events[i]!;
+      const key = typeof ev.alpha === 'number' ? 'alpha' : 't';
+      ev[key] = Math.round(((ev[key] as number) + 0.13) * 1000) / 1000;
+      const a = raw.split('\n');
+      const b = formatLike(raw, json).split('\n');
+      expect(b.length, f).toBe(a.length);
+      expect(a.filter((l, j) => l !== b[j]).length, f).toBe(1);
+      n++;
+    }
+    expect(n).toBeGreaterThan(300);
+  });
+
   it('giữ kiểu cấp trên cùng và id', () => {
     expect(shapeError({ a: 1 }, [1])).toMatch(/object/);
     expect(shapeError([1], { a: 1 })).toMatch(/array/);

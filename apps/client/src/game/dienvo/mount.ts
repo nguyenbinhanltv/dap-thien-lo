@@ -19,6 +19,8 @@ import { DvAction } from './action';
 import { DV_CROWD_MON, DvCrowd } from './crowd';
 import { installErrLog, takeErrors } from './errlog';
 import { DvFxBench, attachFxChannels } from './fxbench';
+import { DvFxEdit } from './fxEdit';
+import { previewSpan } from './fxEditData';
 import type { DvLive } from './status';
 import { DvFieldCtl, fieldFromQuery, selFromQuery, type DvField } from './field';
 import { buildLibrary, findItem, persistSelection, pickItem, type DvLibrary } from './library';
@@ -105,6 +107,11 @@ export interface DienVoCtx {
    */
   fx: DvFxBench | null;
   /**
+   * Bộ chỉnh sự kiện FX (DV2-3b, fxEdit.ts; null khi không có bàn thử): track = sự kiện thật của timeline đang phát ở Phát FX. Agent: `__dienvo.fxEdit`
+   * (`list()`, `select(i)`, `set(i, khóa, giá trị)`, `get(i, khóa)`, `fields(i)`, `eye(i)`, `soloToggle(i)`, `preview(on)`, `save()`, `revert()`).
+   */
+  fxEdit: DvFxEdit | null;
+  /**
    * Phòng di chuyển (DV2-2c, locomotion.ts; null ở Soi/Phát lại): `run(id)`, `runAll()`, `ab(id|'all')`, `markdown()`, `pip(on)`, `sheet(id)` (PNG data URL),
    * `stillCheck()` (soát DV2-2b), `a`/`b` (tóm tắt + kênh mỗi khung). Kịch bản: `LOCO_SCRIPTS`.
    */
@@ -120,7 +127,23 @@ function initSelection(): void {
 }
 
 /** Phần ngữ cảnh do từng loại sân khấu dựng; Thư viện + lựa chọn do khung chung gắn thêm. */
-type StageCtx = Omit<DienVoCtx, 'lib' | 'select' | 'selection' | 'undo' | 'probe' | 'knobs' | 'tune' | 'presets' | 'liveJson' | 'layers' | 'debugDraw' | 'mon' | 'loco' | 'side'> & {
+type StageCtx = Omit<
+  DienVoCtx,
+  | 'lib'
+  | 'select'
+  | 'selection'
+  | 'undo'
+  | 'probe'
+  | 'knobs'
+  | 'tune'
+  | 'presets'
+  | 'liveJson'
+  | 'layers'
+  | 'debugDraw'
+  | 'mon'
+  | 'loco'
+  | 'side'
+> & {
   dispose(): void;
 };
 
@@ -213,7 +236,12 @@ function mountPanel(eng: Game, make: (fps: () => number) => StageCtx): void {
   // kênh G1 (DV2-4b): ms CPU của `Game.frame()` (bọc như `pnpm shots horde`) + số quái của bầy; nút sinh bầy / đo G1 ở mô-đun Quái
   const cpuMeter = frameCpuMeter(eng);
   const dropG1Probe = [probe.channel('cpu', () => cpuMeter.last(), 'ms'), probe.channel('crowd', () => ctx.crowd.n)];
-  monHorde = new DvMonHorde({ crowd: ctx.crowd, probe, mon: () => ctx.viewer?.monBench?.id ?? null, view: () => (window.innerWidth <= 700 ? 'phone' : 'desktop') });
+  monHorde = new DvMonHorde({
+    crowd: ctx.crowd,
+    probe,
+    mon: () => ctx.viewer?.monBench?.id ?? null,
+    view: () => (window.innerWidth <= 700 ? 'phone' : 'desktop'),
+  });
   ctx.probe = probe;
   ctx.knobs = knobHub;
   knobHub.setDefault(tuneRegistry);
@@ -307,7 +335,8 @@ export function mountDienVo(eng: Game, stage: IdleStage): void {
           open: async (skill, owner) => {
             dvSelection.set({ kind: 'skill', id: skill, ...(owner ? { owner } : {}) });
             const wait = async (): Promise<void> => {
-              for (let i = 0; i < 200 && (viewer.busy || viewer.shown.id !== skill); i++) await new Promise((r) => window.setTimeout(r, 50));
+              for (let i = 0; i < 200 && (viewer.busy || viewer.shown.id !== skill); i++)
+                await new Promise((r) => window.setTimeout(r, 50));
             };
             await wait();
             // chiêu đã đang soi ở Trận mô phỏng (chọn lại cùng chiêu không dựng lại): dựng lại ở Phát FX
@@ -320,6 +349,27 @@ export function mountDienVo(eng: Game, stage: IdleStage): void {
       : null;
     if (viewer) viewer.fx = fx;
     const offFx = fx ? addDevTick(eng, (dt) => fx.tick(dt)) : () => undefined;
+    // Bộ chỉnh sự kiện (DV2-3b): theo timeline của bàn thử (đổi/đóng → bỏ chọn, bật lại mọi lớp); sửa đi qua JSON sống + ngăn hoàn tác chung
+    const fxEdit: DvFxEdit | null = fx
+      ? new DvFxEdit(liveData, dvUndo, {
+          get tlId() {
+            return fx.tlId;
+          },
+          get active() {
+            return fx.active;
+          },
+          replan: () => fx.replan(),
+          setSpan: (sp) => fx.setSpan(sp),
+          fire: () => fx.refire(),
+          // đoạn lặp xem trước theo mốc thật của sự kiện trong kế hoạch đang phát
+          spanFor: (idx) => {
+            const row = fx.plan?.rows.find((r) => r.idx === idx);
+            return row && fx.plan ? previewSpan(row, fx.plan.dur) : null;
+          },
+        })
+      : null;
+    const offFxEdit = fx && fxEdit ? fx.onChange(() => fxEdit.bind(fx.active && fx.mode === 'fx' ? fx.tlId : '')) : () => undefined;
+
     const start: DvField = FLAGS.dienvoGm ? 'replay' : fieldFromQuery(location.search);
     const field = new DvFieldCtl(start, {
       swap: (to, rebuild) => {
@@ -347,11 +397,31 @@ export function mountDienVo(eng: Game, stage: IdleStage): void {
     };
     const view = new DvViewOffset(eng.camera, eng.renderer.domElement);
     if (viewer) viewer.cellFit = () => view.fit();
-    const ctx = { eng, stage, act: null, live, meters: () => sampleMeters(eng, fps()), cam, time, scene, anim, hud, shell: new DvShell(), crowd, field, viewer, view, fx };
+    const ctx = {
+      eng,
+      stage,
+      act: null,
+      live,
+      meters: () => sampleMeters(eng, fps()),
+      cam,
+      time,
+      scene,
+      anim,
+      hud,
+      shell: new DvShell(),
+      crowd,
+      field,
+      viewer,
+      view,
+      fx,
+      fxEdit,
+    };
     return {
       ...ctx,
       dispose: () => {
         viewer?.dispose();
+        offFxEdit();
+        fxEdit?.dispose();
         offFx();
         fx?.dispose();
         view.dispose();
@@ -397,7 +467,25 @@ export function mountDienVoAction(eng: Game, stage: ActionStage): void {
     const anim = new AnimBench(eng);
     const hud = new DvHud(eng, stage, () => scene.s.path);
     const view = new DvViewOffset(eng.camera, eng.renderer.domElement);
-    const ctx = { eng, stage: null, act, live: () => act.live(), meters: () => sampleMeters(eng, fps()), cam, time, scene, anim, hud, shell: new DvShell(), crowd, field, viewer: null, view, fx: null };
+    const ctx = {
+      eng,
+      stage: null,
+      act,
+      live: () => act.live(),
+      meters: () => sampleMeters(eng, fps()),
+      cam,
+      time,
+      scene,
+      anim,
+      hud,
+      shell: new DvShell(),
+      crowd,
+      field,
+      viewer: null,
+      view,
+      fx: null,
+      fxEdit: null,
+    };
     return {
       ...ctx,
       dispose: () => {
