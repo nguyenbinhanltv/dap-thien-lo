@@ -59,7 +59,7 @@ const same = (a: DockState, b: DockState): boolean =>
 /** Chú thích của một mốc (loại, chân, nguồn, giây). */
 const markTitle = (m: DvMark): string =>
   m.kind === 'dmg' || m.kind === 'tele'
-    ? t(`dienvo.mon.atk.mark_${m.kind}`, { t: sec(m.t) })
+    ? t(m.kind === 'dmg' ? 'dienvo.mon.atk.mark_dmg' : 'dienvo.mon.atk.mark_tele', { t: sec(m.t) })
     : (m.kind === 'hit' ? t('dienvo.anim.mark_hit', { t: sec(m.t) }) : t('dienvo.anim.mark_foot', { side: t(`dienvo.anim.side.${m.side ?? 'L'}`), t: sec(m.t) })) + ` · ${t(m.src === 'data' ? 'dienvo.anim.src_data' : 'dienvo.anim.src_infer')}`;
 
 /**

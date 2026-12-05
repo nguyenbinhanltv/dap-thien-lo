@@ -138,9 +138,10 @@ describe('monSweep: hàng + bộ chạy', () => {
       ...d,
       attack: (x, b) => {
         seen.push(`${x.id}:${b.id}`);
+        if (x.id === 'mon_b') return { atk: {}, harmless: true };
         return x.id === 'ac_1'
-          ? { basic: { dmg: 0.3, hit: 0.3, tele: null, skew: 0, clip: 'Sword_Attack', move: 'strike' }, special: { dmg: 0.8, hit: 0.9, tele: 0.8, skew: 100, clip: 'Slam', move: 'slam' } }
-          : { basic: { dmg: 0.3, hit: null, tele: null, skew: null, clip: 'attack', move: 'attack' } };
+          ? { atk: { basic: { dmg: 0.3, hit: 0.3, tele: null, skew: 0, clip: 'Sword_Attack', move: 'strike' }, special: { dmg: 0.8, hit: 0.9, tele: 0.8, skew: 100, clip: 'Slam', move: 'slam' } }, harmless: false }
+          : { atk: { basic: { dmg: 0.3, hit: null, tele: null, skew: null, clip: 'attack', move: 'attack' } }, harmless: false };
       },
     });
     expect(seen).toEqual(['mon_a:mon_a', 'ac_1:boss_kiem_khoi', 'mon_b:mon_b']);
@@ -148,7 +149,9 @@ describe('monSweep: hàng + bộ chạy', () => {
     expect(rows[1]!.flags).toEqual(['skew']);
     expect(rows[0]!.flags).toEqual([]);
     const s = sweepSummary(rows);
-    expect(s).toMatchObject({ attacks: 4, skewMax: 100, flags: { clip: 0, size: 0, skew: 1 } });
+    expect(s).toMatchObject({ attacks: 3, harmless: 1, skewMax: 100, flags: { clip: 0, size: 0, skew: 1 } });
+    expect(rows[2]!.harmless).toBe(true);
+    expect(sweepMarkdown(rows)).toContain('(không ra đòn)');
     expect(s.overIds).toEqual({ horde: ['ac_1'], action: ['ac_1'], replay: [] });
     expect(sweepMarkdown(rows)).toContain('800 / 900 / +100');
     expect(atkCellText(undefined)).toBe('–');

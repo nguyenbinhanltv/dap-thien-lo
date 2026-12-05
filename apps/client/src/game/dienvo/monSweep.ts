@@ -40,6 +40,8 @@ export interface SweepRow extends SweepEntry {
   cls: FoeCls;
   /** Đòn đo được (DV2-4b): giây sau cue ra đòn; thiếu khóa = quái không có đòn đó. */
   atk: Partial<Record<AtkKind, AtkCell>>;
+  /** Quái không ra đòn trong mô phỏng (sát thương 0, vd. bóng/gương mồi `atkMul` 0,01): không đo đòn, không phải lỗi. */
+  harmless: boolean;
   /** Cờ (gắn sau khi đủ bảng: `flagRows`). */
   flags: SweepFlag[];
 }
@@ -52,6 +54,12 @@ export interface AtkCell {
   skew: number | null;
   clip: string;
   move: ClipMove | '';
+}
+
+/** Kết quả đo đòn của một mục: ô từng đòn + quái có ra đòn không. */
+export interface SweepAtk {
+  atk: Partial<Record<AtkKind, AtkCell>>;
+  harmless: boolean;
 }
 
 /** Cờ của bảng duyệt: thiếu clip chuẩn, cỡ bất thường so với nhóm, lệch khung trúng > `HIT_SKEW_MS`. */
@@ -100,12 +108,12 @@ export interface SweepDeps {
   /** Dừng giữa chừng (nút Dừng). */
   cancelled?(): boolean;
   /** Đo đòn của mục vừa soi (DV2-4b); không có = bỏ đo đòn. */
-  attack?(e: SweepEntry, b: MonBench): Promise<Partial<Record<AtkKind, AtkCell>>> | Partial<Record<AtkKind, AtkCell>>;
+  attack?(e: SweepEntry, b: MonBench): Promise<SweepAtk> | SweepAtk;
   onRow?(r: SweepRow, i: number, n: number): void;
 }
 
 /** Hàng của một mục từ trạng thái hàng soi (thuần). */
-export function rowOf(e: SweepEntry, b: MonBench | null, o: { errors: string[]; ms: number; error: string; atk?: Partial<Record<AtkKind, AtkCell>> }): SweepRow {
+export function rowOf(e: SweepEntry, b: MonBench | null, o: { errors: string[]; ms: number; error: string; atk?: Partial<Record<AtkKind, AtkCell>>; harmless?: boolean }): SweepRow {
   const s = b?.size ?? null;
   const loaded = !!b && b.id === e.enemy && !!s && !o.error;
   const fits: Partial<Record<GameCam, boolean>> = {};
@@ -129,6 +137,7 @@ export function rowOf(e: SweepEntry, b: MonBench | null, o: { errors: string[]; 
     why: o.error ? o.error : !b ? 'no-bench' : b.id !== e.enemy ? 'wrong' : !s ? 'not-measured' : '',
     cls: clsOfEntry(e),
     atk: o.atk ?? {},
+    harmless: !!o.harmless,
     flags: [],
   };
 }
@@ -192,15 +201,15 @@ export async function runSweep(entries: readonly SweepEntry[], d: SweepDeps): Pr
     // vài khung sau khi đo: lỗi dựng/pipeline (nếu có) kịp ra console
     await d.sleep(150);
     const b = d.bench();
-    let atk: Partial<Record<AtkKind, AtkCell>> = {};
+    let atk: SweepAtk = { atk: {}, harmless: false };
     if (d.attack && !err && b && b.id === e.enemy) {
       try {
         atk = await d.attack(e, b);
       } catch {
-        atk = {};
+        atk = { atk: {}, harmless: false };
       }
     }
-    const r = rowOf(e, b, { errors: d.errSince(mark), ms: d.now() - t0, error: err || d.error(), atk });
+    const r = rowOf(e, b, { errors: d.errSince(mark), ms: d.now() - t0, error: err || d.error(), atk: atk.atk, harmless: atk.harmless });
     rows.push(r);
     d.onRow?.(r, i, entries.length);
   }
@@ -218,6 +227,8 @@ export interface SweepSummary {
   missing: number;
   /** DV2-4b: số đòn đo được, số mục mỗi cờ, lệch khung trúng lớn nhất (|ms|), mục tràn khung từng camera. */
   attacks: number;
+  /** Mục quái không ra đòn (sát thương 0 trong mô phỏng). */
+  harmless: number;
   flags: Record<SweepFlag, number>;
   skewMax: number;
   overIds: Record<GameCam, string[]>;
@@ -233,6 +244,7 @@ export function sweepSummary(rows: readonly SweepRow[]): SweepSummary {
     over,
     missing: rows.filter((r) => !r.block && r.missing.length).length,
     attacks: rows.reduce((n, r) => n + Object.keys(r.atk).length, 0),
+    harmless: rows.filter((r) => r.harmless).length,
     flags: Object.fromEntries(SWEEP_FLAGS.map((f) => [f, rows.filter((r) => r.flags.includes(f)).length])) as Record<SweepFlag, number>,
     skewMax: rows.reduce((m, r) => Math.max(m, ...Object.values(r.atk).map((a) => (a && a.skew !== null ? Math.abs(a.skew) : 0))), 0),
     overIds: overflowIds(rows),
@@ -254,7 +266,7 @@ export function sweepMarkdown(rows: readonly SweepRow[]): string {
   const sep = `|${' --- |'.repeat(15 + GAME_CAMS.length)}`;
   const body = rows.map(
     (r) =>
-      `| ${r.kind} | ${r.id} | ${r.enemy} | ${r.cls} | ${r.loaded ? '✓' : `✗ ${r.why}`} | ${r.block ? 'khối' : 'xương'} | ${r.errors.length} | ${num(r.height)} | ${num(r.top)} | ${num(r.radius)} | ${GAME_CAMS.map((c) => yes(r.fits[c])).join(' | ')} | ${r.clips} | ${r.block ? '(khối)' : r.missing.join(', ') || '–'} | ${atkCellText(r.atk.basic)} | ${atkCellText(r.atk.special)} | ${r.flags.map((f) => FLAG_TEXT[f]).join(', ') || '–'} |`,
+      `| ${r.kind} | ${r.id} | ${r.enemy} | ${r.cls} | ${r.loaded ? '✓' : `✗ ${r.why}`} | ${r.block ? 'khối' : 'xương'} | ${r.errors.length} | ${num(r.height)} | ${num(r.top)} | ${num(r.radius)} | ${GAME_CAMS.map((c) => yes(r.fits[c])).join(' | ')} | ${r.clips} | ${r.block ? '(khối)' : r.missing.join(', ') || '–'} | ${r.harmless ? '(không ra đòn)' : atkCellText(r.atk.basic)} | ${atkCellText(r.atk.special)} | ${r.flags.map((f) => FLAG_TEXT[f]).join(', ') || '–'} |`,
   );
   const over = overflowIds(rows);
   const tail = GAME_CAMS.filter((c) => c !== 'replay').map((c) => `- Tràn khung ${c} (${over[c].length}): ${over[c].join(', ') || '–'}`);

@@ -100,7 +100,7 @@ function SweepBlock({ ctx, total }: { ctx: DienVoCtx; total: number }) {
       )}
       {api.rows.length > 0 && (
         <p className="dv-mon-sum" data-testid="dienvo-mon-sum-atk" data-attacks={s.attacks} data-skew={s.flags.skew} data-size={s.flags.size}>
-          {t('dienvo.mon.sum_atk', { atk: s.attacks, skew: s.flags.skew, ms: s.skewMax, size: s.flags.size, clip: s.flags.clip })}
+          {t('dienvo.mon.sum_atk', { atk: s.attacks, h: s.harmless, skew: s.flags.skew, ms: s.skewMax, size: s.flags.size, clip: s.flags.clip })}
         </p>
       )}
       {api.rows.length > 0 &&

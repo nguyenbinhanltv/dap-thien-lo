@@ -1372,7 +1372,7 @@
   "dienvo.mon.flag.clip": "thiếu clip",
   "dienvo.mon.flag.size": "cỡ lạ",
   "dienvo.mon.flag.skew": "lệch > 50 ms",
-  "dienvo.mon.sum_atk": "Đòn đo được {atk} · lệch > 50 ms {skew} mục (lớn nhất {ms} ms) · cỡ lạ so với nhóm {size} · thiếu clip {clip}",
+  "dienvo.mon.sum_atk": "Đòn đo được {atk} · không ra đòn {h} · lệch > 50 ms {skew} mục (lớn nhất {ms} ms) · cỡ lạ so với nhóm {size} · thiếu clip {clip}",
   "dienvo.mon.over_list": "Tràn khung {cam} ({n}):",
   "dienvo.mon.atk.title": "Đòn",
   "dienvo.mon.atk.kind": "Chọn đòn",

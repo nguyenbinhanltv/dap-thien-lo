@@ -185,7 +185,7 @@ function depsOf(ctx: DienVoCtx): CheckDeps {
       // mục đầu của bước kế chọn lại từ đầu: bỏ khung camera game đã bật (nếu có)
       ctx.viewer?.setFrame(false);
       // DV2-4b (bản rút gọn của "Chạy tất cả quái"): mỗi mục mẫu phải đo được đòn thường trên mô phỏng cục bộ (cue → sát thương)
-      const bad = rows.filter((r) => !r.loaded || r.errors.length || !(r.top > 0) || !(r.atk.basic && r.atk.basic.dmg > 0));
+      const bad = rows.filter((r) => !r.loaded || r.errors.length || !(r.top > 0) || (!r.harmless && !(r.atk.basic && r.atk.basic.dmg > 0)));
       if (bad.length) logger('dienvo').warn(`Kiểm quái hỏng: ${bad.map((r) => `${r.id}(${r.why || r.errors.length || (r.top > 0 ? 'atk' : 'h0')})`).join(', ')}`);
       const skew = rows.filter((r) => r.flags.includes('skew'));
       if (skew.length) logger('dienvo').info(`Kiểm quái: lệch khung trúng > 50 ms ở ${skew.map((r) => r.id).join(', ')} (cờ, không làm hỏng bước)`);

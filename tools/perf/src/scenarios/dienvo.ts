@@ -303,8 +303,8 @@ export default {
         `  quái: duyệt ${sum.total} mục trong ${((Date.now() - t0) / 1000).toFixed(0)} s: tải ${sum.loaded}, khối ${sum.block}, lỗi ${sum.errors}, tràn khung ${JSON.stringify(sum.over)}, thiếu clip chuẩn ${sum.missing}`,
       );
       // DV2-4b ("Chạy tất cả quái"): mỗi mục tung từng đòn trên ActionSim cục bộ; cờ thiếu clip / cỡ lạ / lệch khung trúng > 50 ms (cờ chỉ báo, không làm hỏng)
-      console.log(`  quái: đòn đo được ${sum.attacks}, cờ ${JSON.stringify(sum.flags)}, lệch lớn nhất ${sum.skewMax} ms; tràn khung Biển Quái ${sum.overIds.horde.length}, Chơi tay ${sum.overIds.action.length}`);
-      for (const x of monRows.filter((x) => x.loaded && !(x.atk.basic && x.atk.basic.dmg > 0))) all.push(`quái ${x.kind}:${x.id}: không đo được đòn thường trên mô phỏng`);
+      console.log(`  quái: đòn đo được ${sum.attacks}, không ra đòn ${sum.harmless}, cờ ${JSON.stringify(sum.flags)}, lệch lớn nhất ${sum.skewMax} ms; tràn khung Biển Quái ${sum.overIds.horde.length}, Chơi tay ${sum.overIds.action.length}`);
+      for (const x of monRows.filter((x) => x.loaded && !x.harmless && !(x.atk.basic && x.atk.basic.dmg > 0))) all.push(`quái ${x.kind}:${x.id}: không đo được đòn thường trên mô phỏng`);
       for (const x of monRows.filter((x) => !x.loaded)) all.push(`quái ${x.kind}:${x.id}: không tải được (${x.why})`);
       for (const x of monRows.filter((x) => x.errors.length)) all.push(`quái ${x.kind}:${x.id}: ${x.errors.length} lỗi console (${x.errors[0]})`);
       await tid(pg, 'dienvo-mon-table').waitFor({ timeout: 10_000 });
@@ -362,14 +362,14 @@ export default {
       // DV2-4b: nút "Đánh" — Ải Chủ có đặc chiêu tung đặc chiêu (vạch báo + viền vùng thật + ba mốc trên Thanh thời gian), quái thường tung đòn thường;
       // thử cảm giác trúng đòn lên hình nộm; bầy Biển Quái 300 con của quái đang soi + đo G1 qua bộ đo
       {
-        const pickMon = async (id: string, kind: 'monster' | 'boss'): Promise<void> => {
+        const pickMon = async (id: string, kind: 'monster' | 'boss', enemy: string): Promise<void> => {
           await pg.evaluate(({ id, kind }) => window.__dienvo!.mon.pick(id, kind), { id, kind });
           await pg.waitForFunction(
             (e) => {
               const d = window.__dienvo!;
               return !d.viewer?.busy && d.mon.state().id === e && !!d.mon.state().size && !!d.mon.strike()?.can.basic;
             },
-            id,
+            enemy,
             { timeout: 60_000, polling: 250 },
           );
         };
@@ -384,7 +384,7 @@ export default {
             continue;
           }
           const f4 = all.length;
-          await pickMon(x.kind === 'boss' ? x.id : x.enemy, x.kind);
+          await pickMon(x.id, x.kind, x.enemy);
           // chụp giữa đòn (vạch báo đang kín dần + viền vùng thật), rồi chờ xong để đọc ba mốc
           const res = pg.evaluate((k) => window.__dienvo!.mon.attack(k), kind);
           await wait(kind === 'special' ? 450 : 200);

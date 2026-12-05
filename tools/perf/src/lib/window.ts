@@ -406,6 +406,7 @@ export interface DienVoDebug {
       over: Record<'horde' | 'action' | 'replay', number>;
       missing: number;
       attacks: number;
+      harmless: number;
       flags: Record<'clip' | 'size' | 'skew', number>;
       skewMax: number;
       overIds: Record<'horde' | 'action' | 'replay', string[]>;
@@ -482,6 +483,7 @@ export interface DienVoMonRow {
   why: string;
   cls: 'mon' | 'elite' | 'boss';
   atk: Partial<Record<'basic' | 'special', { dmg: number; hit: number | null; tele: number | null; skew: number | null; clip: string; move: string }>>;
+  harmless: boolean;
   flags: ('clip' | 'size' | 'skew')[];
 }
 

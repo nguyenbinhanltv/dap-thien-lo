@@ -185,7 +185,7 @@ function HordeBlock({ ctx }: { ctx: DienVoCtx }) {
               <td>{mark(r.pass.cpu)}</td>
             </tr>
           </tbody>
-          <caption>{t(r.ok ? 'dienvo.mon.horde.pass' : 'dienvo.mon.horde.fail', { view: t(`dienvo.mon.horde.view_${r.view}`), frames: r.frames, mon: r.mon })}</caption>
+          <caption>{t(r.ok ? 'dienvo.mon.horde.pass' : 'dienvo.mon.horde.fail', { view: t(r.view === 'phone' ? 'dienvo.mon.horde.view_phone' : 'dienvo.mon.horde.view_desktop'), frames: r.frames, mon: r.mon })}</caption>
         </table>
       )}
       <div className="dv-clip-row">

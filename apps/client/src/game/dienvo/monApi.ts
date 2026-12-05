@@ -5,12 +5,12 @@
 import type { IdleBuild } from '@dtl/shared';
 import type { LabBlend, LabMarks } from './clipLab';
 import { errMark, errSince } from './errlog';
-import { ATK_KINDS, atkPlan, labEnemy, measureAtk, refTargetBuild, type AtkKind } from './monAttack';
+import { ATK_KINDS, AtkSim, atkPlan, labEnemy, measureAtk, refTargetBuild, type AtkKind } from './monAttack';
 import type { FeelOpts, FeelPart, FeelTarget } from './monFeel';
 import type { DvMonHorde, G1Result } from './monHorde';
 import type { FrameFit, GameCam, MonBench, MonG, MonSize, StdClip } from './monLab';
 import type { StrikeResult, StrikeState } from './monStrike';
-import { runSweep, sweepEntries, sweepMarkdown, sweepSample, sweepSummary, type AtkCell, type SweepEntry, type SweepRow, type SweepSummary } from './monSweep';
+import { runSweep, sweepEntries, sweepMarkdown, sweepSample, sweepSummary, type AtkCell, type SweepAtk, type SweepEntry, type SweepRow, type SweepSummary } from './monSweep';
 import type { DvKind } from './selection';
 import type { DvViewer } from './viewer';
 
@@ -22,15 +22,18 @@ export interface MonApiHost {
 }
 
 /** Đo mọi đòn của quái trên hàng soi `b` (không vẽ, không dò vùng): ô của bảng duyệt. */
-export async function sweepAttack(e: SweepEntry, b: MonBench, build: () => Promise<IdleBuild> = refTargetBuild): Promise<Partial<Record<AtkKind, AtkCell>>> {
+export async function sweepAttack(e: SweepEntry, b: MonBench, build: () => Promise<IdleBuild> = refTargetBuild): Promise<SweepAtk> {
   const plan = atkPlan(labEnemy(b.def, e.kind === 'boss'), await build());
+  // quái mồi (sát thương 0 trong mô phỏng: `atk` = 0) không bao giờ ra đòn: ghi rõ, không đo
+  const probe = new AtkSim(plan);
+  if (probe.spawn() && !probe.can('basic') && !probe.can('special')) return { atk: {}, harmless: true };
   const names = new Set(b.lab.clipsOf('mon').map((c) => c.name));
   const out: Partial<Record<AtkKind, AtkCell>> = {};
   for (const k of ATK_KINDS) {
     const m = measureAtk(plan, k, b.skin, (c) => names.has(c), { zone: false });
     if (m) out[k] = { dmg: m.dmg, hit: m.hit, tele: m.tele, skew: m.skewHit, clip: m.clip?.clip ?? '', move: m.clip?.move ?? '' };
   }
-  return out;
+  return { atk: out, harmless: false };
 }
 
 export interface MonState {
@@ -153,7 +156,7 @@ export class DvMonApi {
     this.run = { running: true, i: 0, n: list.length, cur: list[0]?.id ?? '' };
     this.emit();
     try {
-      await runSweep(list, {
+      const done = await runSweep(list, {
         select: async (e) => {
           this.run = { ...this.run, cur: e.id };
           this.emit();
@@ -177,6 +180,8 @@ export class DvMonApi {
           this.emit();
         },
       });
+      // cờ (cỡ lạ cần đủ bảng) gắn sau khi chạy xong: thay các hàng tạm của `onRow`
+      this.rows = done;
     } finally {
       this.run = { ...this.run, running: false, cur: '' };
       this.emit();
