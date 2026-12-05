@@ -258,7 +258,7 @@ export function MonPanel({ ctx }: { ctx: DienVoCtx }) {
           const f = b.fits[c];
           return (
             <li key={c} data-fits={f ? f.fits : ''} data-testid={`dienvo-mon-fit-${c}`}>
-              <span>{t(`dienvo.mon.cam.${c}`, { m: gameCamDist(c) })}</span>
+              <span>{t(`dienvo.mon.cam.${c}`, { m: b.dists[c] ?? gameCamDist(c) })}</span>
               <b>{!f ? '–' : f.fits ? t('dienvo.mon.fits', { p: pct(f.fill) }) : t('dienvo.mon.over', { p: pct(f.fill) })}</b>
             </li>
           );

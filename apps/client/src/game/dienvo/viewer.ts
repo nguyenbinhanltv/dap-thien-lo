@@ -644,7 +644,7 @@ export class DvViewer {
     if (!this.active || !this.frameOn || !m || !isFoeKind(this.shown.kind)) return null;
     const b = frameBox(this.cellFit().aspect);
     const f = m.fits[this.frameCam];
-    return { ...b, cam: this.frameCam, dist: gameCamDist(this.frameCam), fits: f ? f.fits : null, fill: f?.fill ?? 0 };
+    return { ...b, cam: this.frameCam, dist: m.dists[this.frameCam] ?? gameCamDist(this.frameCam), fits: f ? f.fits : null, fill: f?.fill ?? 0 };
   }
 
   /** Đo lại hộp bao + thử khung ở tư thế đang hiện (nút Đo lại). */
@@ -745,7 +745,8 @@ export class DvViewer {
       } else if (this.frameOn && ready) {
         // khung camera game: camera Soi đứng ĐÚNG chỗ camera trận thật, FOV rộng hơn để khung 16:9 của game nằm gọn giữa ô sân
         // `ty` của tư thế tính từ mặt sân: sân khấu tự cộng độ cao mặt đất ở điểm nhìn (`IdleStage.camera`)
-        const pose = gameCamPose(this.frameCam, home, this.foeYaw);
+        // Ải Chủ / tinh anh cao: khung đã áp khung boss như camera game (bossFrame.ts)
+        const pose = gameCamPose(this.frameCam, home, this.foeYaw, 0, this.mon?.camTop(groundAt(home.x, home.z)) ?? 0);
         const fit = this.cellFit();
         const box = frameBox(fit.aspect);
         if (!this.cam.freeCam) this.cam.set('free');

@@ -22,6 +22,7 @@ import { tmSeeThroughRadius, tmSeeThroughSet, tmSeeThroughStep, tmSeeWindMul, tm
 import { ActionKeys, intentToWorld, mergeIntent } from './actionInput';
 import { actionStore, EMPTY_SNAP, type ActionHudSnap, type ActionSlotInfo } from './actionStore';
 import { FOLLOW, FollowCam, HORDE_FOLLOW } from './followCam';
+import { TallTracker, type TallEnt } from '../camera/bossFrame';
 import type { HordeLayer } from './hordeLayer';
 import type { HordeFeelFx } from './hordeFeelFx';
 import type { HordeView } from './hordeView';
@@ -122,6 +123,10 @@ export class ActionStage implements StageDriver {
   startedAt = performance.now();
   /** Đỉnh quái lính + máu thấp nhất của trận hiện tại (Biển Quái; `__action.report()`). */
   private track = new RunTrack();
+  /** Khung boss: Ải Chủ / tinh anh cao đang giao chiến (camera/bossFrame.ts); hai hàm lọc dựng một lần (không cấp phát mỗi khung). */
+  private readonly tall = new TallTracker();
+  private readonly tallCand = (e: TallEnt): boolean => (e as StageEnt).boss || !!this.src.sim.ents[e.idx]?.elite;
+  private readonly tallVis = (idx: number) => this.eng.ents?.monsters.get(this.pres.monId(idx));
   private readonly collide = (p: { x: number; z: number }, r: number): void => {
     slideOut(collisionOf(ACTION_LEVEL), p, groundAt(p.x, p.z), r);
   };
@@ -265,8 +270,12 @@ export class ActionStage implements StageDriver {
     this.pres.speed = 1;
     this.cam.setProfile(isHordePlan(plan) ? HORDE_FOLLOW : FOLLOW);
     const me = this.src.ent(0);
-    // trận Ải Chủ mở thẳng ở khung kéo về Ải Chủ (#C35), không trượt từ khung thường
-    if (me) this.cam.snap({ x: me.x, z: me.z, yaw: me.yaw, moving: false, focus: this.cam.profile.focusW > 0 ? this.bossFocus() : null });
+    // trận Ải Chủ mở thẳng ở khung kéo về Ải Chủ (#C35), không trượt từ khung thường; khung boss (quái cao) cũng nhảy thẳng tới hệ số lùi của nó
+    this.tall.reset();
+    if (me) {
+      const n = this.tall.scan(this.src.ents, me.x, me.z, this.tallCand, this.tallVis);
+      this.cam.snap({ x: me.x, z: me.z, yaw: me.yaw, moving: false, focus: this.cam.profile.focusW > 0 ? this.bossFocus() : null, tall: this.tall.foes, tallN: n });
+    }
     idleMusic.enter(realmOfStage(plan.stage), plan.mode === 'boss');
     this.gap = 0;
     this.bossWind.swing = this.bossWind.tele = -1;
@@ -334,7 +343,13 @@ export class ActionStage implements StageDriver {
     // phần nhìn trước `lead` không lật theo cú quay đầu một khung. Khung đầu (chưa có nhịp) thì theo mô phỏng.
     const r = pr.meRender;
     const live = Number.isFinite(r.yaw);
-    if (sm) this.pose = this.cam.update(dt, { x: live ? r.x : sm.x, z: live ? r.z : sm.z, yaw: live ? r.yaw : sm.yaw, moving: sm.moving, focus: this.cam.profile.focusW > 0 ? this.bossFocus() : null });
+    if (sm) {
+      const cx = live ? r.x : sm.x;
+      const cz = live ? r.z : sm.z;
+      // khung boss: Ải Chủ / tinh anh cao trong tầm giao chiến làm camera lùi (quái lính thường không tính)
+      const n = this.tall.scan(src.ents, cx, cz, this.tallCand, this.tallVis);
+      this.pose = this.cam.update(dt, { x: cx, z: cz, yaw: live ? r.yaw : sm.yaw, moving: sm.moving, focus: this.cam.profile.focusW > 0 ? this.bossFocus() : null, tall: this.tall.foes, tallN: n });
+    }
     // Ải Chủ che người chơi: vòng nhìn xuyên quanh ngực người chơi (#C38), hiện / tắt mượt theo Ải Chủ còn sống. Không cấp phát.
     this.see = tmSeeThroughStep(this.see, me && boss ? 1 : 0, dt);
     // Ải Chủ đang gồng đòn (vạch báo chưa nổ / đòn thường chưa trúng, theo đồng hồ mô phỏng nên đứng cùng khựng): vòng co còn 0,6× trong 0,15 s

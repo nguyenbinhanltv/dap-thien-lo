@@ -25,13 +25,18 @@ interface IdleDbg {
 /**
  * Số đo khung camera chơi tay (#C35): chiếu người chơi / quái sống / Ải Chủ qua camera thật, so với mép trên cụm HUD dưới (thanh chiêu, cần ảo, dock).
  * `meY` = ngực người chơi (cao 1 m) tính từ mép trên khung (0..1); `hudTop` = mép trên HUD dưới; `under` = quái sống nằm trong khung nhưng dưới mép HUD
- * (bị thanh chiêu che); `off` = quái sống ngoài khung; `boss` = chân / đỉnh (4 m) Ải Chủ.
+ * (bị thanh chiêu che); `off` = quái sống ngoài khung; `boss` = chân / đỉnh (4 m) Ải Chủ; `head` = đỉnh THẬT của model Ải Chủ (`height` của model đã nạp
+ * + độ bay lơ lửng; < 0 = tràn mép trên khung, khung boss `camera/bossFrame.ts`), `dist` = khoảng cách camera (m).
  */
-type FrameStat = { meY: number; hudTop: number; foes: number; under: number; off: number; boss: { feet: number; top: number } | null };
+type FrameStat = { meY: number; hudTop: number; foes: number; under: number; off: number; boss: { feet: number; top: number; head: number } | null; dist: number };
 function frameStat(pg: Page): Promise<FrameStat> {
   return pg.evaluate(() => {
-    const g = window.__game as unknown as { camera: { matrixWorldInverse: { elements: number[] }; projectionMatrix: { elements: number[] } } };
-    const st = (window as unknown as { __action: { stage: { pose: { ty: number }; camera(): { ty: number }; src: { ents: { side: string; alive: boolean; x: number; z: number; boss?: boolean }[] } } } }).__action.stage;
+    const g = window.__game as unknown as {
+      camera: { matrixWorldInverse: { elements: number[] }; projectionMatrix: { elements: number[] } };
+      ents?: { monsters: Map<string, { model: { height: number; root: { position: { y: number } } } }> };
+    };
+    const st = (window as unknown as { __action: { stage: { pose: { ty: number; dist: number }; camera(): { ty: number }; src: { ents: { idx: number; side: string; alive: boolean; x: number; z: number; boss?: boolean }[] } } } })
+      .__action.stage;
     // mặt sân không ở y = 0 (địa hình): độ cao mặt đất tại tâm nhìn = `camera().ty` − độ cao điểm nhìn của tư thế
     const gy = st.camera().ty - st.pose.ty;
     const v = g.camera.matrixWorldInverse.elements;
@@ -45,7 +50,10 @@ function frameStat(pg: Page): Promise<FrameStat> {
     for (const e of ents) {
       if (e.side !== 'B' || !e.alive) continue;
       live.push({ boss: !!e.boss });
-      pts.push(e.x, gy + 0.6, e.z, e.x, gy, e.z, e.x, gy + 4, e.z);
+      // đỉnh thật: gốc model (đã gồm bay lơ lửng) + chiều cao model; chưa có lớp hình thì 4 m
+      const mv = e.boss ? g.ents?.monsters.get(`i${e.idx}`)?.model : undefined;
+      const head = mv ? mv.root.position.y + mv.height : gy + 4;
+      pts.push(e.x, gy + 0.6, e.z, e.x, gy, e.z, e.x, gy + 4, e.z, e.x, head, e.z);
     }
     const sx: number[] = [];
     const sy: number[] = [];
@@ -67,16 +75,16 @@ function frameStat(pg: Page): Promise<FrameStat> {
     }
     let under = 0;
     let off = 0;
-    let boss: { feet: number; top: number } | null = null;
+    let boss: { feet: number; top: number; head: number } | null = null;
     for (let k = 0; k < live.length; k++) {
-      const j = 1 + k * 3;
+      const j = 1 + k * 4;
       const x = sx[j]!;
       const y = sy[j]!;
-      if (live[k]!.boss) boss = { feet: +sy[j + 1]!.toFixed(3), top: +sy[j + 2]!.toFixed(3) };
+      if (live[k]!.boss) boss = { feet: +sy[j + 1]!.toFixed(3), top: +sy[j + 2]!.toFixed(3), head: +sy[j + 3]!.toFixed(3) };
       if (x < 0 || x > 1 || y < 0 || y > 1) off++;
       else if (y > hudTop) under++;
     }
-    return { meY: +sy[0]!.toFixed(3), hudTop: +hudTop.toFixed(3), foes: live.length, under, off, boss };
+    return { meY: +sy[0]!.toFixed(3), hudTop: +hudTop.toFixed(3), foes: live.length, under, off, boss, dist: +st.pose.dist.toFixed(2) };
   });
 }
 
@@ -227,6 +235,8 @@ export default {
           under: frames.reduce((a, x) => a + x.under, 0),
           off: frames.reduce((a, x) => a + x.off, 0),
           boss: frames.filter((x) => x.boss).map((x) => x.boss),
+          // khoảng cách camera (m) ở mỗi mốc chụp (khung boss lùi xa khi Ải Chủ cao)
+          dist: frames.map((x) => x.dist),
         },
         ...(windups.length ? { windups } : {}),
         ...(syncOn ? await syncRows(pg).then((rows) => ({ sync: { summary: syncSummary(rows), rows } })) : {}),

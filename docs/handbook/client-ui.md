@@ -38,6 +38,11 @@
 - ESLint `no-console` bật cho `apps/client/src` (trừ `base/log.ts` và test): không gọi `console.*` trực tiếp. Ngoại lệ duy nhất là `quietSecondLoader` trong `game/core/assets.ts` (vá tạm `console.warn` để chặn một cảnh báo của three).
 - Mục Đạp Thiên (TN-7 kết game, apps/client/src/ui/DapView.tsx (đã gỡ) thuần + `DapSection.tsx` nối store/Game, test `DapView.test.tsx` bằng `renderToString`; zustand trả trạng thái ban đầu khi render phía server nên test không đi qua store): nằm TRONG tab Cửu Kiều ở Dẫn Kiều Nhân (một tab duy nhất, xin vé từng cầu ở tab đó), chỉ hiện khi đủ chín cầu (`char.kieu`): danh hiệu Đạp Thiên, lời kết, nút mở bảng ghi công (`Credits` có sẵn), bốn nguồn Cực nguyên chọn MỘT lần (`C.DAP`, khóa sau khi chọn) và Bảng Thiên Lộ (`S.KIEU_BOARD` vào `useUI.kieuBoard`, xin khi mục hiện ra). Client chỉ hiển thị `CharView` và gửi ý định. Chưa có: hiệu ứng cảnh kết.
 
+## Camera trận idle hiện tại (12/2026)
+
+- Chơi tay / Biển Quái: `FollowCam` (`apps/client/src/game/action/followCam.ts`, chi tiết `docs/handbook/action-mode.md`); Phát lại: `Director` (`apps/client/src/game/idle/director.ts`, mặc định Toàn cảnh `overview`, khung đạo diễn tùy chọn).
+- Khung boss (`apps/client/src/game/camera/bossFrame.ts`, núm `cam.bossFrame`): Ải Chủ / tinh anh cao làm camera Chơi tay, Biển Quái và khung đạo diễn của Phát lại lùi xa (trần ×1,8) + nâng tâm nhìn để thấy trọn đỉnh đầu; quái lính không tính. Toàn cảnh (`overview`, nhìn gần thẳng xuống) không đổi. Phép đo tràn khung của Diễn Võ (`docs/handbook/dien-vo-truong.md`, mô-đun Quái) dùng cùng hàm.
+
 ## Thiên Nhãn P0: camera chéo khóa góc (nay là mặc định, P5c; cờ `?cam=` đã bỏ)
 
 > P5c-1: iso là camera mặc định ở mọi nơi, kể cả sân độ kiếp (`do_kiep*`: thiên lôi nhìn rõ từ trên). Chỉ cảnh điện ảnh (`cine.active`) còn dùng camera cảnh riêng. Chạy `pnpm shots` không cần cờ camera.

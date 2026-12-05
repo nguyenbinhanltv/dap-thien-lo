@@ -4,6 +4,7 @@
 import type { Cue } from './replay';
 import { FRAME_FULL, type StageFrame } from './stageFrame';
 import type { Pt } from './stageLayout';
+import { stepTallMul, tallLift, tallMul, type TallFoe } from '../camera/bossFrame';
 
 export interface DirectorPose {
   /** Điểm nhìn (mét, thế giới). */
@@ -50,12 +51,18 @@ export const RATE = { center: 14, dist: 9, fov: 14 };
  * và trận đặt thấp xuống `down` (NDC) để bảng tên không chạm dải HUD phía trên, phần giấy trống phía dưới bớt đi, dải núi xa phía trên rộng ra.
  */
 export const WIDE = { aspect: 1.3, close: 0.86, down: 0.09 } as const;
+/** Độ cao điểm nhìn của khung đạo diễn so với mặt sân (m). */
+const TY = 1.2;
+/** Tư thế tạm cho phép tính khung boss (không cấp phát mỗi khung). */
+const _tallPose = { tx: 0, ty: TY, tz: 0, yaw: 0, pitch: 0, fov: 40 };
 
 export interface Subject extends Pt {
   /** Trọng số khi lấy trọng tâm (phe ta 2, địch 1, Ải Chủ 1,5). */
   w: number;
   /** Bán kính thân (m): Ải Chủ to nên khung phải chừa chỗ, không thì thân che cả màn hình. */
   r?: number;
+  /** Đỉnh model (m so với mặt đất) của Ải Chủ cao (khung boss, camera/bossFrame.ts `tallTopOf`); vắng / 0 = không tính. */
+  top?: number;
 }
 
 export type CloseupKind = 'boss' | 'ult' | 'bossDeath';
@@ -303,12 +310,15 @@ export class Director {
   private focusCur: Pt | null = null;
   /** Ghi nhật ký cận cảnh để test. */
   readonly closeups: CloseupKind[] = [];
+  /** Khung boss: hệ số lùi đang hiển thị (1 = không có Ải Chủ cao) + mảng quái cao tái dùng. */
+  private tallK = 1;
+  private readonly tallBuf: TallFoe[] = [];
 
   constructor(
     private readonly opts: DirectorOpts = DIRECTOR_DEFAULT,
     start?: Pt,
   ) {
-    this.base = { tx: start?.x ?? 0, ty: 1.2, tz: start?.z ?? 0, dist: opts.baseDist, yaw: opts.yaw, pitch: opts.pitch, fov: opts.fov };
+    this.base = { tx: start?.x ?? 0, ty: TY, tz: start?.z ?? 0, dist: opts.baseDist, yaw: opts.yaw, pitch: opts.pitch, fov: opts.fov };
     this.pose = { ...this.base };
   }
 
@@ -567,6 +577,25 @@ export class Director {
       gx -= Math.sin(o.yaw) * shift;
       gz -= Math.cos(o.yaw) * shift;
     }
+    // Khung boss (camera/bossFrame.ts): Ải Chủ cao thì lùi xa + nâng tâm nhìn đủ để đỉnh đầu nằm dưới mép trên (giải theo góc nghiêng 0,4 rad của khung này)
+    let nt = 0;
+    for (const s of subjects) {
+      if (!(s.top && s.top > 0)) continue;
+      const f = this.tallBuf[nt] ?? (this.tallBuf[nt] = { x: 0, z: 0, top: 0 });
+      f.x = s.x;
+      f.z = s.z;
+      f.top = s.top;
+      nt++;
+    }
+    const d0 = gd;
+    const tp = _tallPose;
+    tp.tx = gx;
+    tp.tz = gz;
+    tp.yaw = o.yaw;
+    tp.pitch = o.pitch;
+    tp.fov = o.fov;
+    this.tallK = stepTallMul(this.tallK, tallMul(_tallPose, this.tallBuf, d0, nt), dt);
+    gd *= this.tallK;
     const k = this.closeAmount();
     let tx = gx;
     let tz = gz;
@@ -596,6 +625,7 @@ export class Director {
     p.fov = approach(p.fov, fov, RATE.fov * dt, 3 * dt);
     p.yaw = o.yaw;
     p.pitch = o.pitch;
+    p.ty = TY + tallLift(this.tallK, d0);
     // nhịp nảy/lùi cộng thẳng vào tư thế hiển thị (không qua làm mượt: phải gắt mới thấy)
     Object.assign(this.pose, p);
     this.pose.dist = p.dist + pull - punch;

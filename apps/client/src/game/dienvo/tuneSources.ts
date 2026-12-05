@@ -25,4 +25,6 @@ export const TUNE_SOURCES: Readonly<Record<string, TuneSource>> = {
   'mon.hitReact': { file: 'apps/client/src/game/combat/hitreact.ts', name: 'HIT_REACT' },
   'mon.minion': { file: 'apps/client/src/game/action/minionPool.ts', name: 'MINION_FX' },
   'vfx.kiem': { file: 'apps/client/src/render/vfx/kiemFx.ts', name: 'KIEM_TUNE' },
+  // khung boss: camera lùi xa cho Ải Chủ / tinh anh cao (chơi tay, Biển Quái, Phát lại)
+  'cam.bossFrame': { file: 'apps/client/src/game/camera/bossFrame.ts', name: 'BOSS_FRAME' },
 };

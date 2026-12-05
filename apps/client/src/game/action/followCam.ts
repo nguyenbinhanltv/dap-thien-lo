@@ -4,10 +4,13 @@
 // ~36–38% màn dọc), quái lao tới từ phía camera và số sát thương của chúng còn nằm trên HUD; trận Ải Chủ khung kéo một phần về phía Ải Chủ.
 // Thỏa `StageCam` của `StagePresenter` (nảy đòn, lùi đợt) và `ZoomTarget` của `bindStageZoom` (lăn chuột, − / =, chụm ngón).
 // Không có cận cảnh/cut-in 3D: người chơi đang tự điều khiển nên camera không được giành quyền nhìn.
+// Khung boss (camera/bossFrame.ts): Ải Chủ / tinh anh CAO đang giao chiến (`FollowTarget.tall`) thì khoảng cách nhân hệ số lùi (giải theo góc nghiêng,
+// FOV, chỗ đứng của quái; trần `BOSS_FRAME.maxMul`) và tâm nhìn nâng chút ít; hệ số trượt riêng (ra nhanh, vào chậm) rồi mới qua lò xo khoảng cách.
 import type { Cue } from '../idle/replay';
 import { clampZoom, type DirectorPose } from '../idle/director';
 import type { StageCam } from '../idle/stagePresenter';
 import type { ZoomTarget } from '../idle/stageZoom';
+import { stepTallMul, tallLift, tallMul, type TallFoe } from '../camera/bossFrame';
 
 export const FOLLOW = {
   /** Camera đứng phía nam nhìn về bắc (−z), như khung sân khấu idle. */
@@ -98,6 +101,26 @@ export interface FollowTarget {
   moving: boolean;
   /** Ải Chủ còn sống (chơi tay): khung kéo một phần về phía nó (`focusW`); không có = khung theo người chơi. */
   focus?: { x: number; z: number } | null;
+  /** Quái cao đang giao chiến (khung boss, bossFrame.ts): camera lùi để thấy trọn đỉnh đầu; mảng tái dùng, chỉ đọc `tallN` phần tử đầu. */
+  tall?: readonly TallFoe[] | null;
+  tallN?: number;
+}
+
+/**
+ * Hệ số lùi ĐÍCH của khung boss cho tư thế gốc `p` (chưa áp, `p.dist` đã gồm zoom `zoomK`): tính trên khoảng cách zoom 1 nên người chơi zoom gần /
+ * xa vẫn giữ tỉ lệ của mình. Không có quái cao = 1.
+ */
+export function followTallMul(p: DirectorPose, t: FollowTarget, zoomK: number): number {
+  const foes = t.tall;
+  return foes ? tallMul(p, foes, p.dist / zoomK, t.tallN ?? foes.length) : 1;
+}
+
+/** Áp hệ số lùi `mul` lên tư thế gốc `p` (ghi đè `dist`, `ty`): khoảng cách × `mul`, tâm nhìn nâng theo phần lùi thêm (tính trên khoảng cách zoom 1). */
+export function applyTall(p: DirectorPose, mul: number, zoomK: number): DirectorPose {
+  if (mul === 1) return p;
+  p.ty += tallLift(mul, p.dist / zoomK);
+  p.dist *= mul;
+  return p;
 }
 
 /** Hệ số lùi camera theo tỉ lệ khung (rộng/cao): ngang = 1; dọc lùi theo căn bậc hai, kẹp ở `portraitMax` (390×844: kẹp 1,25). */
@@ -174,6 +197,8 @@ export class FollowCam implements StageCam, ZoomTarget {
   private punchAmp = 0;
   private pullT = 0;
   private started = false;
+  /** Hệ số lùi khung boss đang hiển thị (1 = không có quái cao), trượt về đích bằng `stepTallMul`. */
+  private tallK = 1;
   /** Tỉ lệ khung hiện tại (rộng/cao), sân khấu cập nhật mỗi khung. */
   aspect = 16 / 9;
   /** Nhân khoảng cách (cờ thử `?zoom=`, khung xa của Biển Quái); 1 = mặc định. */
@@ -200,6 +225,10 @@ export class FollowCam implements StageCam, ZoomTarget {
   get zoom(): number {
     return this.zoomTo;
   }
+  /** Hệ số lùi khung boss đang hiển thị (1 = không có quái cao); test / `__action` đọc. */
+  get tallMul(): number {
+    return this.tallK;
+  }
   setZoom(z: number, instant = false): void {
     this.zoomTo = followZoom(z, this.prof);
     // chỉ khoảng cách gốc (không `focusPull` Ải Chủ): gọi lúc dựng sân khấu / trước trận; trong trận lò xo tự đưa về đích có kéo Ải Chủ
@@ -208,7 +237,10 @@ export class FollowCam implements StageCam, ZoomTarget {
 
   /** Nhảy thẳng tới mục tiêu (đầu trận, đổi trận): không trượt từ chỗ cũ. */
   snap(t: FollowTarget): void {
+    const zk = followZoom(this.zoomTo, this.prof);
     this.pose = followPose(t, this.zoomTo, this.aspect, this.far, this.prof);
+    this.tallK = followTallMul(this.pose, t, zk);
+    applyTall(this.pose, this.tallK, zk);
     this.vx = this.vz = this.vd = 0;
     this.started = true;
   }
@@ -217,7 +249,11 @@ export class FollowCam implements StageCam, ZoomTarget {
     if (!this.started) this.snap(t);
     const F = this.prof;
     const goal = followPose(t, this.zoomTo, this.aspect, this.far, F);
+    const zk = followZoom(this.zoomTo, F);
+    this.tallK = stepTallMul(this.tallK, followTallMul(goal, t, zk), dt);
+    applyTall(goal, this.tallK, zk);
     const p = this.pose;
+    p.ty = goal.ty;
     [p.tx, this.vx] = critSpring(p.tx, this.vx, goal.tx, F.omega, dt);
     [p.tz, this.vz] = critSpring(p.tz, this.vz, goal.tz, F.omega, dt);
     this.pullT = Math.max(0, this.pullT - dt);

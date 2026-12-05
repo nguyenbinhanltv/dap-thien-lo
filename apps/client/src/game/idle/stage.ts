@@ -11,6 +11,7 @@ import { groundAt } from '../../base/levelCtx';
 import type { WorldView } from '../entities/entities';
 import type { Game } from '../engine';
 import { coveredSafe, frameFor, frameForInset, PAGE_COLUMN_PX } from './stageFrame';
+import { tallTopOf } from '../camera/bossFrame';
 import { cameraPosition, Director, DIRECTOR_DEFAULT, fitOverview, type DirectorPose, type IdleCamMode, type SafeArea, type Subject } from './director';
 import type { IdleRun } from './mock';
 import { ReplayPlayer, gapElapsed, type ReplaySpeed } from './replay';
@@ -223,7 +224,8 @@ export class IdleStage implements StageDriver {
     for (const e of this.player.ents) {
       // người chơi gục (mình/Phân Ảnh) vẫn nằm trong khung cho tới hết banner kết quả; chỉ quái chết mới rời khung
       if (!e.visible || (!e.alive && e.deadFor > 0.4 && !pr.isPlayer(e.idx))) continue;
-      subs.push({ x: e.x, z: e.z, w: e.side === 'A' ? 1.2 : e.boss ? 2.6 : 1, ...(e.boss ? { r: 5.5 } : {}) });
+      // Ải Chủ: bán kính thân + đỉnh model (khung boss lùi xa cho Ải Chủ cao, camera/bossFrame.ts); chỉ còn sống mới tính đỉnh (xác đang ngã thì không)
+      subs.push({ x: e.x, z: e.z, w: e.side === 'A' ? 1.2 : e.boss ? 2.6 : 1, ...(e.boss ? { r: 5.5, top: e.alive ? tallTopOf(this.eng.ents?.monsters.get(pr.monId(e.idx))) : 0 } : {}) });
     }
     const vw = this.eng.stage.clientWidth;
     const vh = this.eng.stage.clientHeight;
