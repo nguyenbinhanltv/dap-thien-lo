@@ -372,7 +372,7 @@ export class SkinnedCharacter implements CharacterView {
     out.root.y = r.y;
     out.root.z = r.z;
     out.yaw = this.root.rotation.y;
-    out.run = Math.max(gaitW(this.actions.get(this.map.run ?? 'run')), gaitW(this.actions.get('run')), gaitW(this.actions.get('kt_run')));
+    out.run = Math.max(gaitW(this.actions.get(this.map.run ?? 'run')), gaitW(this.actions.get('run')));
     out.walk = Math.max(gaitW(this.actions.get(this.map.walk ?? 'walk')), gaitW(this.actions.get('walk')));
     const b = feet?.bones;
     out.ok = !!(feet && sp && b?.footR && b.footL && b.hips && b.upLegR && b.upLegL && b.legR && b.legL);

@@ -1,5 +1,5 @@
 {
-  "note": "Ánh xạ tên clip game → TÊN clip trong rig_v03.glb (nếu có, ngược lại rig_v02.glb; mỗi giới một file). 18 clip nền chọn 29/11; 12 clip chiến đấu idle thêm 30/11 (victory…ult_the). `retargetFrom` (tùy chọn): giới nguồn không có clip này thì mượn clip của giới kia, retarget theo quay thế giới (hiện không dùng: nam đã có knockdown thật từ rig_v04). Lý do ở docs/handbook/chr-v4.md. `reverse`: đảo thời gian (get_up của Tripo chạy ngược).",
+  "note": "Ánh xạ tên clip game → TÊN clip trong rig nguồn (`rig_v04.glb` của nam, retarget sang mọi rig). 07/12 gỡ 14 clip không chế độ nào phát (cast, cast_aoe, cast_buff, hit_heavy, jump, meditate, fly_idle, draw, sheathe, emote_bow, fist_1..3, ult_the): tên clip nguồn ở git (`git log -p -- tools/asset-pipeline/data/chr-v4-clips.json`). `retargetFrom` (tùy chọn): giới nguồn không có clip này thì mượn clip của giới kia, retarget theo quay thế giới. Lý do ở docs/handbook/chr-v4.md. `reverse`: đảo thời gian (get_up của Tripo chạy ngược).",
   "clips": {
     "idle": {
       "name": "Relaxed standing idle, in place, weight shifts slowly from one "
@@ -22,50 +22,20 @@
     "attack_3": {
       "name": "Start in combat stance, powerful downward diagonal slash from h"
     },
-    "cast": {
-      "name": "Start in combat stance, bring left hand up forming a two-finger"
-    },
     "dodge": {
       "name": "Start in combat stance, quick compact forward roll, tuck tight,"
     },
     "hit_light": {
       "name": "Start in combat stance, small flinch from a light hit to the ch"
     },
-    "hit_heavy": {
-      "name": "Start in combat stance, heavy hit to the chest, staggers back o"
-    },
     "death": {
       "name": "Start in combat stance, struck fatally, knees buckle, falls sid"
-    },
-    "jump": {
-      "name": "Standing vertical jump in place, crouch, spring up with knees t"
-    },
-    "meditate": {
-      "name": "Seated in lotus position on the ground, hands resting on knees "
-    },
-    "fly_idle": {
-      "name": "Standing balanced on a narrow flying sword under the feet, feet"
-    },
-    "draw": {
-      "name": "Start relaxed standing, reach right hand over the left hip and "
-    },
-    "sheathe": {
-      "name": "Start in combat stance holding an invisible sword, flick the bl"
-    },
-    "emote_bow": {
-      "name": "Start relaxed standing, bring right fist into the open left pal"
     },
     "victory": {
       "name": "Start in combat stance, victory pose: flick an invisible sword "
     },
     "enter_arena": {
       "name": "Calm confident walk forward three steps then settle into combat"
-    },
-    "cast_aoe": {
-      "name": "Start in combat stance, raise both hands overhead gathering ene"
-    },
-    "cast_buff": {
-      "name": "Start in combat stance, bring two fingers to the forehead, brie"
     },
     "ult_kiem": {
       "name": "Start in combat stance, leap slightly up, spin once with an inv"
@@ -79,18 +49,6 @@
     "get_up": {
       "name": "Start lying on the back on the ground, roll to one knee and sta",
       "reverse": true
-    },
-    "fist_1": {
-      "name": "Start in boxing-like martial stance with fists raised, fast str"
-    },
-    "fist_2": {
-      "name": "Start in fist martial stance, powerful left hook followed by a "
-    },
-    "fist_3": {
-      "name": "Start in fist martial stance, step in and deliver a heavy two-h"
-    },
-    "ult_the": {
-      "name": "Start in fist martial stance, stomp the ground hard, then jump "
     }
   }
 }

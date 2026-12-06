@@ -1,14 +1,14 @@
 // Ánh xạ sự kiện trận idle (nhật ký `IdleEvent` của `simulateBattle`) → clip nhân vật v4. Thuần dữ liệu (không three, không DOM) để sân khấu
 // phát trận (P3-scene) và trang xem clip dùng chung. SSOT bảng ánh xạ: docs/handbook/chr-v4.md mục "Clip chiến đấu idle".
 //
-// Quy ước: mọi tên clip có ở CẢ HAI giới (thư viện `anim_tripo_v4_nam|nu`); số đo (duration, hitAt) lấy theo giới qua `clipsOf(g)`.
-// Nam không có clip `knockdown` gốc nên pipeline retarget clip nữ (`chr-v4-clips.json: retargetFrom`), vẫn dùng tên `knockdown`.
+// Quy ước: mọi tên clip Tripo có ở mọi thư viện (`anim_tripo_v4_nam|nu|lt…`); số đo (duration, hitAt) lấy theo model qua `clipsOf(g)`.
+// Clip `pose_kt_*` chỉ có ở model bộ kt (Kiếm tu nam/nữ, `?animx`); model khác phát `fallback`.
 import type { IdleEvent, IdleSkillKind } from '@dtl/shared';
 import { POSE } from '@dtl/content';
 import { clipsOf, type V4Key } from './tripoV4';
 
-/** Môn phái quyết định giọng đòn (id trong `paths.json`). Môn khác rơi về giọng kiếm tu. */
-export type IdleSchool = 'kiem_tu' | 'the_tu' | (string & {});
+/** Hướng tu quyết định giọng đòn (id trong `paths.json`: `kiem_tu`, `tuyet_thuc`). Hướng khác rơi về giọng kiếm tu. */
+export type IdleSchool = 'kiem_tu' | 'tuyet_thuc' | (string & {});
 
 /** Tình huống cần một clip. */
 export type IdleCue =
@@ -72,19 +72,17 @@ const KT_ULT = { clip: kt('kt_ult'), fallback: 'ult_kiem' } as const;
 const KT_DODGE = { clip: kt('kt_dodge'), fallback: 'dodge' } as const;
 const KT_WIN = { clip: kt('kt_win'), fallback: 'victory' } as const;
 
-/** Ba đòn thường theo môn phái; vòng lặp theo chỉ số đòn. */
-const BASIC: Record<string, readonly [string, string, string]> = {
-  kiem_tu: ['attack', 'attack_2', 'attack_3'],
-  the_tu: ['fist_1', 'fist_2', 'fist_3'],
-};
+/** Ba đòn thường (mọi hướng tu dùng chuỗi kiếm); vòng lặp theo chỉ số đòn. */
+const BASIC = ['attack', 'attack_2', 'attack_3'] as const;
 
-/** Chiêu chủ động: (môn phái, kind) → clip; `ult` đứng riêng. */
-const SKILL_BY_KIND: Record<string, Partial<Record<IdleSkillKind, string>>> = {
-  kiem_tu: { damage: 'cast', line: 'attack_3', aoe: 'cast_aoe', dash: 'dodge', taunt: 'cast_buff', guard: 'cast_buff', shield: 'cast_buff', heal: 'cast_buff', hot: 'cast_buff' },
-  the_tu: { damage: 'fist_3', line: 'fist_2', aoe: 'cast_aoe', dash: 'dodge', taunt: 'cast_buff', guard: 'cast_buff', shield: 'cast_buff', heal: 'cast_buff', hot: 'cast_buff' },
-};
-const ULT: Record<string, string> = { kiem_tu: 'ult_kiem', the_tu: 'ult_the', tuyet_thuc: 'ult_co_chi' };
-const SKILL_FALLBACK = 'cast';
+/**
+ * Chiêu chủ động không có clip riêng: lướt → `dodge`, còn lại → `SKILL_FALLBACK` (nhát chém `attack_3`). Sân khấu KHÔNG phát hai clip này cho chiêu
+ * thường (`clipApi.ts#castClipOf` chỉ nhận pose kt_* / tuyệt chiêu / lướt, còn lại giữ động tác IK); bộ clip niệm `cast`/`cast_aoe`/`cast_buff` của
+ * các hướng pháp đã gỡ cùng các hướng đó (07/12).
+ */
+const SKILL_DASH = 'dodge';
+const SKILL_FALLBACK = 'attack_3';
+const ULT: Record<string, string> = { kiem_tu: 'ult_kiem', tuyet_thuc: 'ult_co_chi' };
 
 /** Cue → clip. Mọi cue đều ra một clip có thật (kiểm bằng test với `tripoV4Clips.json`). */
 export function idleClipFor(cue: IdleCue, school: IdleSchool = 'kiem_tu', skillId?: string): IdleClipPlan {
@@ -97,8 +95,7 @@ export function idleClipFor(cue: IdleCue, school: IdleSchool = 'kiem_tu', skillI
     case 'ready':
       return { clip: 'idle_combat', loop: true, then: null };
     case 'basic': {
-      const set = BASIC[school] ?? BASIC.kiem_tu!;
-      return once(set[((cue.index % 3) + 3) % 3]!);
+      return once(BASIC[((cue.index % 3) + 3) % 3]!);
     }
     case 'skill':
       if (school === 'kiem_tu') {
@@ -110,9 +107,9 @@ export function idleClipFor(cue: IdleCue, school: IdleSchool = 'kiem_tu', skillI
         if (own) return once(own.clip, 'idle_combat', own.fallback ?? (cue.kind === 'dash' ? KT_DODGE.fallback : undefined));
       }
       if (cue.ult) return once(ULT[school] ?? ULT.kiem_tu!);
-      return once((SKILL_BY_KIND[school] ?? SKILL_BY_KIND.kiem_tu!)[cue.kind] ?? SKILL_FALLBACK);
+      return once(cue.kind === 'dash' ? SKILL_DASH : SKILL_FALLBACK);
     case 'hurt':
-      return once(cue.heavy ? 'hit_heavy' : 'hit_light');
+      return once('hit_light'); // đòn nặng cũng `hit_light` (clip `hit_heavy` đã gỡ 07/12: không chế độ nào phát)
     case 'stun':
       return { clip: 'stunned_loop', loop: true, then: null };
     case 'knockdown':
@@ -131,9 +128,8 @@ export const IDLE_LT_ONLY_CLIPS: readonly string[] = [ULT.tuyet_thuc!];
 
 /** Mọi tên clip mà bảng ánh xạ có thể trả ra (để test/nạp trước). */
 export function idleClipNames(): string[] {
-  const out = new Set<string>(['enter_arena', 'idle', 'idle_combat', 'hit_light', 'hit_heavy', 'stunned_loop', 'knockdown', 'get_up', 'death', 'victory', SKILL_FALLBACK]);
-  for (const v of Object.values(BASIC)) v.forEach((c) => out.add(c));
-  for (const v of Object.values(SKILL_BY_KIND)) Object.values(v).forEach((c) => out.add(c!));
+  const out = new Set<string>(['enter_arena', 'idle', 'idle_combat', 'hit_light', 'stunned_loop', 'knockdown', 'get_up', 'death', 'victory', SKILL_DASH, SKILL_FALLBACK]);
+  BASIC.forEach((c) => out.add(c));
   Object.values(ULT).forEach((c) => out.add(c));
   out.add(KT_ULT.clip);
   out.add(KT_DODGE.clip);

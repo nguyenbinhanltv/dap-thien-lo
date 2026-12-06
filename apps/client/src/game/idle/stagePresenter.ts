@@ -23,7 +23,7 @@ import { KIEM_HIT_DELAY } from '../fx/kiemSkills';
 import { claimedSkillFx } from '../fx/fxClaim';
 import { LONG_UYEN_FX, longUyenFx, longUyenFxIfAny, longUyenReplaces, luHitTime, swordOfModel, type LuSword } from '../fx/longUyenFx';
 import { kiemFxIfAny } from '../../render/vfx/kiemFx';
-import { armOf, CASTER_PATHS, castPoseOf, ENRAGE_KIND, formationFxKey, holdFx, LINGER_FALLBACK_PALETTE, lingerOf, mechOnMe, playLinger, playMech, STANCE_PERIOD, stanceFxKey, summonCountOf, summonFxKey, type Held } from './mechFx';
+import { armOf, ENRAGE_KIND, formationFxKey, holdFx, LINGER_FALLBACK_PALETTE, lingerOf, mechOnMe, playLinger, playMech, STANCE_PERIOD, stanceFxKey, summonCountOf, summonFxKey, type Held } from './mechFx';
 import { StageOverlay, projectPx, type BarItem } from './overlay';
 import type { StageKind } from './stageLayout';
 import { makeStageClips } from './clipApi';
@@ -87,7 +87,7 @@ for (const s of [...SKILLS, ...METHOD_SKILLS]) {
 }
 
 /**
- * Điểm cắm cho API ánh xạ sự kiện trận → clip chiến đấu v4 (worker -337: victory, enter_arena, cast_*, ult_*, stunned_loop, knockdown, get_up, fist_*).
+ * Điểm cắm cho API ánh xạ sự kiện trận → clip chiến đấu v4 (worker -337: victory, enter_arena, ult_*, pose kt_*, stunned_loop, knockdown, get_up).
  * `onCue` trả true = đã tự phát hình cho cue này (bỏ qua ánh xạ clip cũ qua FxMsg); false = dùng đường cũ. Damage/số/hit-stop vẫn đi `DmgMsg`.
  */
 export interface StageClipApi {
@@ -650,9 +650,6 @@ export class StagePresenter {
             eng.fxKiem.set(this.monId(c.idx), { marks: this.src.markStacks(c.target, 'kiem_an'), kiemY: this.src.resource(c.idx) });
             this.fx({ t: fx, src: this.monId(c.idx), dst: this.monId(c.target), s: c.skill, n: 0, ...(area ?? {}) });
           }
-          // hướng pháp: niệm bằng clip cast của v4 (đè tư thế IK cầm kiếm mà FxMsg vừa gọi)
-          const castPose = CASTER_PATHS.has(this.pathOf(c.idx) ?? '') ? castPoseOf(c.skill, this.match.ultIds?.has(c.skill) ?? false) : undefined;
-          if (castPose) eng.ents.players.get(this.monId(c.idx))?.model.perform?.(castPose, { skill: c.skill });
           if (c.idx === this.meIdx) this.combo = 0;
           else this.oppCombo = 0;
           if (c.idx === this.meIdx) this.maybeCutin(c.skill);
@@ -669,14 +666,10 @@ export class StagePresenter {
         if (this.isPlayer(c.src) && c.dst !== c.src) {
           const mine = c.src === this.meIdx;
           const n = (mine ? this.combo++ : this.oppCombo++) % 3;
-          const path = this.pathOf(c.src);
-          const model = path === 'the_tu' ? eng.ents.players.get(this.monId(c.src))?.model : undefined;
-          // Thể tu: clip quyền Tripo (fist_1..3 theo n); hướng khác: chuỗi kiếm qua FxMsg như cũ
-          if (!model?.perform?.(n === 0 ? 'the_quyen' : `the_quyen_${n + 1}`, { skill: 'the_quyen', combo: n })) {
-            this.longUyen(c.src, c.dst, 'skl_phi_kiem', SWING_LEAD * this.speed, n); // swing đến trước hit SWING_LEAD giây THẬT = × tốc độ giây trận
-            const basic = SKILL_FX.get('skl_phi_kiem') ?? 'sword';
-            this.fx({ t: basic, src: this.monId(c.src), dst: this.monId(c.dst), n, s: 'skl_phi_kiem' });
-          }
+          // mọi hướng tu: chuỗi kiếm qua FxMsg (bộ quyền Thể tu `fist_*` đã gỡ 07/12)
+          this.longUyen(c.src, c.dst, 'skl_phi_kiem', SWING_LEAD * this.speed, n); // swing đến trước hit SWING_LEAD giây THẬT = × tốc độ giây trận
+          const basic = SKILL_FX.get('skl_phi_kiem') ?? 'sword';
+          this.fx({ t: basic, src: this.monId(c.src), dst: this.monId(c.dst), n, s: 'skl_phi_kiem' });
         } else if (!this.isPlayer(c.src)) this.fx({ t: 'bite', src: this.monId(c.src), dst: eng.sid });
         break;
       }

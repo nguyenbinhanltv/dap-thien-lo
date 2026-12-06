@@ -10,28 +10,35 @@ describe('idleClips', () => {
     for (const c of idleClipNames().filter((x) => !x.startsWith('pose_'))) expect(clipsOf('lt')[c], `lt:${c}`).toBeTruthy();
     for (const c of IDLE_LT_ONLY_CLIPS) expect(clipsOf('lt')[c]!.hitAt, `lt:${c}`).toBeGreaterThan(0);
     for (const g of ['m', 'f'] as const)
-      for (const c of ['attack', 'attack_2', 'attack_3', 'fist_1', 'fist_2', 'fist_3', 'cast_aoe', 'cast_buff', 'ult_kiem', 'ult_the']) expect(clipsOf(g)[c]!.hitAt, `${g}:${c}`).toBeGreaterThan(0);
+      for (const c of ['attack', 'attack_2', 'attack_3', 'ult_kiem']) expect(clipsOf(g)[c]!.hitAt, `${g}:${c}`).toBeGreaterThan(0);
     expect(clipsOf('m').stunned_loop!.loop).toBe(true);
   });
 
-  it('đòn thường: kiếm tu → attack*, thể tu → fist_*, vòng lặp theo chỉ số', () => {
+  it('đòn thường: mọi hướng → attack*, vòng lặp theo chỉ số', () => {
     expect([0, 1, 2, 3].map((i) => idleClipFor({ t: 'basic', index: i }, 'kiem_tu').clip)).toEqual(['attack', 'attack_2', 'attack_3', 'attack']);
-    expect([0, 1, 2, 4].map((i) => idleClipFor({ t: 'basic', index: i }, 'the_tu').clip)).toEqual(['fist_1', 'fist_2', 'fist_3', 'fist_2']);
+    expect([0, 1, 2, 4].map((i) => idleClipFor({ t: 'basic', index: i }, 'tuyet_thuc').clip)).toEqual(['attack', 'attack_2', 'attack_3', 'attack_2']);
+  });
+
+  it('không còn trả clip nhóm A đã gỡ (07/12)', () => {
+    const gone = ['fist_1', 'fist_2', 'fist_3', 'ult_the', 'cast', 'cast_aoe', 'cast_buff', 'hit_heavy', 'jump', 'meditate', 'fly_idle'];
+    for (const c of idleClipNames()) expect(gone, c).not.toContain(c);
+    for (const g of ['m', 'lp', 'f', 'flp', 'lt', 'ltlp'] as const) for (const c of gone) expect(clipsOf(g)[c], `${g}:${c}`).toBeUndefined();
+    expect(idleClipFor({ t: 'hurt', heavy: true }).clip).toBe('hit_light');
   });
 
   it('tuyệt chiêu, choáng, thắng, vào sân', () => {
     expect(idleClipFor({ t: 'skill', kind: 'damage', ult: true }, 'kiem_tu')).toMatchObject({ clip: 'pose_kt_ult', fallback: 'ult_kiem' });
     expect(idleClipFor({ t: 'skill', kind: 'damage' }, 'kiem_tu', 'skl_tran_kiem').clip).toBe('pose_kt_cast_phi_kiem');
-    expect(idleClipFor({ t: 'skill', kind: 'damage' }, 'kiem_tu', 'skl_la').clip).toBe('cast'); // chiêu chưa có clip riêng: ánh xạ cũ theo kind
+    expect(idleClipFor({ t: 'skill', kind: 'damage' }, 'kiem_tu', 'skl_la').clip).toBe('attack_3'); // chiêu chưa có clip riêng: nhát chém (sân khấu không phát, castClipOf lọc)
     expect(idleClipTiming('pose_kt_ult', 'm', 0.5).rate).toBe(2.2); // số đo lấy từ dữ liệu pose
-    expect(idleClipFor({ t: 'skill', kind: 'aoe', ult: true }, 'the_tu').clip).toBe('ult_the');
+    expect(idleClipFor({ t: 'skill', kind: 'aoe', ult: true }, 'tuyet_thuc').clip).toBe('ult_co_chi');
     expect(idleClipFor({ t: 'stun' })).toEqual({ clip: 'stunned_loop', loop: true, then: null });
     expect(idleClipFor({ t: 'win' })).toMatchObject({ clip: 'pose_kt_win', fallback: 'victory' });
-    expect(idleClipFor({ t: 'win' }, 'the_tu').clip).toBe('victory');
+    expect(idleClipFor({ t: 'win' }, 'tuyet_thuc').clip).toBe('victory');
     expect(idleClipFor({ t: 'skill', kind: 'dash' }, 'kiem_tu')).toMatchObject({ clip: 'pose_kt_dodge', fallback: 'dodge' });
-    expect(idleClipFor({ t: 'skill', kind: 'dash' }, 'the_tu').clip).toBe('dodge');
+    expect(idleClipFor({ t: 'skill', kind: 'dash' }, 'tuyet_thuc').clip).toBe('dodge');
     expect(idleClipFor({ t: 'enter' }).clip).toBe('enter_arena');
-    expect(idleClipFor({ t: 'skill', kind: 'shield' }).clip).toBe('cast_buff');
+    expect(idleClipFor({ t: 'skill', kind: 'shield' }).clip).toBe('attack_3');
     expect(idleClipFor({ t: 'basic', index: 0 }, 'moi_phai').clip).toBe('attack');
   });
 
@@ -61,24 +68,24 @@ describe('idleClips', () => {
       expect(plan.clip, skill).toMatch(/^pose_kt_/);
       expect(plan.fallback, skill).toBe('dodge');
     }
-    // dash không có clip riêng vẫn là né; thể tu giữ ánh xạ cũ
+    // dash không có clip riêng vẫn là né; hướng khác (Lâm Thồn) không dùng bảng kt
     expect(idleClipFor({ t: 'skill', kind: 'dash' }, 'kiem_tu', 'skl_la').clip).toBe('pose_kt_dodge');
-    expect(idleClipFor({ t: 'skill', kind: 'aoe' }, 'the_tu', 'skl_thien_kiem_vu').clip).toBe('cast_aoe');
+    expect(idleClipFor({ t: 'skill', kind: 'aoe' }, 'tuyet_thuc', 'skl_thien_kiem_vu').clip).toBe('attack_3');
   });
 
   it('căn khung trúng: rate = hitAt / hitSec, kẹp [0,8; 2,2]', () => {
-    const hit = clipsOf('m').fist_1!.hitAt!;
-    const tm = idleClipTiming('fist_1', 'm', 0.26);
+    const hit = clipsOf('m').attack_2!.hitAt!;
+    const tm = idleClipTiming('attack_2', 'm', 0.26);
     expect(tm.rate).toBeCloseTo(Math.min(2.2, hit / 0.26), 5);
     expect(tm.lead).toBeCloseTo(hit / tm.rate, 5);
     expect(idleClipTiming('idle', 'm', 0.3)).toEqual({ rate: 1, lead: 0 });
-    expect(idleClipSeconds('fist_1', 'm', 2)).toBeCloseTo(clipsOf('m').fist_1!.duration / 2, 5);
+    expect(idleClipSeconds('attack_2', 'm', 2)).toBeCloseTo(clipsOf('m').attack_2!.duration / 2, 5);
   });
 
   it('dịch nhật ký thành cue', () => {
     const ctx: IdleCueCtx = {
       skill: (id) => (id === 'a' ? { kind: 'aoe' } : undefined),
-      school: (i) => (i === 0 ? 'the_tu' : undefined),
+      school: (i) => (i === 0 ? 'tuyet_thuc' : undefined),
       team: (i) => (i === 0 ? 0 : 1),
     };
     const ev = (e: IdleEvent) => idleCuesOfEvent(e, ctx, [0]).map((c) => `${c.idx}:${c.cue.t}${'index' in c.cue ? c.cue.index : ''}${'ult' in c.cue && c.cue.ult ? '!' : ''}`);

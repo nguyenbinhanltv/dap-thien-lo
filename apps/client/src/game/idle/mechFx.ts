@@ -65,39 +65,8 @@ for (const s of [...SKILLS, ...METHOD_SKILLS]) {
 }
 export const lingerOf = (skill: string | undefined): { kind: LingerKind; sec: number } | undefined => (skill ? LINGER.get(skill) : undefined);
 
-/** Hướng pháp (niệm chiêu, không chém): dùng clip cast của v4 cho chiêu/tuyệt chiêu thay cho tư thế IK cầm kiếm. */
+/** Hướng pháp (niệm chiêu, không chém): đứng yên tại chỗ thay vì xông vào (`stage.ts#setStay`). Clip niệm `cast*` của v4 đã gỡ 07/12 cùng các hướng này. */
 export const CASTER_PATHS: ReadonlySet<string> = new Set(['dan_su', 'hon_tu', 'cam_che_su', 'co_tu', 'loi_tu']);
-
-const CAST_KIND = new Map<string, string>();
-for (const s of [...SKILLS, ...METHOD_SKILLS]) CAST_KIND.set(s.id, s.kind);
-
-/**
- * Pose niệm (`V4_CAST_POSES`) cho một chiêu của hướng pháp: sát thương đơn/đường → cast_single; diện rộng, tuyệt chiêu, trận, hiện thân → cast_aoe;
- * hộ thân/hồi/khiên/tư thế/khiêu khích → cast_buff. Chiêu lướt (dash) và loại lạ: undefined (giữ động tác cũ).
- */
-export function castPoseOf(skill: string | undefined, ult = false): string | undefined {
-  if (!skill) return undefined;
-  if (ult) return 'cast_aoe';
-  switch (CAST_KIND.get(skill)) {
-    case 'damage':
-    case 'line':
-      return 'cast_single';
-    case 'aoe':
-    case 'formation':
-    case 'summon':
-      return 'cast_aoe';
-    case 'guard':
-    case 'shield':
-    case 'heal':
-    case 'hot':
-    case 'revive':
-    case 'stance':
-    case 'taunt':
-      return 'cast_buff';
-    default:
-      return undefined;
-  }
-}
 
 /** Bảng màu mặc định khi không rõ công pháp. */
 export const LINGER_FALLBACK_PALETTE = 'lac_kiem_quyet';

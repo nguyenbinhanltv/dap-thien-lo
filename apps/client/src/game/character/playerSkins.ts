@@ -282,7 +282,7 @@ export class SkinnedPlayer extends SkinnedCharacter {
     this.grounded = !a.flying && !a.airborne;
     this.flySword.visible = a.flying && !a.sky && !a.dead;
     // Bước chân theo pha clip chạy: mỗi `1 / runSteps` vòng là một lần chân chạm đất.
-    // Tên clip theo bảng clip của model (Kiếm tu chạy bằng `kt_run`, không phải `run`: trước #C52 không đếm được bước nào).
+    // Tên clip theo bảng clip của model (`runClip`), không viết cứng `run` (#C52).
     const run = this.state === 'run' ? this.actionOf(this.runClip) : null;
     if (run) {
       const phase = Math.floor((run.time / run.getClip().duration) * this.runSteps) % this.runSteps;
