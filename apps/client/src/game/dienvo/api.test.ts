@@ -34,6 +34,7 @@ function lib(): DvLibrary {
   const l = Object.fromEntries(DV_MODULES.map((m) => [m, []])) as unknown as DvLibrary;
   l.skill = [{ key: 'kt', label: 'kt', items: [item('skill', 'kiem_1', 'kiem_tu')] }];
   l.monster = [{ key: 'm', label: 'm', items: [item('monster', 'soi_xam'), item('boss', 'ac_1')] }];
+  l.char = [{ key: 'c', label: 'c', items: [item('clip', 'idle', 'tuyet_thuc'), item('clip', 'run', 'tuyet_thuc')] }];
   return l;
 }
 
@@ -64,6 +65,15 @@ function setup(over: Partial<Record<keyof ApiCtx, unknown>> = {}) {
     fx: null,
     loco: null,
     scene: {},
+    anim: {
+      lab: { clipsOf: () => [] },
+      tour: {
+        start: vi.fn(async (_g: string, owner: string, names: readonly string[], deps: { select(n: string, o: string): Promise<unknown> }) => {
+          for (const n of names) await deps.select(n, owner);
+          return names.map((name) => ({ name, played: true, sec: 1 }));
+        }),
+      },
+    },
     ...over,
   } as unknown as ApiCtx;
   const events = {
@@ -250,5 +260,19 @@ describe('mặt API agent __dienvo (DV2-6b)', () => {
     expect((await errOf(() => api.events.seek(0))).code).toBe('busy');
     events.source = null;
     expect((await errOf(() => api.events.seek(0))).code).toBe('unavailable');
+  });
+
+  it('read.clips / run.clipTour: danh mục theo model, phát lần lượt qua pick (Thư viện), model / clip sai và thiếu Soi báo rõ', async () => {
+    const { api, select } = setup();
+    const lt = api.read.clips('lt');
+    expect(lt).toMatchObject({ model: 'lt', owner: 'tuyet_thuc', live: false });
+    expect(lt.clips.map((c) => c.name)).toContain('idle');
+    expect(api.read.clips().model).toBe('m');
+    expect((await errOf(() => api.read.clips('x' as never))).code).toBe('bad_arg');
+    const steps = await api.run.clipTour('lt', { names: ['idle', 'run'] });
+    expect(steps.map((x) => x.name)).toEqual(['idle', 'run']);
+    expect(select).toHaveBeenLastCalledWith('clip', 'run', 'tuyet_thuc');
+    expect((await errOf(() => api.run.clipTour('lt', { names: ['khong_co'] }))).code).toBe('not_found');
+    expect((await errOf(() => setup({ viewer: null }).api.run.clipTour('lt'))).code).toBe('unavailable');
   });
 });

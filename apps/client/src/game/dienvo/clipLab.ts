@@ -7,6 +7,7 @@
 // DV2-4a: hàng soi không gắn cứng vào ba model v4: `LabRoster` (danh sách model + dữ liệu clip: độ dài, lặp, mốc trúng) và hàm dựng model được tiêm
 // vào, nên cùng lớp này phát clip của MỘT con quái (`monLab.ts`: roster `'mon'`, model dựng từ skin quái của game). Mặc định vẫn là ba model v4.
 import * as THREE from 'three/webgpu';
+import { POSE } from '@dtl/content';
 import type { CharacterView, LabAnimPort, AnimState } from '../character/view';
 import { TripoV4Players, clipsOf, v4KeyOf } from '../character/tripoV4';
 import { boneKey } from '../character/ikpose';
@@ -44,9 +45,17 @@ export interface LabRoster<K extends string> {
 }
 
 /** Ba model nhân vật v4: dữ liệu clip từ `tripoV4Clips.json` (`clipsOf`). */
-export const V4_ROSTER: LabRoster<LabModel> = { models: LAB_MODELS, meta: (g, c) => clipsOf(v4KeyOf(g))[c] };
-/** Model của hướng tu sở hữu clip (Lâm Thồn = Tuyệt Thức Kiếm Tu). */
-export const modelOfPath = (p: string | undefined): LabModel => (p === 'tuyet_thuc' ? 'lt' : 'm');
+export const V4_ROSTER: LabRoster<LabModel> = {
+  models: LAB_MODELS,
+  // pose IK (`pose_<id>`): lặp / mốc trúng theo dữ liệu pose
+  meta: (g, c) => clipsOf(v4KeyOf(g))[c] ?? poseMeta(c),
+};
+function poseMeta(c: string): LabClipMeta | undefined {
+  const d = c.startsWith('pose_') ? POSE.get(c.slice(5)) : undefined;
+  return d ? { duration: d.duration, loop: !!d.loop, ...(d.hit?.length ? { hitAt: d.hit } : {}) } : undefined;
+}
+/** Model của hướng tu sở hữu clip (Lâm Thồn = Tuyệt Thức Kiếm Tu; `kiem_tu_nu` = chủ mục clip của Kiếm tu nữ trong danh mục clip). */
+export const modelOfPath = (p: string | undefined): LabModel => (p === 'tuyet_thuc' ? 'lt' : p === 'kiem_tu_nu' ? 'f' : 'm');
 /** Khoảng cách giữa hai model trong hàng (m). */
 export const LINEUP_GAP = 1.2;
 
@@ -404,7 +413,8 @@ export class ClipLab<K extends string = LabModel> {
   }
 
   private mkBound(port: LabAnimPort, name: string, g: K): Bound | null {
-    const src = port.clips.get(name);
+    // pose có khung trúng chưa nướng (thư viện pose nướng lười): nướng khi soi
+    const src = port.clips.get(name) ?? port.bakePose?.(name);
     if (!src) return null;
     const clip = src.clone();
     const action = port.mixer.clipAction(clip);
@@ -607,10 +617,18 @@ export class ClipLab<K extends string = LabModel> {
     return this.slots.get(g)?.view ?? null;
   }
 
-  /** Clip thật của model `g` (tên = khóa trong thư viện clip của cổng `labAnim`, độ dài); rỗng khi chưa nạp hoặc model không có xương/clip (model khối). */
+  /**
+   * Clip thật của model `g` (tên = khóa trong thư viện clip của cổng `labAnim` + pose chưa nướng của thư viện pose, độ dài); rỗng khi chưa nạp hoặc
+   * model không có xương/clip (model khối).
+   */
   clipsOf(g: K): { name: string; dur: number }[] {
     const p = this.slots.get(g)?.port;
-    return p ? [...p.clips].map(([name, c]) => ({ name, dur: c.duration })) : [];
+    if (!p) return [];
+    const out = [...p.clips].map(([name, c]) => ({ name, dur: c.duration }));
+    // cả pose chưa nướng của thư viện pose (soi được nhờ `bakePose`)
+    const have = new Set(p.clips.keys());
+    for (const c of p.poseClips?.() ?? []) if (!have.has(c.name)) out.push(c);
+    return out;
   }
 
   dispose(): void {

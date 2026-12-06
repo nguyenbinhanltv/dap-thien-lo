@@ -2,7 +2,8 @@ import { beforeEach, describe, expect, it } from 'vitest';
 import { FX_TIMELINE, ITEM_SYS, MONSTER, SETS } from '@dtl/content';
 import { HORDE_KITS, IDLE_BLUEPRINTS, IDLE_BOSSES, IDLE_STAGES } from '@dtl/content/idle';
 import { idleSkillPool } from '@dtl/content/idle-build';
-import CLIP_INFO from '../character/tripoV4Clips.json';
+import { CLIP_CATS, CLIP_OWNER, expectedClipNames, modelOfOwner } from './clipCatalog';
+import { LAB_MODELS } from './clipLab';
 import {
   FAV_G,
   HORDE_SCENE,
@@ -43,7 +44,7 @@ function exists(kind: string, id: string, owner?: string): boolean {
     case 'char':
       return id === 'kiem_tu' || id === 'tuyet_thuc';
     case 'clip':
-      return !!owner && Object.values(CLIP_INFO.clips).some((c) => id in c);
+      return !!owner && expectedClipNames(modelOfOwner(owner)).includes(id);
     case 'monster':
       return MONSTER.has(id);
     case 'boss':
@@ -91,12 +92,21 @@ describe('Thư viện: dữ liệu thật', () => {
     expect(withFx.length).toBeGreaterThan(5);
     for (const { item } of withFx) for (const id of item.fx!) expect(FX_TIMELINE.has(id), id).toBe(true);
   });
-  it('Nhân vật: hai nhân vật v4, mỗi người có clip của thư viện đang hiển thị', () => {
-    expect(lib.char.map((g) => g.items[0]!.id)).toEqual(['kiem_tu', 'tuyet_thuc']);
+  it('Nhân vật: hai nhân vật v4, rồi MỌI clip của ba model theo nhóm danh mục (đủ clip Tripo đang hiển thị + mọi pose)', () => {
+    expect(lib.char[0]!.items.map((i) => `${i.kind}:${i.id}`)).toEqual(['char:kiem_tu', 'char:tuyet_thuc']);
+    for (const g of LAB_MODELS) {
+      const owner = CLIP_OWNER[g];
+      const groups = lib.char.filter((x) => x.key.startsWith(`char:${owner}:`));
+      expect(groups.map((x) => x.key.split(':')[2])).toEqual(CLIP_CATS.filter((c) => groups.some((x) => x.key.endsWith(`:${c}`))));
+      const ids = groups.flatMap((x) => x.items.map((i) => i.id));
+      expect(new Set(ids).size).toBe(ids.length);
+      expect([...ids].sort()).toEqual([...expectedClipNames(g)].sort());
+      for (const x of groups) for (const i of x.items) expect(i.owner).toBe(owner);
+    }
     for (const p of ['kiem_tu', 'tuyet_thuc'] as const) {
-      const clips = lib.char.find((g) => g.key === `char:${p}`)!.items.filter((i) => i.kind === 'clip');
-      expect(clips.map((c) => c.id)).toEqual(clipNamesOf(p).map((c) => c.name));
-      expect(clips.map((c) => c.id)).toContain('idle');
+      const owner = p === 'kiem_tu' ? CLIP_OWNER.m : CLIP_OWNER.lt;
+      const ids = new Set(lib.char.filter((x) => x.key.startsWith(`char:${owner}:`)).flatMap((x) => x.items.map((i) => i.id)));
+      for (const c of clipNamesOf(p)) expect(ids.has(c.name), `${p}:${c.name}`).toBe(true);
     }
   });
   it('Quái: thường / tinh anh / đầu lĩnh / Ải Chủ theo dữ liệu', () => {

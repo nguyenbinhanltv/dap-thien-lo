@@ -21,9 +21,12 @@ import type { GameCam } from './monLab';
 import type { CamRoomState } from './camRoom';
 import type { LogGroup, LogRow, SeekResult } from './eventLog';
 import type { ShotOpts, ShotResult } from './shot';
+import type { ClipEntry } from './clipCatalog';
+import type { LabModel } from './clipLab';
+import type { TourStep } from './clipTour';
 
 /** Phiên bản mặt API (semver): đổi tên/bỏ lệnh = tăng số chính; thêm lệnh = số phụ. */
-export const DV_API_VERSION = '1.0.0';
+export const DV_API_VERSION = '1.1.0';
 
 export type DvApiErrCode =
   /** Không có ở sân khấu / chế độ này (vd. Phòng di chuyển ngoài Chơi tay, sổ núm khi tắt phòng tập). */
@@ -156,6 +159,18 @@ export interface DvRunApi {
   restart(): Promise<void>;
   /** Bắt đầu Kiểm toàn bộ (tải lại trang giữa chừng). */
   check(): Promise<DvCheckStart>;
+  /** "Phát lần lượt" mọi clip của một nhân vật trên hàng soi (Soi; mỗi clip một lượt), trả từng bước đã phát. `names` = chỉ những clip này. */
+  clipTour(model?: LabModel, o?: { names?: readonly string[] }): Promise<TourStep[]>;
+}
+
+/** Danh mục clip của một nhân vật (`read.clips`). */
+export interface DvClips {
+  model: LabModel;
+  /** Chủ mục clip trong Thư viện (`pick.clip(name, owner)`). */
+  owner: string;
+  /** true = theo bảng clip thật của model đã nạp; false = dựng lại từ dữ liệu (model chưa nạp ở hàng soi). */
+  live: boolean;
+  clips: ClipEntry[];
 }
 
 export interface DvState {
@@ -196,6 +211,8 @@ export interface DvReadApi {
   mon(): unknown;
   /** Kết quả Kiểm toàn bộ lần gần nhất (null = chưa có). */
   check(): unknown;
+  /** Mọi clip của nhân vật (`m` Kiếm tu nam, `f` nữ, `lt` Lâm Thồn): nhóm, nguồn, độ dài, lặp, chỗ game dùng, cờ dự phòng / không phát. */
+  clips(model?: LabModel): DvClips;
 }
 
 export interface DvShotApi {

@@ -89,6 +89,10 @@ class LazyPoseLibrary extends Map<string, PoseClips> {
     this.pending.set(def.id, def);
     return true;
   }
+  /** Pose chưa nướng (chưa ai `get`), không nướng gì (Diễn Võ Trường liệt kê đủ clip của model). */
+  pendingDefs(): readonly PoseDef[] {
+    return [...this.pending.values()];
+  }
   /** Số pose có trong thư viện (cả pose chưa nướng). */
   override get size(): number {
     return super.size + this.pending.size;
@@ -101,6 +105,19 @@ class LazyPoseLibrary extends Map<string, PoseClips> {
 /** Mọi clip của thư viện (để `SkinnedCharacter` tra theo tên, vd. `pose_ngu_kiem` cho trạng thái bay). */
 export function libraryClips(lib: PoseLibrary): THREE.AnimationClip[] {
   return [...lib.values()].map((c) => c.full);
+}
+
+/**
+ * Mọi pose của thư viện, cả pose chưa nướng: tên clip `pose_<id>` + độ dài (đã nướng: clip thật, vd. đòn thường v4 thay bằng clip Tripo; chưa: dữ liệu
+ * pose). Không nướng gì. Chỉ công cụ phòng tập dùng (danh mục clip của Diễn Võ Trường).
+ */
+export function libraryPoseList(lib: PoseLibrary): { name: string; dur: number }[] {
+  const out = [...lib].map(([id, c]) => ({ name: poseClipName(id), dur: c.full.duration }));
+  if (lib instanceof LazyPoseLibrary) {
+    const have = new Set(lib.keys());
+    for (const d of lib.pendingDefs()) if (!have.has(d.id)) out.push({ name: poseClipName(d.id), dur: d.duration });
+  }
+  return out;
 }
 
 export { poseClipName };
