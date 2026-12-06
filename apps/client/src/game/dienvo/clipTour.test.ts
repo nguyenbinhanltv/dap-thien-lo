@@ -6,15 +6,18 @@ import type { LabModel, LabShow } from './clipLab';
 function fakeLab(missing: ReadonlySet<string> = new Set()) {
   let clip = '';
   let t = 0;
+  let show: LabShow = 'all';
   const lab: TourLab & { advance(dt: number): void; shows: LabShow[]; select(name: string): Promise<void> } = {
     get t() {
       return t;
     },
-    show: 'all' as LabShow,
+    get show() {
+      return show;
+    },
     shows: [],
     duration: () => 0.5,
     setShow(s: LabShow) {
-      this.show = s;
+      show = s;
       this.shows.push(s);
     },
     state: () => ({ models: [{ g: 'lt' as LabModel, ready: true, hasA: !missing.has(clip) }] }),
