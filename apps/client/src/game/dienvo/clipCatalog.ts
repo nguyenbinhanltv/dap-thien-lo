@@ -12,7 +12,17 @@ import { METHOD_SKILLS, POSE, POSES, SKILLS, t } from '@dtl/content';
 import { idleSkillPool } from '@dtl/content/idle-build';
 import { poseIdsFor } from '@dtl/shared';
 import { FLAGS } from '../../base/flags';
-import { KT_ALIASES, KT_BASE, KT_BASIC, KT_STATE_POSES, V4_BASIC_POSES, V4_CLIP_MAP, clipsOf, v4KeyOf, type V4Key } from '../character/tripoV4';
+import {
+  KT_ALIASES,
+  KT_BASE,
+  KT_BASIC,
+  KT_STATE_POSES,
+  V4_BASIC_POSES,
+  V4_CLIP_MAP,
+  clipsOf,
+  v4KeyOf,
+  type V4Key,
+} from '../character/tripoV4';
 import { idleClipFor } from '../character/idleClips';
 import { POSE_BASE_CLIPS } from '../character/poseLib';
 import type { CharState, ClipMap } from '../character/states';
@@ -61,7 +71,8 @@ export interface ClipEntry {
 /** Chủ (owner) của mục clip trong Thư viện theo model: Kiếm tu nam / nữ / Lâm Thồn. */
 export const CLIP_OWNER: Readonly<Record<LabModel, string>> = { m: 'kiem_tu', f: 'kiem_tu_nu', lt: 'tuyet_thuc' };
 /** Model của chủ mục clip (`kiem_tu_nu` → nữ; `tuyet_thuc` → Lâm Thồn; còn lại nam). */
-export const modelOfOwner = (o: string | undefined): LabModel => (o === 'tuyet_thuc' || o === 'lt' ? 'lt' : o === 'kiem_tu_nu' || o === 'f' ? 'f' : 'm');
+export const modelOfOwner = (o: string | undefined): LabModel =>
+  o === 'tuyet_thuc' || o === 'lt' ? 'lt' : o === 'kiem_tu_nu' || o === 'f' ? 'f' : 'm';
 /** Hướng tu của model (Lâm Thồn = Tuyệt Thức Kiếm Tu). */
 const pathOfModel = (g: LabModel): string => (g === 'lt' ? 'tuyet_thuc' : 'kiem_tu');
 
@@ -164,13 +175,21 @@ function buildRoles(g: LabModel): Map<string, RoleAcc> {
   // idle hiếm của bộ kt (đứng nghỉ lâu)
   if (kt) for (const c of KT_RARE) add(c, 'base', { k: 'rare' });
   // nội dung của tên gọi riêng bộ kt: pose kt (hoặc clip Tripo nữ cùng tên) phát dưới tên game
-  if (kt) for (const [name, id] of Object.entries(KT_ALIASES)) add(poseName(id), roles.get(name)?.cat ?? 'react', { k: 'alias_src', a: { name } });
+  if (kt)
+    for (const [name, id] of Object.entries(KT_ALIASES))
+      add(poseName(id), roles.get(name)?.cat ?? 'react', { k: 'alias_src', a: { name } });
   // pose IK của chiêu (trường `pose`, mọi đòn của chuỗi `poseIdsFor`): chiêu của hướng tu này mà sân khấu không có clip chiêu thay (`castClipOf`)
   // thì pose IK chính là động tác (Lâm Thồn); có clip thay thì clip ghi đè ngay (chỉ tham chiếu). Chiêu ngoài bộ chiêu idle: dữ liệu trỏ tới.
   // Bản Thân Pháp `<id>_tp` chỉ có sau cờ `?thanphap`.
   const pool = idleSkillPool(path, 100);
   const basic = new Set(Object.keys(V4_BASIC_POSES));
-  for (const s of [...SKILLS, ...METHOD_SKILLS] as { id: string; pose?: string; ult?: boolean; kind?: string; combo?: { hits: unknown[] } }[]) {
+  for (const s of [...SKILLS, ...METHOD_SKILLS] as {
+    id: string;
+    pose?: string;
+    ult?: boolean;
+    kind?: string;
+    combo?: { hits: unknown[] };
+  }[]) {
     if (!s.pose) continue;
     const mine = pool.has(s.id);
     const cc = mine ? castClipOf(s.id, path, key, !!s.ult) : null;
@@ -178,7 +197,14 @@ function buildRoles(g: LabModel): Map<string, RoleAcc> {
     const cat: ClipCat = !mine || over ? 'ik' : s.ult ? 'ult' : s.kind === 'dash' ? 'react' : 'skill';
     for (const id of poseIdsFor(s.pose, s.combo?.hits.length ?? 1)) {
       if (!POSE.has(id)) continue;
-      if (!basic.has(id)) add(poseName(id), cat, mine && !over ? { k: 'ik_skill', a: { s: skillName(s.id) } } : { k: mine ? 'ik_over' : 'ik_data', a: { s: skillName(s.id) }, ref: true });
+      if (!basic.has(id))
+        add(
+          poseName(id),
+          cat,
+          mine && !over
+            ? { k: 'ik_skill', a: { s: skillName(s.id) } }
+            : { k: mine ? 'ik_over' : 'ik_data', a: { s: skillName(s.id) }, ref: true },
+        );
       if (POSE.has(`${id}_tp`)) add(poseName(`${id}_tp`), 'ik', { k: 'ik_tp', a: { p: id }, ref: true });
     }
   }
@@ -205,7 +231,11 @@ const catOfName = (name: string): ClipCat => {
  * Danh mục clip của model `g`. `names`: tên clip THẬT của model đã nạp (bỏ trống = dựng lại từ dữ liệu như `templateOf`); `durOf`: độ dài thật.
  * Sắp theo nhóm (`CLIP_CATS`), trong nhóm theo tên.
  */
-export function clipCatalog(g: LabModel, names: readonly string[] = expectedClipNames(g), durOf?: (name: string) => number | undefined): ClipEntry[] {
+export function clipCatalog(
+  g: LabModel,
+  names: readonly string[] = expectedClipNames(g),
+  durOf?: (name: string) => number | undefined,
+): ClipEntry[] {
   const key = v4KeyOf(g);
   const tripo = clipsOf(key);
   const nam = clipsOf(v4KeyOf('m'));

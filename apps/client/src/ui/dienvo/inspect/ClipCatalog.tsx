@@ -41,7 +41,14 @@ export function ClipCatalog({ ctx, model, current }: { ctx: DienVoCtx; model: La
       <div className="dv-clip-row" role="group" aria-label={t('dienvo.anim.models')}>
         <small>{t('dienvo.clipcat.char')}</small>
         {LAB_MODELS.map((m) => (
-          <button key={m} type="button" className="dv-tl-btn" aria-pressed={g === m} onClick={() => setG(m)} data-testid={`dienvo-clipcat-g-${m}`}>
+          <button
+            key={m}
+            type="button"
+            className="dv-tl-btn"
+            aria-pressed={g === m}
+            onClick={() => setG(m)}
+            data-testid={`dienvo-clipcat-g-${m}`}
+          >
             {labModelName(m)}
           </button>
         ))}
@@ -59,7 +66,11 @@ export function ClipCatalog({ ctx, model, current }: { ctx: DienVoCtx; model: La
             <button type="button" className="dv-tl-btn" onClick={runTour} data-testid="dienvo-clipcat-tour">
               {t('dienvo.clipcat.tour', { name: labModelName(g) })}
             </button>
-            {ts.steps.length > 0 && ts.model === g && <span className="dv-mon-prog">{t('dienvo.clipcat.tour_done', { n: ts.steps.filter((s) => s.played).length, all: ts.steps.length })}</span>}
+            {ts.steps.length > 0 && ts.model === g && (
+              <span className="dv-mon-prog">
+                {t('dienvo.clipcat.tour_done', { n: ts.steps.filter((s) => s.played).length, all: ts.steps.length })}
+              </span>
+            )}
           </>
         )}
       </div>
@@ -74,7 +85,14 @@ export function ClipCatalog({ ctx, model, current }: { ctx: DienVoCtx; model: La
             </h5>
             <ul className="dv-cc-list">
               {list.map((e) => (
-                <li key={e.name} className="dv-cc-row" data-unused={e.unused} data-fb={e.fallbackOnly} aria-current={e.name === current} data-testid={`dienvo-clipcat-row-${e.name}`}>
+                <li
+                  key={e.name}
+                  className="dv-cc-row"
+                  data-unused={e.unused}
+                  data-fb={e.fallbackOnly}
+                  aria-current={e.name === current}
+                  data-testid={`dienvo-clipcat-row-${e.name}`}
+                >
                   <button type="button" className="dv-cc-name" onClick={() => play(e)} title={t('dienvo.clipcat.play_one')}>
                     {e.name}
                   </button>

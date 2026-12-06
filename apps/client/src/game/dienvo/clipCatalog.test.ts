@@ -61,7 +61,13 @@ describe('danh mục clip (dữ liệu)', () => {
   it('đòn thường: pose_phi_kiem* (đường FxMsg → perform) dựng từ kt_atk1..3 (bộ kt) hoặc attack* (Lâm Thồn), game phát', () => {
     const m = by('m');
     const lt = by('lt');
-    expect(m.get('pose_phi_kiem_2')).toMatchObject({ cat: 'basic', src: 'pose_basic', of: 'pose_kt_atk2', unused: false, fallbackOnly: false });
+    expect(m.get('pose_phi_kiem_2')).toMatchObject({
+      cat: 'basic',
+      src: 'pose_basic',
+      of: 'pose_kt_atk2',
+      unused: false,
+      fallbackOnly: false,
+    });
     expect(lt.get('pose_phi_kiem_3')).toMatchObject({ cat: 'basic', src: 'pose_basic', of: 'attack_3', unused: false });
     expect(lt.get('attack_2')).toMatchObject({ cat: 'basic', unused: false, fallbackOnly: false });
   });
@@ -107,17 +113,20 @@ const cache = new AssetCache({
   },
 });
 
-describe.skipIf(![V4_MODELS.lp, V4_LIBS.lp, V4_MODELS.flp, V4_LIBS.flp, V4_MODELS.ltlp, V4_LIBS.ltlp].every(haveAsset))('danh mục clip khớp model thật (không trôi khỏi templateOf)', () => {
-  it('tên clip dựng lại từ dữ liệu = bảng clip của template + pose có trong thư viện pose (Kiếm tu nam, nữ, Lâm Thồn)', async () => {
-    for (const g of LAB_MODELS) {
-      const key = v4KeyOf(g);
-      const [h, lib] = await Promise.all([cache.acquire(V4_MODELS[key]), cache.acquire(V4_LIBS[key])]);
-      const tpl = templateOf(h, lib, key);
-      const real = new Set(tpl.clips.map((c) => c.name));
-      for (const p of POSES) if (tpl.poses?.has(p.id)) real.add(`pose_${p.id}`);
-      expect([...real].sort(), g).toEqual([...expectedClipNames(g)].sort());
-      h.release();
-      lib.release();
-    }
-  });
-});
+describe.skipIf(![V4_MODELS.lp, V4_LIBS.lp, V4_MODELS.flp, V4_LIBS.flp, V4_MODELS.ltlp, V4_LIBS.ltlp].every(haveAsset))(
+  'danh mục clip khớp model thật (không trôi khỏi templateOf)',
+  () => {
+    it('tên clip dựng lại từ dữ liệu = bảng clip của template + pose có trong thư viện pose (Kiếm tu nam, nữ, Lâm Thồn)', async () => {
+      for (const g of LAB_MODELS) {
+        const key = v4KeyOf(g);
+        const [h, lib] = await Promise.all([cache.acquire(V4_MODELS[key]), cache.acquire(V4_LIBS[key])]);
+        const tpl = templateOf(h, lib, key);
+        const real = new Set(tpl.clips.map((c) => c.name));
+        for (const p of POSES) if (tpl.poses?.has(p.id)) real.add(`pose_${p.id}`);
+        expect([...real].sort(), g).toEqual([...expectedClipNames(g)].sort());
+        h.release();
+        lib.release();
+      }
+    });
+  },
+);

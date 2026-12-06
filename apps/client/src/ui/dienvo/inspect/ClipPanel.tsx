@@ -47,36 +47,44 @@ export function ClipPanel({ ctx }: { ctx: DienVoCtx }) {
   const blend = st.blend;
   return (
     <>
-    <section className="dv-sec dv-ib" data-open="true" data-testid="dienvo-clip">
-      <h4 className="dv-clip-h">{t('dienvo.anim.lab_title')}</h4>
-      <div className="dv-panel dv-clip">
-        <div className="dv-clip-row" role="group" aria-label={t('dienvo.anim.models')}>
-          <small>{t('dienvo.anim.models')}</small>
-          {SHOWS.map((s) => (
-            <button key={s} type="button" className="dv-tl-btn" aria-pressed={st.show === s} onClick={() => lab.setShow(s)} data-testid={`dienvo-clip-show-${s}`}>
-              {s === 'all' ? t('dienvo.anim.all3') : labModelName(s)}
-            </button>
-          ))}
+      <section className="dv-sec dv-ib" data-open="true" data-testid="dienvo-clip">
+        <h4 className="dv-clip-h">{t('dienvo.anim.lab_title')}</h4>
+        <div className="dv-panel dv-clip">
+          <div className="dv-clip-row" role="group" aria-label={t('dienvo.anim.models')}>
+            <small>{t('dienvo.anim.models')}</small>
+            {SHOWS.map((s) => (
+              <button
+                key={s}
+                type="button"
+                className="dv-tl-btn"
+                aria-pressed={st.show === s}
+                onClick={() => lab.setShow(s)}
+                data-testid={`dienvo-clip-show-${s}`}
+              >
+                {s === 'all' ? t('dienvo.anim.all3') : labModelName(s)}
+              </button>
+            ))}
+          </div>
+          <ul className="dv-clip-models" data-testid="dienvo-clip-models">
+            {st.models.map((m) => (
+              <li key={m.g} data-ready={m.ready} data-has={m.hasA}>
+                <b>{labModelName(m.g)}</b>
+                <span>
+                  {!m.ready
+                    ? t('dienvo.anim.loading')
+                    : !m.hasA
+                      ? t('dienvo.anim.no_clip')
+                      : t('dienvo.anim.at', { t: sec(m.tA), dur: sec(m.durA) }) +
+                        (blend && m.hasB ? ` · ${t('dienvo.anim.weight', { w: m.w.toFixed(2).replace('.', ',') })}` : '')}
+                </span>
+              </li>
+            ))}
+          </ul>
+          <LabControls lab={lab} clips={clips} name={labModelName} tid="clip" noMarks={t('dienvo.anim.no_marks')} />
+          <p className="dv-hint">{t('dienvo.anim.marks_note')}</p>
         </div>
-        <ul className="dv-clip-models" data-testid="dienvo-clip-models">
-          {st.models.map((m) => (
-            <li key={m.g} data-ready={m.ready} data-has={m.hasA}>
-              <b>{labModelName(m.g)}</b>
-              <span>
-                {!m.ready
-                  ? t('dienvo.anim.loading')
-                  : !m.hasA
-                    ? t('dienvo.anim.no_clip')
-                    : t('dienvo.anim.at', { t: sec(m.tA), dur: sec(m.durA) }) + (blend && m.hasB ? ` · ${t('dienvo.anim.weight', { w: m.w.toFixed(2).replace('.', ',') })}` : '')}
-              </span>
-            </li>
-          ))}
-        </ul>
-        <LabControls lab={lab} clips={clips} name={labModelName} tid="clip" noMarks={t('dienvo.anim.no_marks')} />
-        <p className="dv-hint">{t('dienvo.anim.marks_note')}</p>
-      </div>
-    </section>
-    <ClipCatalog ctx={ctx} model={g} current={v.shown.id} />
+      </section>
+      <ClipCatalog ctx={ctx} model={g} current={v.shown.id} />
     </>
   );
 }
