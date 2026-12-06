@@ -72,7 +72,7 @@ Cây dựng từ dữ liệu THẬT (`apps/client/src/game/dienvo/library.ts` `b
 | --- | --- | --- |
 | Trận | Đấu trường (Hình nộm, Thí Luyện, Quái, Ải Chủ, Tháp, Luận Đạo, Chơi tay, Biển Quái) · Ải theo cảnh giới | `DV_ARENAS`, `IDLE_STAGES` |
 | Chiêu | mỗi hướng tu một nhóm: chiêu mô phỏng được tới cấp 100 + tuyệt chiêu; dòng phụ Tuyệt chiêu · Biển Quái · số timeline FX | `idleSkillPool`, `HORDE_KITS`, `timelineIdsOf` (layers.ts) |
-| Nhân vật | mỗi nhân vật v4 một nhóm: nhân vật + mọi clip (dòng phụ thời lượng/lặp) | `tripoV4Clips.json` |
+| Nhân vật | nhóm **Nhân vật** (Kiếm tu, Lâm Thồn: Soi trận thử) rồi MỌI clip của ba model, mỗi model × nhóm một nhóm (`Kiếm tu nam · Đòn thường`…; dòng phụ: chỗ game dùng — nguồn · giây · lặp · cờ) | `clipCatalog.ts` (`tripoV4Clips.json` + `POSES` + `KT_ALIASES`) |
 | Quái | Quái thường · Tinh anh · Đầu lĩnh · Ải Chủ (dòng phụ Ải · Tầng) | `MONSTERS`, `IDLE_BOSSES` |
 | Vật phẩm | Đồ Phổ theo ô/cảnh giới · Phẩm chất `q0`–`q5` · Bộ trang bị | `IDLE_BLUEPRINTS`, `ITEM_SYS.qualities`, `SETS` |
 | Kiểm | trống (mô-đun Kiểm chỉ có Thanh tra) | |
@@ -268,7 +268,28 @@ Soi một clip (`sel=clip:<tên>&owner=<hướng tu>`, `__dienvo.pick.clip(tên,
 - **Hiện 1 hay 3** (mục Clip nhiều model, `ClipPanel.tsx`): Cả 3 / từng model; trạng thái từng model.
 - **Mốc** (`game/dienvo/clipMarks.ts`): **trúng** = `hitAt` của `tripoV4Clips.json` (sinh bởi `tools/asset-pipeline/src/chr-v4.ts`); **chạm đất** = SUY từ độ cao xương bàn chân, lấy mẫu clip trần 30 Hz (vào vùng thấp ≤ min + 22 % biên độ sau khi đã nhấc > 45 %; biên độ < 6 % độ cao hông = không bước; clip lặp tính vòng kín). Trên Thanh thời gian: trúng = hạt kim đặc, chạm đất = vòng ngọc rỗng (chân trái viền chấm); bấm mốc = tua + Dừng.
 - **Hòa hai clip**: Hòa sang clip B, Thời gian hòa (0–2 s), Bắt đầu hòa (mốc trên A); trọng số B tuyến tính, tua/Bước/ngược trên đoạn hòa đúng từng khung. **Phát ngược**: playhead tự đẩy `t −= dt`.
-- Agent `__dienvo.anim`: `pickClip`, `models('all'|'m'|'f'|'lt')`, `blend({ clip, dur, at } | null)`, `seek(t)`, `reverse(bool)`, `marks()`, `seekMark('hit'|'foot', i?, model?)`, `lineup()`, `lab`.
+- Agent `__dienvo.anim`: `pickClip`, `models('all'|'m'|'f'|'lt')`, `blend({ clip, dur, at } | null)`, `seek(t)`, `reverse(bool)`, `marks()`, `seekMark('hit'|'foot', i?, model?)`, `lineup()`, `lab`, `tour`.
+- **Pose chưa nướng**: thư viện pose chỉ nướng pose có khung trúng khi game cần (`LazyPoseLibrary`), nên bảng clip của model chưa có chúng. Cổng `labAnim` có `poseClips()` (liệt kê mọi `pose_<id>`, không nướng) và `bakePose(tên)` (nướng khi soi); `ClipLab.clipsOf` gộp cả hai, nên mọi pose đều soi được.
+
+### Danh mục clip (07/12)
+
+Mục cuối Thanh tra mô-đun Nhân vật (`ui/dienvo/inspect/ClipCatalog.tsx`, hiện cả khi chưa soi clip) và Thư viện Nhân vật liệt kê **MỌI clip còn lại** của Kiếm tu nam (85), Kiếm tu nữ (90), Lâm Thồn (84), số đếm ở bản low-poly mặc định. Danh sách không viết tay. `game/dienvo/clipCatalog.ts` dựng lại tên clip đúng như `templateOf` (thư viện Tripo + mọi pose IK + tên gọi riêng của bộ kt). Test `clipCatalog.test.ts` đối chiếu với `templateOf` trên asset thật; Thanh tra dùng bảng clip thật của model đã nạp.
+
+- **Nhóm**: Trạng thái nền · Đòn thường · Chiêu (kèm tên chiêu) · Tuyệt chiêu · Phản ứng · Vào sân – Thắng · Pose IK khác.
+- **Mỗi dòng**: tên (bấm = soi trên hàng soi), nguồn, độ dài, lặp hay một lần, cột Nam/Nữ/LT, và chỗ game dùng.
+  - Nguồn có các loại: clip Tripo; clip Tripo riêng model; pose IK bộ Tu Tiên; clip Tripo riêng thay pose kt; tên gọi trỏ sang pose kt; pose đòn thường dựng từ…; pose IK.
+  - Cột Nam/Nữ/LT: gạch = không có, viền đứt = có nhưng game không phát.
+  - Dòng mờ = game không phát trên model này. Viền đứt = **chỉ dự phòng `?animx=0`**.
+- **Vai trò suy từ chính đường phát của sân khấu**, không ghi tay:
+  - **Đòn thường**: FxMsg → `perform('phi_kiem*')`. Pose đó trên v4 là kt_atk1..3 khi có bộ kt, không thì là clip Tripo attack* cắt nhịp.
+  - **Chiêu**: `perform(pose của chiêu)` rồi `clipApi` ghi đè bằng `castClipOf` (chỉ Kiếm tu). Vì vậy Lâm Thồn ra chiêu bằng pose IK của chiêu, còn pose IK chiêu của Kiếm tu chỉ là "tham chiếu".
+  - Các nguồn còn lại: `V4_CLIP_MAP`/`KT_*` (trạng thái nền), `idleClipFor` (vào sân, thắng, choáng), `KT_ALIASES`.
+- **Phát lần lượt** (`game/dienvo/clipTour.ts`): soi lần lượt mọi clip của nhân vật đang chọn, mỗi clip chạy hết một lượt theo playhead của phòng tập (Dừng/tốc độ vẫn áp). Clip model không có thì bỏ qua sau 0,5 s. Hàng soi chỉ hiện model đó, xong trả về chế độ hiện cũ.
+- Agent: `__dienvo.read.clips('m'|'f'|'lt')`, `__dienvo.run.clipTour('lt', { names? })`.
+- Đã thấy khi dựng danh mục:
+  - `ult_co_chi`, `ult_kiem`, `enter_arena` của Lâm Thồn có trong thư viện nhưng sân khấu không phát (`castClipOf` và vào sân chỉ nhận Kiếm tu).
+  - Pose `pose_kt_*` có trong bảng clip của Lâm Thồn nhưng `playClip` chặn.
+  - `pose_kt_idle` (bản sao Tripo `kt_idle`) không ai phát.
 
 ### Lớp xử lý và lớp vẽ kiểm tra
 
@@ -388,7 +409,7 @@ Ghi `report.json` + `report.md`; thoát khác 0 khi có lỗi console, khung đe
 
 ## API agent `__dienvo`
 
-Mặt API có kiểu cho agent/Playwright (`apps/client/src/game/dienvo/api.ts`, kiểu ở `apps/client/src/game/dienvo/apiTypes.ts`, test `api.test.ts`). `__dienvo.version` = `1.0.0` (semver: đổi tên/bỏ lệnh tăng số chính, thêm lệnh tăng số phụ); `__dienvo.help(lọc?)` in vào log `dienvo` và trả bảng lệnh (`HELP`; ⧗ = trả Promise). Năm nhóm chuẩn gắn thẳng lên `__dienvo` (cũng ở `__dienvo.api`): `pick`, `knob`, `run`, `read`, `shot`, thêm `camRoom`, `events`. Không gửi gì lên server. Playwright: `await page.evaluate(() => window.__dienvo.pick.skill('skl_kiem_khi_tram'))`; kiểu cho script: `import type { DvApi } from '…/apiTypes'`.
+Mặt API có kiểu cho agent/Playwright (`apps/client/src/game/dienvo/api.ts`, kiểu ở `apps/client/src/game/dienvo/apiTypes.ts`, test `api.test.ts`). `__dienvo.version` = `1.1.0` (07/12 thêm `read.clips`, `run.clipTour`) (semver: đổi tên/bỏ lệnh tăng số chính, thêm lệnh tăng số phụ); `__dienvo.help(lọc?)` in vào log `dienvo` và trả bảng lệnh (`HELP`; ⧗ = trả Promise). Năm nhóm chuẩn gắn thẳng lên `__dienvo` (cũng ở `__dienvo.api`): `pick`, `knob`, `run`, `read`, `shot`, thêm `camRoom`, `events`. Không gửi gì lên server. Playwright: `await page.evaluate(() => window.__dienvo.pick.skill('skl_kiem_khi_tram'))`; kiểu cho script: `import type { DvApi } from '…/apiTypes'`.
 
 **Quy ước lỗi**: lệnh bất đồng bộ trả Promise; mọi lỗi là `DvApiError` có `code`, `cmd` (lệnh gây lỗi) và lời bắt đầu bằng `[__dienvo.<lệnh>]`; không trả null im lặng thay cho lỗi.
 
@@ -423,9 +444,11 @@ Mặt API có kiểu cho agent/Playwright (`apps/client/src/game/dienvo/api.ts`,
 | `run.skills({ quick?, ids? })` · `run.skill(id?)` ⧗ | Chạy tất cả chiêu · đo một lần phát timeline (mặc định timeline đang mở; cần `pick.skill` + Phát FX) | `fx.sweep`, `fx.measure` |
 | `run.monsters({ sample?, ids? })` · `run.monAttack(basic\|special)` · `run.horde(n?, { measure? })` ⧗ | Chạy tất cả quái · quái đang soi tung đòn (ba mốc, vùng) · bầy + G1 | `mon.sweep/attack/horde` |
 | `run.probe(ms?)` · `run.restart()` · `run.check()` ⧗ | bộ đo (lần chạy thành B) · phát lại · bắt đầu Kiểm toàn bộ (tải lại trang giữa chừng) | `probe.run`, `time.restart` |
+| `run.clipTour(m\|f\|lt?, { names? })` ⧗ | Phát lần lượt mọi clip (hoặc `names`) của một nhân vật trên hàng soi (Soi), trả `[{ name, played, sec }]` | `anim.tour` |
 | `read.state()` · `read.meters()` · `read.probe()` | trạng thái gộp (sân, mô-đun, lựa chọn, trận, Transport) · số đo chân · tb/p95/max A\|B | `meters()`, `probe.summary` |
 | `read.markdown(probe\|loco\|monsters\|skills)` · `read.last()` | bảng markdown lần gần nhất · kết quả gần nhất mọi việc | |
 | `read.mon()` · `read.check()` | quái đang soi · Kiểm toàn bộ gần nhất | `mon.state`, `window.__dienvoCheck` |
+| `read.clips(m\|f\|lt?)` | danh mục clip của nhân vật: `{ model, owner, live, clips: [{ name, cat, src, of?, dur, loop, uses, fallbackOnly, unused }] }` | |
 | `shot.cell({ scale?, type?, quality? })` · `shot.full(o?)` · `shot.blob(o?)` ⧗ | ảnh ô sân / cả canvas → `{ dataUrl, w, h }` (chép ngay sau lượt vẽ ở `devPostRender`, `shot.ts`) · Blob | |
 | `shot.side(id?, o?)` ⧗ | tờ ảnh bên hông của kịch bản (PNG data URL) | `loco.sheet` |
 | `camRoom.state()` · `camRoom.frame(on, action\|horde\|replay?)` · `camRoom.ahead(m)` | phòng camera: camera, số gốc, tràn khung · bật khung camera game trên Soi · quái lệch xa tâm m mét | `mon.frame` |
@@ -516,7 +539,7 @@ Lần thử 06/12: camera Chơi tay tràn `over` 0,329 (21,6 m, chạm trần 1,
 | `apps/client/src/game/idle/stage.ts` | `camForce`, `camOverride`, `devCutin()`, `devCueTimes()` + `devSeek()` |
 | `apps/client/src/game/action/actionStage.ts` | `devPre`, `devCues`, `camOverride` (null = game thường) |
 | `apps/client/src/game/action/followCam.ts`, `apps/client/src/game/idle/director.ts`, `apps/client/src/game/camera/bossFrame.ts` | núm `cam.*` (getter; bản build là hằng) |
-| `apps/client/src/game/dienvo/` | logic không React. Lõi: `mount.ts` (điểm vào `mountDienVo` / `mountDienVoAction`, `DienVoCtx`), `modules.ts` (vỏ), `library.ts` + `selection.ts`, `field.ts`, `viewer.ts` + `soiSet.ts` + `woodDummy.ts` + `axes.ts` + `viewOffset.ts` (Soi), `transport.ts` + `shaderClock.ts`, `ticks.ts`, `palette.ts`, `meters.ts`, `status.ts`, `reload.ts`. Dịch vụ: `tune.ts`, `tuneSources.ts`, `undo.ts`, `probe.ts`, `presets.ts`, `liveData.ts`. Trận: `scene.ts`, `action.ts`, `camera.ts` + `freeCam.ts`, `anim.ts`, `hud.ts` + `dmgShot.ts`, `uiScreens.ts`, `gm.ts`, `camRoom.ts`, `eventLog.ts`, `crowd.ts` + `crowdSteer.ts`. Chiêu: `fxbench.ts` + `fxbenchData.ts`, `fxEditData.ts` + `fxEdit.ts` + `fxEditCheck.ts`, `fxMeterData.ts` + `fxMeter.ts`, `layers.ts` (`timelineIdsOf`). Nhân vật: `clipLab.ts` + `clipMarks.ts`, `layerCtl.ts` + `debugDraw.ts`, `locomotion.ts` + `gait.ts` + `sideView.ts`. Quái: `monLab.ts`, `monSweep.ts`, `monApi.ts`, `monAttack.ts`, `monStrike.ts`, `monFeel.ts`, `monHorde.ts`. Vật phẩm: `items.ts`, `itemLab.ts`. Kiểm: `check.ts` + `errlog.ts`. API: `api.ts` + `apiTypes.ts`, `shot.ts` |
+| `apps/client/src/game/dienvo/` | logic không React. Lõi: `mount.ts` (điểm vào `mountDienVo` / `mountDienVoAction`, `DienVoCtx`), `modules.ts` (vỏ), `library.ts` + `selection.ts`, `field.ts`, `viewer.ts` + `soiSet.ts` + `woodDummy.ts` + `axes.ts` + `viewOffset.ts` (Soi), `transport.ts` + `shaderClock.ts`, `ticks.ts`, `palette.ts`, `meters.ts`, `status.ts`, `reload.ts`. Dịch vụ: `tune.ts`, `tuneSources.ts`, `undo.ts`, `probe.ts`, `presets.ts`, `liveData.ts`. Trận: `scene.ts`, `action.ts`, `camera.ts` + `freeCam.ts`, `anim.ts`, `hud.ts` + `dmgShot.ts`, `uiScreens.ts`, `gm.ts`, `camRoom.ts`, `eventLog.ts`, `crowd.ts` + `crowdSteer.ts`. Chiêu: `fxbench.ts` + `fxbenchData.ts`, `fxEditData.ts` + `fxEdit.ts` + `fxEditCheck.ts`, `fxMeterData.ts` + `fxMeter.ts`, `layers.ts` (`timelineIdsOf`). Nhân vật: `clipLab.ts` + `clipMarks.ts`, `clipCatalog.ts` + `clipTour.ts`, `layerCtl.ts` + `debugDraw.ts`, `locomotion.ts` + `gait.ts` + `sideView.ts`. Quái: `monLab.ts`, `monSweep.ts`, `monApi.ts`, `monAttack.ts`, `monStrike.ts`, `monFeel.ts`, `monHorde.ts`. Vật phẩm: `items.ts`, `itemLab.ts`. Kiểm: `check.ts` + `errlog.ts`. API: `api.ts` + `apiTypes.ts`, `shot.ts` |
 | `apps/client/src/ui/dienvo/` | React: vỏ `apps/client/src/ui/dienvo/shell/` (`Workbench`, `ModuleBar`, `FieldBar`, `StageTools`, `Library`, `Inspector`, `TimelineDock`, `FxLane`, `Footer`, `Deco`/`DecoArt`, `keys.ts`, `shell.css`, `clip.css`, `fxedit.css`); Thanh tra `apps/client/src/ui/dienvo/inspect/` (`InspectBody`, `controls.tsx` + `num.ts`, `source.ts`, `KnobPanel`, `PresetPanel`, `LivePanel`, `ProbePanel`, `NotesPanel`, `ClipPanel`, `LayersPanel` + `focus.ts`, `LocoPanel` + `LocoStage`, `FxBenchPanel`, `FxEventPanel`, `FxMeterPanel`, `MonPanel`, `CamRoomPanel`, `EventLogPanel`, `BatchPanel`, `LabControls`, `selfCheck.ts`); Vật phẩm `apps/client/src/ui/dienvo/items/` (`ItemsPanel`, `ItemsInspector`, `TryOnPanel`, `ItemsLab`, `hooks.ts`); nhóm mô-đun Trận (`StatusBar`, `ShareButton`, `SceneGroup`, `ActionGroup`, `TimeGroup`, `HudGroup`, `SwordGroup`, `AnimGroup`, `UiGroup`, `GmGroup`, `CheckButton`, `Palette`, `share.ts`) |
 | `apps/client/dtlHotData.ts` | plugin Vite chỉ dev: nạp lại JSON tức thì (`dtl:data`), `/__lab/layout`, cổng JSON sống `/__dienvo/json` |
 | `apps/client/src/dienvoGate.test.ts` | chỉ `frameLoop.ts` được nạp phòng tập, ngay sau cổng DEV |
