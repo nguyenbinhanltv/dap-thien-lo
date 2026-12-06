@@ -1,4 +1,4 @@
-// Gán clip chiến đấu v4 cho sự kiện trận trên sân khấu idle (StageClipApi): ult_kiem/ult_the cho tuyệt chiêu cận chiến, dodge cho chiêu lướt,
+// Gán clip chiến đấu v4 cho sự kiện trận trên sân khấu idle (StageClipApi): pose kt_ult / ult_kiem cho tuyệt chiêu Kiếm tu, pose kt_* cho chiêu riêng, dodge cho chiêu lướt,
 // victory khi thắng, knockdown + get_up khi Ải Chủ đánh trúng nặng. Bảng ánh xạ ở `character/idleClips.ts` (SSOT docs/handbook/chr-v4.md).
 // Chỉ BỔ SUNG lên đường cũ (FxMsg/hit-react/chết): luôn trả false nên số/VFX/banner vẫn chạy như trước; chạy SAU đường cũ để clip ghi đè động tác IK.
 import { METHOD_SKILLS, SKILLS } from '@dtl/content';
@@ -8,8 +8,8 @@ import { idleClipFor, idleClipSeconds, idleClipTiming, type IdleSchool } from '.
 import type { V4Key } from '../character/tripoV4';
 import type { IdleSkillKind } from '@dtl/shared';
 
-/** Môn có clip ult/dodge riêng (cận chiến); hướng pháp dùng clip cast của mechFx. */
-const MELEE_SCHOOLS: ReadonlySet<string> = new Set(['kiem_tu', 'the_tu']);
+/** Hướng có clip chiêu/ult/dodge riêng (Kiếm tu); Lâm Thồn (`tuyet_thuc`) giữ động tác IK cũ cho chiêu. */
+const MELEE_SCHOOLS: ReadonlySet<string> = new Set(['kiem_tu']);
 
 const CAST = { cast: true } as const;
 

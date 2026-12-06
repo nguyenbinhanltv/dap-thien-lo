@@ -1,6 +1,6 @@
 // Nhân vật v4 (Tripo, `?chr=v4`): hai model Tripo 78 xương do người dùng sinh (nam `chr_v4_nam`, nữ `chr_v4_nu`) + thư viện clip chung `anim_tripo_v4`.
 // Dựng bằng cùng bộ máy với người chơi dạng `SkinnedPlayer` (clip nền theo `ClipMap`, động tác chiêu IK qua `withPoses`, kiếm lưng/tay, vệt kiếm), chỉ khác:
-//  - clip nền (đứng, thủ thế, đi, chạy, nhảy, bay, thiền, trúng đòn, chết, lướt) lấy từ clip Tripo;
+//  - clip nền (đứng, thủ thế, đi, chạy, trúng đòn, chết, lướt) lấy từ clip Tripo;
 //  - ba đòn thường của kiếm tu (`phi_kiem`, `_2`, `_3`) dùng clip Tripo `attack`/`attack_2`/`attack_3` đã cắt + đổi nhịp cho khung trúng rơi đúng `hitAt` của dữ liệu chiêu;
 //  - chiêu khác (kể cả giọng công pháp khác) vẫn là pose IK của K-5 (xương Tripo đã có trong bảng tên của `IkRig`);
 //  - một trang phục duy nhất mỗi giới (từ 01/12): không có bộ khác, tủ đồ hay nhuộm.
@@ -75,32 +75,19 @@ const CLIPS_BY = { m: CLIP_INFO.clips.nam, f: CLIP_INFO.clips.nu, lt: CLIP_INFO.
 export const clipsOf = (g: V4Key): Record<string, ClipMeta> => CLIPS_BY[g];
 export const CLIPS = CLIPS_BY.m;
 
-/** Đòn thường (kiếm tu; Thể tu cho sân khấu idle): id pose (giọng gốc) → clip Tripo. */
+/** Đòn thường kiếm tu: id pose (giọng gốc) → clip Tripo (bộ quyền Thể tu `fist_*` và clip niệm hướng pháp `cast*` đã gỡ 07/12). */
 export const V4_BASIC_POSES: Readonly<Record<string, string>> = {
   phi_kiem: 'attack',
   phi_kiem_2: 'attack_2',
   phi_kiem_3: 'attack_3',
-  // Thể tu (tay không): ba đòn quyền; chỉ sân khấu idle gọi (`IdleStage`), chiêu thường của game cũ không dùng.
-  the_quyen: 'fist_1',
-  the_quyen_2: 'fist_2',
-  the_quyen_3: 'fist_3',
-};
-
-/**
- * Niệm chiêu của hướng pháp ở sân khấu idle (Đan sư, Hồn tu, Cầm chế sư, Cổ tu, Lôi tu): id pose → [clip Tripo, giây tới khung ra chiêu, nhịp phát].
- * Chỉ sân khấu idle gọi (`game/idle/mechFx.ts#castPoseOf`); khung ra chiêu dồn về `hit` giây để trùng nhịp trúng của trận.
- */
-export const V4_CAST_POSES: Readonly<Record<string, readonly [clip: string, hit: number, rate: number]>> = {
-  cast_single: ['cast', 0.5, 1.5],
-  cast_aoe: ['cast_aoe', 0.7, 1.7],
-  cast_buff: ['cast_buff', 0.4, 1.3],
 };
 
 /**
  * Bộ animation Tu Tiên của Kiếm tu nam (kế hoạch `anim-tutien`, tắt bằng `?animx=0`): clip `kt_*` dựng pose-to-pose bằng IK (packages/content/data/poses/kt_*.json, không phụ thuộc
- * khung quay xương của asset). Nền (đứng/chạy/đả tọa) thay clip Tripo; clip chiêu phát qua `playClip` (sân khấu idle, `idleClips.ts`); đòn thường `phi_kiem` thay bằng `kt_atk1`.
+ * khung quay xương của asset). Nền đứng thay clip Tripo; clip chiêu phát qua `playClip` (sân khấu idle, `idleClips.ts`); đòn thường `phi_kiem` thay bằng `kt_atk1`.
+ * Đả tọa (`kt_meditate`) và chạy (`kt_run`) gỡ khỏi bảng 07/12: game idle không có trạng thái thiền, và cả nam lẫn nữ chạy bằng clip `run` của Tripo (lý do bên dưới).
  */
-export const KT_BASE = { idle: 'kt_idle', run: 'kt_run', meditate: 'kt_meditate' } as const;
+export const KT_BASE = { idle: 'kt_idle' } as const;
 /**
  * Trạng thái nền mà bộ kt thay clip Tripo, theo model. Kiếm tu NAM giữ clip `run` của Tripo (#C54): `kt_run` của nam có sải 0,35 m (Tripo `run` 0,92 m),
  * phải phát ~6,5× mới khớp 6 m/s nên bị kẹp 2,2× và bàn chân chống trượt tới 140–155% tốc độ thân ("trượt băng"); pose IK `kt_run` (bản `?chr=hi`)
@@ -109,10 +96,10 @@ export const KT_BASE = { idle: 'kt_idle', run: 'kt_run', meditate: 'kt_meditate'
  * Tripo `run` nữ có pha bay, thân đổ 36–38° như nam, quét 2,75 m/s ở 1× (refSpeed 2,84 khớp, phát ~2,1×), chân trụ trôi ngang nam (đo #C63).
  */
 const KT_BASE_STATES: Record<V4Key, readonly (keyof typeof KT_BASE)[]> = {
-  m: ['idle', 'meditate'],
-  lp: ['idle', 'meditate'],
-  f: ['idle', 'meditate'],
-  flp: ['idle', 'meditate'],
+  m: ['idle'],
+  lp: ['idle'],
+  f: ['idle'],
+  flp: ['idle'],
   lt: [],
   ltlp: [],
 };
@@ -151,16 +138,15 @@ export const KT_ALIASES: Readonly<Record<string, string>> = { enter_arena: 'kt_e
 /** Mốc trúng của đòn thường (giây) mà clip `kt_atk1` phải căn vào: trùng `skills.json` (windup 0,26). */
 const KT_ATK_HIT = 0.26;
 
-/** Trạng thái nền → clip Tripo; chiêu/niệm chú/rút-tra kiếm dùng pose IK (xem `withPoses`). */
+/**
+ * Trạng thái nền → clip Tripo; chiêu/niệm chú/rút-tra kiếm dùng pose IK (xem `withPoses`). Nhảy/bay/thiền không có clip Tripo (gỡ 07/12: game idle
+ * không vào các trạng thái đó): bay dùng pose IK của `withPoses`, nhảy/thiền lùi về đứng (`states.ts` FALLBACK).
+ */
 export const V4_CLIP_MAP: ClipMap = {
   idle: 'idle',
   combatIdle: 'idle_combat',
   walk: 'walk',
   run: 'run',
-  jump: 'jump',
-  fly: 'fly_idle',
-  sky: 'fly_idle',
-  meditate: 'meditate',
   hit: 'hit_light',
   death: 'death',
   dash: 'dodge',
@@ -296,17 +282,13 @@ export function templateOf(handle: AssetHandle, lib: AssetHandle, g: V4Key): Tem
     // Đòn thường kiếm tu bằng clip Tripo: giữ cùng thời gian chiêu (khung trúng 0,26 s) như pose IK mà chúng thay.
     const rig = IkRig.from(handle.scene);
     if (rig) {
-      const table: [string, string, number, number][] = [
-        ...Object.entries(V4_BASIC_POSES).map(([pid, clipName]): [string, string, number, number] => [pid, clipName, 0.26, V4_ATK_RATE]),
-        ...Object.entries(V4_CAST_POSES).map(([pid, [clipName, hit, rate]]): [string, string, number, number] => [pid, clipName, hit, rate]),
-      ];
-      for (const [pid, clipName, hit0, rate] of table) {
+      for (const [pid, clipName] of Object.entries(V4_BASIC_POSES)) {
         const src = base.get(clipName);
         const meta = CL[clipName];
         if (!src || meta?.hitAt === undefined) continue;
-        const full = basicAttackClip(src, `pose_${pid}`, meta.hitAt, hit0, rate);
+        const full = basicAttackClip(src, `pose_${pid}`, meta.hitAt, KT_ATK_HIT, V4_ATK_RATE);
         const pc: PoseClips = {
-          def: BASIC_DEF(pid, full.duration, hit0),
+          def: BASIC_DEF(pid, full.duration, KT_ATK_HIT),
           full,
           upper: maskClip(full, rig, 'upper'),
           lower: maskClip(full, rig, 'lower'),
@@ -800,7 +782,7 @@ export class TripoV4Players {
       }
     }
     const CL = clipsOf(k);
-    const runMeta = CL[t.clipMap.run ?? 'run'] ?? CL.run!; // số đo của clip chạy ĐANG dùng (clip `kt_run` Tripo, nếu một model dùng lại, có refSpeed riêng)
+    const runMeta = CL[t.clipMap.run ?? 'run'] ?? CL.run!; // số đo của clip chạy ĐANG dùng (một model đổi clip chạy thì có refSpeed riêng)
     const meta = runMeta;
     const player = new TripoV4Player(
       {

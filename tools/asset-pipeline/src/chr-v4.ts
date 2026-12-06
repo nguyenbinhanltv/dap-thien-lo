@@ -19,7 +19,7 @@ import { ROOT } from './config.js';
 import { TRIPO_FACE_DEG, bakeFacing } from './chr-tripo-facing.js';
 import { type Q, type V, type Rig, forward, qangle, qinv, qmul, qnorm, qrot, qslerp, vlerp, vsub } from './chr-v4-math.js';
 
-/** Mở đầu prompt Tripo → tên clip game (gợi ý khi `--list`). */
+/** Mở đầu prompt Tripo → tên clip game (gợi ý khi `--list`; chỉ clip game còn dùng, 07/12 gỡ nhóm không chế độ nào phát). */
 export const PROMPT_PREFIX: Array<[string, string]> = [
   ['Relaxed standing idle', 'idle'],
   ['Combat ready stance, standing upright', 'idle_combat'],
@@ -27,42 +27,36 @@ export const PROMPT_PREFIX: Array<[string, string]> = [
   ['Fast martial artist run', 'run'],
   ['Start in combat stance with right hand gripping', 'attack|attack_2'],
   ['Start in combat stance, powerful downward diagonal', 'attack_3'],
-  ['Start in combat stance, bring left hand up forming a two-finger', 'cast'],
   ['Start in combat stance, quick compact forward roll', 'dodge'],
   ['Start in combat stance, small flinch', 'hit_light'],
-  ['Start in combat stance, heavy hit to the chest', 'hit_heavy'],
   ['Start in combat stance, struck fatally', 'death'],
-  ['Standing vertical jump', 'jump'],
-  ['Seated in lotus', 'meditate'],
-  ['Standing balanced on a narrow flying sword', 'fly_idle'],
-  ['Start relaxed standing, reach right hand over the left hip', 'draw'],
-  ['Start in combat stance holding an invisible sword, flick the bl', 'sheathe'],
-  ['Start relaxed standing, bring right fist into the open left palm', 'emote_bow'],
 ];
 
 /** Clip lặp (khép vòng) và clip có khoảnh khắc đánh (hitAt). */
-export const LOOP_CLIPS = new Set(['idle', 'idle_combat', 'walk', 'run', 'fly_idle', 'meditate', 'stunned_loop', 'fly_hover', 'kt_idle', 'kt_run', 'kt_meditate', 'kt_idle_combat']);
-export const HIT_CLIPS = new Set(['attack', 'attack_2', 'attack_3', 'cast', 'fist_1', 'fist_2', 'fist_3', 'cast_aoe', 'cast_buff', 'ult_kiem', 'ult_the', 'ult_co_chi', 'tam_anh']);
-/** Lâm Thồn (`lt`): clip riêng sinh bằng Tripo text_to_motion + retarget lên đúng rig của nhân vật, ở `3d/nhan-vat/chr_lam_thon/tripo/clips/<file>`. Tên clip game → file. */
-export const LT_EXTRA_CLIPS: Record<string, string> = { ult_co_chi: 'co_chi.glb', fly_hover: 'hover.glb', tam_anh: 'tam_anh.glb' };
+export const LOOP_CLIPS = new Set(['idle', 'idle_combat', 'walk', 'run', 'stunned_loop', 'kt_idle', 'kt_idle_combat']);
+export const HIT_CLIPS = new Set(['attack', 'attack_2', 'attack_3', 'ult_kiem', 'ult_co_chi']);
+/**
+ * Lâm Thồn (`lt`): clip riêng sinh bằng Tripo text_to_motion + retarget lên đúng rig của nhân vật, ở `3d/nhan-vat/chr_lam_thon/tripo/clips/<file>`. Tên clip game → file.
+ * 07/12 thôi xuất `fly_hover` (hover.glb) và `tam_anh` (tam_anh.glb): game không phát; file nguồn giữ nguyên.
+ */
+export const LT_EXTRA_CLIPS: Record<string, string> = { ult_co_chi: 'co_chi.glb' };
 /**
  * Bộ animation Tu Tiên của Kiếm tu (nhóm `lp`): clip Tripo text_to_motion + retarget thẳng lên rig `rig_lp.glb` (cùng rig với model, khung chưa xoay hướng nên retarget sang rig đã `bakeFacing`),
  * ở `3d/nhan-vat/chr_v4_nam/tripo/clips/<file>`. `from`/`to`: cắt đoạn (giây); `noRoot`: bỏ chuyển dịch ngang của Hip (clip chạy của Tripo đi xa dần).
  */
 export const KT_EXTRA_CLIPS: Record<string, { file: string; from?: number; to?: number; noRoot?: boolean }> = {
   kt_idle: { file: 'kt_idle.glb' },
-  kt_run: { file: 'kt_run.glb', noRoot: true },
-  kt_meditate: { file: 'kt_meditate.glb', from: 2.2 },
+  // 07/12 thôi xuất `kt_run` (kt_run.glb, noRoot; Kiếm tu chạy bằng `run` của Tripo từ #C54) và `kt_meditate` (kt_meditate.glb, from 2,2 s; game idle không thiền).
 };
 export const KT_RIG = '3d/nhan-vat/chr_v4_nam/tripo/rig_lp.glb';
 /**
  * Clip riêng của Kiếm tu nữ (02/12): Tripo text_to_motion + retarget lên rig nữ low-poly `NU_RIG`, ở `3d/nhan-vat/chr_v4_nu/tripo/clips/<file>`.
- * Dùng cho cả hai nhóm nữ (`nulp`, `nu`), THAY clip cùng tên của nam (kt_idle/kt_run của nam lp, walk của rig v4 cũ). Các tên kt_* không có trong
+ * Dùng cho cả hai nhóm nữ (`nulp`, `nu`), THAY clip cùng tên của nam (kt_idle của nam lp, walk của rig v4 cũ). Các tên kt_* không có trong
  * thư viện nam (kt_idle_combat, kt_enter, kt_win, kt_hit_l, kt_death) thì client ưu tiên hơn pose IK cùng tên (`tripoV4.ts` templateOf).
  */
 export const NU_EXTRA_CLIPS: Record<string, { file: string; from?: number; to?: number; noRoot?: boolean }> = {
   kt_idle: { file: 'kt_idle.glb' },
-  kt_run: { file: 'kt_run.glb', noRoot: true },
+  // `kt_run` (kt_run.glb, noRoot) thôi xuất 07/12: nữ chạy bằng `run` của Tripo từ #C63.
   walk: { file: 'walk.glb', noRoot: true },
   kt_idle_combat: { file: 'kt_idle_combat.glb' },
   kt_enter: { file: 'kt_enter.glb' },
@@ -71,8 +65,8 @@ export const NU_EXTRA_CLIPS: Record<string, { file: string; from?: number; to?: 
   kt_death: { file: 'kt_death.glb' },
 };
 export const NU_RIG = '3d/nhan-vat/chr_v4_nu/tripo/rig_lp.glb';
-/** Clip đánh bằng hai tay: hitAt lấy theo tay nhanh nhất trong hai tay (còn lại: chỉ tay phải). */
-export const TWO_HAND_HITS = new Set(['cast', 'fist_1', 'fist_2', 'fist_3', 'cast_aoe', 'cast_buff', 'ult_the']);
+/** Clip đánh bằng hai tay: hitAt lấy theo tay nhanh nhất trong hai tay (còn lại: chỉ tay phải). Trống từ 07/12 (clip niệm/quyền hai tay đã gỡ). */
+export const TWO_HAND_HITS = new Set<string>();
 const FPS_DEFAULT = 30;
 const FPS_BY_CLIP: Record<string, number> = { idle: 15 };
 /** Track quay chỉ giữ khi lệch thế nghỉ quá ngưỡng này (độ). */
@@ -304,7 +298,7 @@ export async function buildChrV4(opts: { srcRoot: string; outDir: string; clipsP
   const have = (k: keyof typeof GROUPS): boolean => fs.existsSync(path.join(opts.srcRoot, '3d/nhan-vat', GROUPS[k].file));
   const donorFile = path.join(opts.srcRoot, '3d/nhan-vat/chr_v4_nam/tripo', NAM_DONOR);
   for (const g of (['nam', 'lp', 'lt', 'ltlp', 'nulp', 'nu'] as const).filter(have)) {
-    const lt = g === 'lt' || g === 'ltlp'; // Lâm Thồn (thường và low-poly) có thêm ba clip riêng
+    const lt = g === 'lt' || g === 'ltlp'; // Lâm Thồn (thường và low-poly) có thêm clip riêng `LT_EXTRA_CLIPS`
     const G = GROUPS[g];
     const nu = g === 'nu' || g === 'nulp'; // Kiếm tu nữ: thêm clip riêng `NU_EXTRA_CLIPS`
     const src0 = loadSource(await io.read(path.join(opts.srcRoot, '3d/nhan-vat', G.file)), G.face);

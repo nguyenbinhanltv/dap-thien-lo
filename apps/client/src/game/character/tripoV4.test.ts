@@ -101,7 +101,7 @@ describe('Lâm Thồn (khóa lt)', () => {
   it('asset, thư viện clip và chiều cao riêng', () => {
     expect(V4_MODELS.lt).toBe('chr_lam_thon');
     expect(V4_LIBS.lt).toBe('anim_tripo_lt');
-    expect(Object.keys(clipsOf('lt'))).toEqual(expect.arrayContaining(['idle', 'idle_combat', 'attack', 'ult_co_chi', 'fly_hover', 'tam_anh']));
+    expect(Object.keys(clipsOf('lt'))).toEqual(expect.arrayContaining(['idle', 'idle_combat', 'attack', 'ult_co_chi']));
     expect(clipsOf('lt').ult_co_chi!.duration).toBeGreaterThan(2);
   });
 });
@@ -111,22 +111,22 @@ describe('Kiếm tu nam low-poly (khóa lp, mặc định) và Lâm Thồn low-p
     expect(V4_MODELS.lp).toBe('chr_v4_nam_lp');
     expect(V4_LIBS.lp).toBe('anim_tripo_v4_nam_lp');
     expect(V4_HEIGHT.lp).toBe(V4_HEIGHT.m);
-    expect(Object.keys(clipsOf('lp'))).toEqual(expect.arrayContaining(['idle', 'run', 'attack', 'attack_2', 'attack_3', 'cast', 'knockdown', 'meditate']));
+    expect(Object.keys(clipsOf('lp'))).toEqual(expect.arrayContaining(['idle', 'run', 'attack', 'attack_2', 'attack_3', 'knockdown', 'kt_idle']));
     expect(clipsOf('lp').attack!.hitAt).toBeCloseTo(clipsOf('m').attack!.hitAt!, 1); // cùng clip nguồn nên cùng khoảnh khắc đánh
     expect(V4_MODELS.ltlp).toBe('chr_lam_thon_lp');
     expect(V4_LIBS.ltlp).toBe('anim_tripo_lt_lp');
-    expect(Object.keys(clipsOf('ltlp'))).toEqual(expect.arrayContaining(['idle', 'attack', 'ult_co_chi', 'fly_hover', 'tam_anh']));
+    expect(Object.keys(clipsOf('ltlp'))).toEqual(expect.arrayContaining(['idle', 'attack', 'ult_co_chi']));
   });
 });
 
 const haveLt = !!MANIFEST.assets[V4_MODELS.lt] && fs.existsSync(path.join(PUBLIC_ASSETS, MANIFEST.assets[V4_MODELS.lt]!.file)) && !!MANIFEST.assets[V4_LIBS.lt] && fs.existsSync(path.join(PUBLIC_ASSETS, MANIFEST.assets[V4_LIBS.lt]!.file));
 describe.skipIf(!haveLt)('Lâm Thồn: model + thư viện clip thật', () => {
-  it('dựng template: 78 xương, đủ clip game và 3 clip riêng, chiều cao hợp lý', async () => {
+  it('dựng template: 78 xương, đủ clip game và clip riêng ult_co_chi, chiều cao hợp lý', async () => {
     const [h, lib] = await Promise.all([cache.acquire(V4_MODELS.lt), cache.acquire(V4_LIBS.lt)]);
     const t = templateOf(h, lib, 'lt');
     expect(t.height).toBeGreaterThan(0.5);
     expect(t.height).toBeLessThan(1.5);
-    for (const name of ['idle', 'idle_combat', 'walk', 'run', 'attack', 'attack_2', 'attack_3', 'cast', 'ult_kiem', 'ult_co_chi', 'fly_hover', 'tam_anh']) expect(clipsOf('lt')[name], name).toBeDefined();
+    for (const name of ['idle', 'idle_combat', 'walk', 'run', 'attack', 'attack_2', 'attack_3', 'ult_kiem', 'ult_co_chi']) expect(clipsOf('lt')[name], name).toBeDefined();
   });
 });
 
@@ -140,7 +140,7 @@ describe.skipIf(!haveLp)('Kiếm tu nam low-poly: model + thư viện clip thậ
     expect(t.sword).not.toBeNull();
     expect(t.mat.length).toBeGreaterThan(0);
     for (const m of t.mat) expect(m.flatShading).toBe(true);
-    for (const name of ['idle', 'run', 'attack', 'attack_2', 'attack_3', 'cast']) expect(t.clips.some((c) => c.name === name), name).toBe(true);
+    for (const name of ['idle', 'run', 'attack', 'attack_2', 'attack_3']) expect(t.clips.some((c) => c.name === name), name).toBe(true);
     // bộ kt: các clip sân khấu gọi theo tên là pose kt (cùng thời lượng); `getup` để `knockdown()` nối được khâu đứng dậy
     for (const [name, id] of [['enter_arena', 'kt_enter'], ['stunned_loop', 'kt_stun'], ['knockdown', 'kt_knock'], ['get_up', 'kt_getup'], ['getup', 'kt_getup']] as const) {
       const c = t.clips.find((x) => x.name === name);
@@ -155,13 +155,13 @@ describe.skipIf(!haveLp)('Kiếm tu nam low-poly: model + thư viện clip thậ
 
 const haveLtLp = !!MANIFEST.assets[V4_MODELS.ltlp] && fs.existsSync(path.join(PUBLIC_ASSETS, MANIFEST.assets[V4_MODELS.ltlp]!.file)) && !!MANIFEST.assets[V4_LIBS.ltlp] && fs.existsSync(path.join(PUBLIC_ASSETS, MANIFEST.assets[V4_LIBS.ltlp]!.file));
 describe.skipIf(!haveLtLp)('Lâm Thồn low-poly: model + thư viện clip thật', () => {
-  it('dựng template: đổ bóng phẳng, đủ clip game và 3 clip riêng', async () => {
+  it('dựng template: đổ bóng phẳng, đủ clip game và clip riêng ult_co_chi', async () => {
     const [h, lib] = await Promise.all([cache.acquire(V4_MODELS.ltlp), cache.acquire(V4_LIBS.ltlp)]);
     const t = templateOf(h, lib, 'ltlp');
     expect(t.height).toBeGreaterThan(0.5);
     expect(t.height).toBeLessThan(1.5);
     for (const m of t.mat) expect(m.flatShading).toBe(true);
-    for (const name of ['idle', 'run', 'attack', 'cast', 'ult_co_chi', 'fly_hover', 'tam_anh']) expect(t.clips.some((c) => c.name === name), name).toBe(true);
+    for (const name of ['idle', 'run', 'attack', 'ult_co_chi']) expect(t.clips.some((c) => c.name === name), name).toBe(true);
     h.release();
     lib.release();
   });
@@ -382,12 +382,12 @@ describe.skipIf(!haveAsset(V4_MODELS.flp) || !haveAsset(V4_LIBS.flp))('Kiếm tu
 });
 
 describe.skipIf(!haveAsset(V4_MODELS.lp) || !haveAsset(V4_LIBS.lp))('Kiếm tu nam low-poly: chạy bằng clip Tripo `run` (#C54)', () => {
-  it('idle/thiền dùng kt_*, chạy dùng `run` Tripo (kt_run nam sải 0,35 m làm chân trượt) và đi có refSpeed riêng', async () => {
+  it('idle dùng kt_*, chạy dùng `run` Tripo (kt_run nam sải 0,35 m làm chân trượt, đã gỡ) và đi có refSpeed riêng', async () => {
     const [h, lib] = await Promise.all([cache.acquire(V4_MODELS.lp), cache.acquire(V4_LIBS.lp)]);
     const t = templateOf(h, lib, 'lp');
     expect(t.kt).toBe(true);
     expect(t.clipMap.idle).toBe('kt_idle');
-    expect(t.clipMap.meditate).toBe('kt_meditate');
+    expect(t.clipMap.meditate).toBeUndefined(); // thiền: lùi về đứng (`states.ts`), clip kt_meditate đã gỡ
     expect(t.clipMap.run).toBe('run');
     const players = new TripoV4Players(cache);
     let view: ReturnType<TripoV4Players['create']> = null;

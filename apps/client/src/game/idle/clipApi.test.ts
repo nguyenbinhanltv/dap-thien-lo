@@ -28,7 +28,7 @@ describe('StageClipApi', () => {
     t.play({ k: 'stun', idx: 0, sec: 0.8 });
     t.play({ k: 'stun', idx: 1, sec: 2 });
     expect(t.calls).toEqual(['clip:enter_arena:undefined', 'clip:stunned_loop:2.0']);
-    const f = setup('the_tu');
+    const f = setup('tuyet_thuc');
     f.play({ k: 'spawn', idx: 0 });
     expect(f.calls).toEqual([]); // chỉ kiếm tu có clip vào sân riêng
   });
@@ -39,13 +39,13 @@ describe('StageClipApi', () => {
     t.play({ k: 'end', winner: 'B' });
     expect(t.calls).toEqual(['clip:pose_kt_win:undefined']); // Kiếm tu: pose kt_win (fallback victory)
   });
-  it('tuyệt chiêu kiếm tu → kt_ult (pose), thể tu → ult_the; hướng pháp không', () => {
+  it('tuyệt chiêu kiếm tu → kt_ult (pose); Lâm Thồn và hướng khác không', () => {
     const a = setup('kiem_tu');
     a.play({ k: 'cast', idx: 0, skill: 'skl_ult_x', target: 1 });
     expect(a.calls[0]).toMatch(/^clip:pose_kt_ult/);
-    const b = setup('the_tu');
+    const b = setup('tuyet_thuc');
     b.play({ k: 'cast', idx: 0, skill: 'skl_ult_x', target: 1 });
-    expect(b.calls[0]).toMatch(/^clip:ult_the/);
+    expect(b.calls).toEqual([]);
     const c = setup('dan_su');
     c.play({ k: 'cast', idx: 0, skill: 'skl_ult_x', target: 1 });
     expect(c.calls).toEqual([]);
