@@ -155,6 +155,12 @@ export interface LabAnimPort {
   pose?(out: LabPose): LabPose;
   /** Dáng đi mỗi khung cho phòng di chuyển (DV2-2c): chân, chậu, đầu, ghim, độ duỗi, hướng ngực/vai/hông/lưỡi kiếm. Chỉ đọc, không cấp phát. */
   gait?(out: GaitRead): GaitRead;
+  /**
+   * Thư viện pose nướng LƯỜI pose có khung trúng (chỉ nướng khi game cần) nên `clips` chưa có chúng: `poseClips` liệt kê mọi clip `pose_<id>` (cả pose
+   * chưa nướng, không nướng gì), `bakePose` nướng và trả clip của một tên `pose_<id>` (danh mục clip của Diễn Võ Trường soi được mọi pose).
+   */
+  poseClips?(): { name: string; dur: number }[];
+  bakePose?(name: string): THREE.AnimationClip | undefined;
 }
 
 /** Sự kiện từ máy trạng thái chiêu (K-4), phát đúng khung hình: VFX, âm thanh, rung camera đăng ký ở đây (K-6, K-7). */

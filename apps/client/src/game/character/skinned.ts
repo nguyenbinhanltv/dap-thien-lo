@@ -9,7 +9,7 @@ import { ANIM_FX } from './animFx';
 import { ANIM_LAYERS, type GaitFoot, type GaitPt, type GaitRead, type LabPose, type LayerRead, putLayer } from './animLayers';
 import { backRunOf, FOOT_PIN, FootPin, IkRig, maskedPair, type PinFoot, slantOf } from './ikpose';
 import { RagRig } from './ragdollRig';
-import { type PoseClips, type PoseLibrary, libraryClips } from './poseLib';
+import { type PoseClips, type PoseLibrary, libraryClips, libraryPoseList } from './poseLib';
 import { type SpringDef, type SpringParams, SpringBones } from './spring';
 import { baseState, type CharState, type ClipMap, clipFor, LOCO_STATES, locomotionScale, MOVE_MIN } from './states';
 import { releaseRenderObjects } from '../../render/renderObjectRelease';
@@ -357,6 +357,8 @@ export class SkinnedCharacter implements CharacterView {
       layers: (out) => this.readLayers(out),
       pose: (out) => this.readPose(out),
       gait: (out) => this.readGait(out),
+      poseClips: () => (this.poses ? libraryPoseList(this.poses) : []),
+      bakePose: (name) => (name.startsWith('pose_') ? this.poses?.get(name.slice(5))?.full : undefined),
     };
   }
 

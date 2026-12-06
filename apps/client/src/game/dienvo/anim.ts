@@ -4,6 +4,7 @@
 import * as THREE from 'three/webgpu';
 import type { Game } from '../engine';
 import type { CharacterView, LabAnimPort } from '../character/view';
+import { ClipTour } from './clipTour';
 import { ClipLab, type LabBlend, type LabMarks, type LabModel, type LabShow, type LabState } from './clipLab';
 import type { MarkKind } from './clipMarks';
 import { dvSelection } from './selection';
@@ -38,6 +39,7 @@ export class AnimBench {
   private held: { action: THREE.AnimationAction; clip: THREE.AnimationClip; name: string; playing: boolean } | null = null;
   private muted = new Set<THREE.AnimationAction>();
   private labInst: ClipLab | null = null;
+  private tourInst: ClipTour | null = null;
 
   constructor(private readonly eng: Game) {}
 
@@ -46,6 +48,11 @@ export class AnimBench {
   /** Hàng soi ba model (dựng lười; viewer bật khi Soi một clip). */
   get lab(): ClipLab {
     return (this.labInst ??= new ClipLab(this.eng.scene));
+  }
+
+  /** "Phát lần lượt" của danh mục clip (mô-đun Nhân vật): soi lần lượt mọi clip của một nhân vật trên hàng soi. */
+  get tour(): ClipTour {
+    return (this.tourInst ??= new ClipTour());
   }
 
   /** Soi clip `clip` của hướng tu `owner` (như bấm clip ở Thư viện: sân sang Soi). */
@@ -212,6 +219,8 @@ export class AnimBench {
 
   dispose(): void {
     this.release();
+    this.tourInst?.stop();
+    this.tourInst = null;
     this.labInst?.dispose();
     this.labInst = null;
   }

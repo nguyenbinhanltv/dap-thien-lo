@@ -1,9 +1,10 @@
 import { useEffect, useState } from 'react';
 import { t } from '@dtl/content';
 import type { DienVoCtx } from '../../../game/dienvo/mount';
-import { LAB_MODELS, type LabShow } from '../../../game/dienvo/clipLab';
-import { clipNamesOf } from '../../../game/dienvo/library';
+import { LAB_MODELS, modelOfPath, type LabShow } from '../../../game/dienvo/clipLab';
+import { liveCatalog } from '../../../game/dienvo/clipCatalog';
 import { labModelName } from '../../../game/dienvo/viewer';
+import { ClipCatalog } from './ClipCatalog';
 import { LabControls, sec } from './LabControls';
 import '../shell/clip.css';
 
@@ -12,6 +13,7 @@ const SHOWS: readonly LabShow[] = ['all', ...LAB_MODELS];
 /**
  * Mục Clip của Thanh tra mô-đun Nhân vật (DV2-2a): khi Soi một clip, chọn hiện cả ba model hay một, hòa sang clip B (thời gian hòa + mốc bắt đầu),
  * chiều phát (xuôi/ngược), trạng thái từng model và danh sách mốc TRÚNG (dữ liệu) / CHẠM ĐẤT (suy) bấm để tua. Logic ở game/dienvo/clipLab.ts.
+ * Dưới cùng: danh mục MỌI clip của một nhân vật + "Phát lần lượt" (`ClipCatalog`).
  */
 export function ClipPanel({ ctx }: { ctx: DienVoCtx }) {
   const v = ctx.viewer;
@@ -27,18 +29,24 @@ export function ClipPanel({ ctx }: { ctx: DienVoCtx }) {
       for (const o of offs) o?.();
     };
   }, [v, lab]);
-  if (!v?.active || v.shown.kind !== 'clip') {
-    return v?.active ? (
-      <p className="dv-hint" data-testid="dienvo-clip-hint">
-        {t('dienvo.anim.pick_hint')}
-      </p>
-    ) : null;
+  if (!v?.active) return null;
+  if (v.shown.kind !== 'clip') {
+    return (
+      <>
+        <p className="dv-hint" data-testid="dienvo-clip-hint">
+          {t('dienvo.anim.pick_hint')}
+        </p>
+        <ClipCatalog ctx={ctx} model={v.shown.kind === 'char' ? modelOfPath(v.shown.id) : 'm'} current="" />
+      </>
+    );
   }
   const st = lab.state();
-  const owner = v.shown.owner === 'tuyet_thuc' ? 'tuyet_thuc' : 'kiem_tu';
-  const clips = clipNamesOf(owner).map((c) => c.name);
+  const g = modelOfPath(v.shown.owner);
+  // clip B / danh sách hòa: mọi clip của model đang soi (bảng clip thật nếu đã nạp)
+  const clips = liveCatalog(g, lab.clipsOf(g)).map((c) => c.name);
   const blend = st.blend;
   return (
+    <>
     <section className="dv-sec dv-ib" data-open="true" data-testid="dienvo-clip">
       <h4 className="dv-clip-h">{t('dienvo.anim.lab_title')}</h4>
       <div className="dv-panel dv-clip">
@@ -68,5 +76,7 @@ export function ClipPanel({ ctx }: { ctx: DienVoCtx }) {
         <p className="dv-hint">{t('dienvo.anim.marks_note')}</p>
       </div>
     </section>
+    <ClipCatalog ctx={ctx} model={g} current={v.shown.id} />
+    </>
   );
 }

@@ -1,5 +1,5 @@
 // Thư viện của Diễn Võ Trường (DV2-0b): cây đối tượng theo mô-đun, dựng từ dữ liệu THẬT (không liệt kê cứng) — chiêu theo hướng tu
-// (`idleSkillPool` + bộ chiêu Biển Quái `HORDE_KITS` + timeline FX `FX_TIMELINE`), nhân vật v4 + clip (`tripoV4Clips.json`), quái/tinh anh/đầu lĩnh
+// (`idleSkillPool` + bộ chiêu Biển Quái `HORDE_KITS` + timeline FX `FX_TIMELINE`), nhân vật v4 + mọi clip của ba model (`clipCatalog.ts`), quái/tinh anh/đầu lĩnh
 // (monsters.json) + Ải Chủ (`IDLE_BOSSES`), Đồ Phổ theo ô / phẩm chất / bộ (blueprints.json, qualities.json, sets.json), đấu trường + Ải của phòng tập.
 // Chọn một mục = đặt `dvSelection` (selection.ts); riêng `scene` thì áp cảnh luôn qua `Scene.set` có sẵn. Logic thuần, UI ở ui/dienvo/shell/Library.tsx.
 import { GLOSSARY, ITEM_SYS, MONSTERS, SETS, t } from '@dtl/content';
@@ -9,6 +9,8 @@ import { IDLE_GEAR_SLOTS } from '@dtl/shared';
 import CLIP_INFO from '../character/tripoV4Clips.json';
 import { FLAGS } from '../../base/flags';
 import { timelineIdsOf } from './layers';
+import { CLIP_CATS, CLIP_OWNER, clipCatalog, entrySub, useText } from './clipCatalog';
+import { LAB_MODELS } from './clipLab';
 import { dvSelection, type DvKind, type DvSel } from './selection';
 import { DV_ARENAS, DV_LEVEL_MAX, DV_PATHS, shareUrl, type DvArena, type DvPath, type Scene } from './scene';
 import { LIB_MODULES, type DvModule, type DvShell } from './modules';
@@ -104,15 +106,29 @@ export function clipNamesOf(p: DvPath): { name: string; dur: number; loop: boole
   return Object.entries(lib).map(([name, c]) => ({ name, dur: c.duration, loop: c.loop }));
 }
 
+/**
+ * Nhân vật: nhóm đầu là hai nhân vật (Soi trận thử), rồi MỌI clip của từng model v4 (Kiếm tu nam, nữ, Lâm Thồn) theo nhóm của danh mục clip
+ * (`clipCatalog.ts`: trạng thái nền / đòn thường / chiêu / tuyệt chiêu / phản ứng / vào sân–thắng / pose IK khác). Chủ mục clip = `CLIP_OWNER`.
+ */
 function charTree(): LibGroup[] {
-  return DV_PATHS.map((p) => ({
-    key: `char:${p}`,
-    label: pathName(p),
-    items: [
-      item('char', p, pathName(p), { sub: t('dienvo.lib.char_sub') }),
-      ...clipNamesOf(p).map((c) => item('clip', c.name, c.name, { owner: p, sub: t(c.loop ? 'dienvo.lib.clip_loop' : 'dienvo.lib.clip_once', { s: c.dur.toFixed(1) }) })),
-    ],
-  }));
+  const out: LibGroup[] = [{ key: 'char:chars', label: t('dienvo.clipcat.chars'), items: DV_PATHS.map((p) => item('char', p, pathName(p), { sub: t('dienvo.lib.char_sub') })) }];
+  for (const g of LAB_MODELS) {
+    const owner = CLIP_OWNER[g];
+    const cat = clipCatalog(g);
+    for (const c of CLIP_CATS) {
+      const list = cat.filter((e) => e.cat === c);
+      if (!list.length) continue;
+      out.push({
+        key: `char:${owner}:${c}`,
+        label: `${t(`dienvo.anim.model.${g}`)} · ${t(`dienvo.clipcat.cat.${c}`)}`,
+        items: list.map((e) => {
+          const uses = e.uses.map(useText).join(' · ');
+          return item('clip', e.name, e.name, { owner, sub: uses ? `${uses} — ${entrySub(e)}` : entrySub(e), hay: [e.of ?? '', uses].join(' ') });
+        }),
+      });
+    }
+  }
+  return out;
 }
 
 function monsterTree(): LibGroup[] {

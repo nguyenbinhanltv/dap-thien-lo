@@ -14,11 +14,13 @@ import type { DvCamRoom } from './camRoom';
 import type { DvShot } from './shot';
 import { DV_API_VERSION, DvApiError, type DvApi, type DvApiErrCode, type DvHelpRow, type DvKnobRow, type DvPickResult } from './apiTypes';
 import type { DienVoCtx } from './mount';
+import { CLIP_OWNER, liveCatalog } from './clipCatalog';
+import { LAB_MODELS, type LabModel } from './clipLab';
 
 /** Phần ngữ cảnh API cần (test dựng giả). */
 export type ApiCtx = Pick<
   DienVoCtx,
-  'stage' | 'act' | 'live' | 'meters' | 'time' | 'shell' | 'field' | 'viewer' | 'lib' | 'select' | 'probe' | 'tune' | 'presets' | 'mon' | 'fx' | 'loco' | 'scene'
+  'stage' | 'act' | 'live' | 'meters' | 'time' | 'shell' | 'field' | 'viewer' | 'lib' | 'select' | 'probe' | 'tune' | 'presets' | 'mon' | 'fx' | 'loco' | 'scene' | 'anim'
 >;
 
 export interface ApiDeps {
@@ -72,6 +74,7 @@ export const HELP: readonly DvHelpRow[] = [
   { cmd: 'run.probe(ms?)', group: 'run', async: true, desc: 'bộ đo (lần chạy thành B)', alias: 'probe.run' },
   { cmd: 'run.restart()', group: 'run', async: true, desc: 'phát lại từ đầu', alias: 'time.restart' },
   { cmd: 'run.check()', group: 'run', async: true, desc: 'bắt đầu Kiểm toàn bộ (tải lại trang giữa chừng; kết quả: read.check())' },
+  { cmd: 'run.clipTour(m|f|lt?, { names? })', group: 'run', async: true, desc: 'Phát lần lượt mọi clip của một nhân vật trên hàng soi (Soi), trả từng bước' },
   { cmd: 'read.state()', group: 'read', async: false, desc: 'chế độ sân, mô-đun, lựa chọn, trận, Transport' },
   { cmd: 'read.meters()', group: 'read', async: false, desc: 'số đo chân (fps, CPU, draw, tam giác)', alias: 'meters()' },
   { cmd: 'read.probe()', group: 'read', async: false, desc: 'tb/p95/max A|B của bộ đo', alias: 'probe.summary' },
@@ -79,6 +82,7 @@ export const HELP: readonly DvHelpRow[] = [
   { cmd: 'read.last()', group: 'read', async: false, desc: 'kết quả gần nhất của mọi loại việc' },
   { cmd: 'read.mon()', group: 'read', async: false, desc: 'trạng thái quái đang soi', alias: 'mon.state' },
   { cmd: 'read.check()', group: 'read', async: false, desc: 'kết quả Kiểm toàn bộ gần nhất', alias: '__dienvoCheck' },
+  { cmd: 'read.clips(m|f|lt?)', group: 'read', async: false, desc: 'danh mục mọi clip của nhân vật: nhóm, nguồn, độ dài, lặp, chỗ game dùng, dự phòng / không phát' },
   { cmd: 'shot.cell({ scale?, type?, quality? })', group: 'shot', async: true, desc: 'ảnh ô sân → { dataUrl, w, h }' },
   { cmd: 'shot.full(o?)', group: 'shot', async: true, desc: 'ảnh cả canvas → { dataUrl, w, h }' },
   { cmd: 'shot.blob(o?)', group: 'shot', async: true, desc: 'ảnh dạng Blob (trong trang)' },
@@ -133,6 +137,11 @@ export function makeDvApi(ctx: ApiCtx, d: ApiDeps): DvApi {
   const fx = (cmd: string) => ctx.fx ?? fail('unavailable', cmd, 'bàn thử FX chỉ có ở sân khấu phát lại (Soi), không có ở Chơi tay / Biển Quái / ?dienvo=gm');
   const loco = (cmd: string) => ctx.loco ?? fail('unavailable', cmd, 'Phòng di chuyển chỉ có ở Chơi tay / Biển Quái (?dienvo=1&play=action|horde)');
   const lib = (): DvLibrary => ctx.lib;
+  const labModel = (cmd: string, g: unknown): LabModel => {
+    if (g === undefined) return 'm';
+    if (!LAB_MODELS.includes(g as LabModel)) fail('bad_arg', cmd, `model '${String(g)}' không có (${LAB_MODELS.join(' | ')})`);
+    return g as LabModel;
+  };
 
   /** Chờ Soi dựng xong lựa chọn `s` (Soi dựng lại khi chọn; Chơi tay thì trang tải lại nên không chờ). */
   const waitSoi = async (cmd: string, s: DvSel, timeoutMs: number): Promise<void> => {
@@ -326,6 +335,16 @@ export function makeDvApi(ctx: ApiCtx, d: ApiDeps): DvApi {
           const r = d.check();
           return { ...r, note: 'Kiểm toàn bộ tải lại trang ở bước Chơi tay rồi tự chạy tiếp; đọc kết quả bằng __dienvo.read.check() khi xong' };
         }),
+      clipTour: (model, o = {}) =>
+        guard('run.clipTour', async () => {
+          const g = labModel('run.clipTour', model);
+          if (!ctx.viewer) fail('unavailable', 'run.clipTour', 'hàng soi clip chỉ có ở sân khấu phát lại (Soi), không có ở Chơi tay / Biển Quái / ?dienvo=gm');
+          const lab = ctx.anim.lab;
+          const all = liveCatalog(g, lab.clipsOf(g)).map((e) => e.name);
+          const names = o.names ? o.names.filter((n) => all.includes(n)) : all;
+          if (o.names && names.length !== o.names.length) fail('not_found', 'run.clipTour', `model '${g}' không có clip: ${o.names.filter((n) => !all.includes(n)).join(', ')}`);
+          return ctx.anim.tour.start(g, CLIP_OWNER[g], names, { select: (n, owner) => select('run.clipTour', 'clip', n, owner), lab });
+        }),
     },
     read: {
       state: () => ({
@@ -363,6 +382,12 @@ export function makeDvApi(ctx: ApiCtx, d: ApiDeps): DvApi {
       }),
       mon: () => ctx.mon.state(),
       check: () => d.checkResult(),
+      clips: (model) =>
+        guardSync('read.clips', () => {
+          const g = labModel('read.clips', model);
+          const real = ctx.anim.lab.clipsOf(g);
+          return { model: g, owner: CLIP_OWNER[g], live: real.length > 0, clips: liveCatalog(g, real) };
+        }),
     },
     shot: {
       cell: (o = {}) => guard('shot.cell', () => d.shot.take({ ...o, region: 'cell' })),
