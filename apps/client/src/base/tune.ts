@@ -1,15 +1,16 @@
 /**
  * Sổ núm `tunables()` (Diễn Võ Trường 2.0, DV2-1a): hằng số PHẦN HÌNH của client (animation, thân, lò xo, camera, VFX…) khai một lần ở cấp
- * module, đọc trực tiếp mỗi khung như object thường, và chỉnh sống được ở Thanh tra của phòng tập (`?dienvo=1`, chỉ bản dev).
+ * module, đọc trực tiếp mỗi khung như object thường, và chỉnh sống được ở Thanh tra của phòng tập (trang `/dienvo`, chỉ bản dev).
  *
  * - `tunables(nhóm, spec)` trả object SỐNG `{khóa: giá trị}`; nơi dùng đọc `O.khóa` mỗi khung (không cấp phát). Bản dev có phòng tập: object
  *   được đăng ký vào `tuneRegistry`, sửa trong sổ = ghi đè thuộc tính của chính object đó. Ngoài phòng tập / bản build: object hằng, không có sổ
  *   (nhánh sổ bị loại khỏi bundle vì `import.meta.env.DEV` = false).
+ * - Sổ do entry của trang Diễn Võ bật bằng `enableTuneRegistry()` TRƯỚC khi nạp mã game (núm khai ở cấp module chỉ vào sổ nếu sổ đã có lúc module
+ *   chạy); game không biết phòng tập, không ai gọi hàm này ở trang game.
  * - KHÔNG khai núm cho mô phỏng / timing / thưởng (`packages/shared`): sổ này chỉ đổi hình ở máy dev, không bao giờ đổi kết quả trận.
  * - Tên nhóm theo mô-đun Thanh tra: `anim.*` → Nhân vật, `vfx.*` → Chiêu, `mon.*` → Quái, `cam.*`/`stage.*` → Trận.
  * Hướng dẫn thêm núm: `docs/handbook/dien-vo-truong.md` mục "Sổ núm".
  */
-import { FLAGS } from './flags';
 import { logger } from './log';
 
 export type KnobVal = number | boolean | string | readonly [number, number, number];
@@ -157,10 +158,21 @@ function makeRegistry(): Internal {
   };
 }
 
-const internal: Internal | null = import.meta.env.DEV && FLAGS.dienvo ? makeRegistry() : null;
+let internal: Internal | null = null;
 
-/** Sổ núm: chỉ có ở bản dev trong phòng tập (`?dienvo=1`); null ở mọi nơi khác (giá trị không bao giờ bị đổi ngoài phòng tập). */
-export const tuneRegistry: TuneRegistry | null = internal;
+/** Sổ núm: chỉ có ở bản dev trong phòng tập (trang `/dienvo`); null ở mọi nơi khác (giá trị không bao giờ bị đổi ngoài phòng tập). Liên kết sống (ESM). */
+export let tuneRegistry: TuneRegistry | null = null;
+
+/**
+ * Bật sổ núm (chỉ bản dev). Entry trang Diễn Võ gọi một lần TRƯỚC khi `import()` mã game; núm khai trước lúc bật không vào sổ.
+ * Trả sổ (null ở bản build: thân hàm bị loại vì `import.meta.env.DEV` = false).
+ */
+export function enableTuneRegistry(): TuneRegistry | null {
+  if (!import.meta.env.DEV) return null;
+  internal ??= makeRegistry();
+  tuneRegistry = internal;
+  return internal;
+}
 
 /**
  * Gọi ở cấp module. Trả object SỐNG đọc trực tiếp mỗi khung (không cấp phát).

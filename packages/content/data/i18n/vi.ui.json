@@ -1237,6 +1237,8 @@
   "ui.pill.q1": "Trung phẩm",
   "ui.pill.q2": "Thượng phẩm",
   "dienvo.title": "Diễn Võ Trường",
+  "dienvo.page.connecting": "Đang nối server dev, đăng nhập tài khoản thử…",
+  "dienvo.page.loading": "Đang dựng sân khấu…",
   "dienvo.hide": "Thu gọn",
   "dienvo.show": "Mở",
   "dienvo.hint": "Phòng tập (bản dev). F3 thu gọn bảng; 1/2/3 thu gọn Thư viện/Thanh tra/Thanh thời gian (Chơi tay: Alt+1/2/3); Ctrl/⌘+K tìm nhanh. Chỉ xem, không ghi gì lên nhân vật thật.",

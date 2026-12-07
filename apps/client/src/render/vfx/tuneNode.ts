@@ -1,5 +1,5 @@
 // Hằng số shader chỉnh sống ở phòng tập (DV2-3b): núm số của sổ `tunables()` (base/tune.ts) đưa vào đồ thị TSL.
-// - Bản dev CÓ phòng tập (`?dienvo=1`, sổ núm tồn tại): mỗi núm MỘT `uniform` dùng chung cho mọi vật liệu, đổi giá trị khi sổ báo đổi (không tốn gì mỗi khung).
+// - Bản dev CÓ phòng tập (`/dienvo`, sổ núm tồn tại): mỗi núm MỘT `uniform` dùng chung cho mọi vật liệu, đổi giá trị khi sổ báo đổi (không tốn gì mỗi khung).
 // - Bản build và dev ngoài phòng tập: trả CHÍNH con số, nên đồ thị node y hệt hằng số cũ (không thêm uniform, chuỗi node không đổi); nhánh uniform nằm
 //   sau `import.meta.env.DEV` nên bị loại khỏi bundle.
 import { renderGroup, uniform } from 'three/tsl';

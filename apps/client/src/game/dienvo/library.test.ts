@@ -137,7 +137,7 @@ describe('Thư viện: dữ liệu thật', () => {
     expect(lib.item.find((g) => g.key === 'item:quality')!.items.length).toBe(ITEM_SYS.qualities.length);
     expect(lib.item.find((g) => g.key === 'item:set')!.items.length).toBe(SETS.length);
   });
-  it('`?dienvo=gm`: cây Trận rỗng (không ghi đè trận của server)', () => {
+  it('`/dienvo?gm=1`: cây Trận rỗng (không ghi đè trận của server)', () => {
     expect(buildLibrary({ gm: true }).battle).toEqual([]);
   });
 });
@@ -272,7 +272,7 @@ describe('Thư viện: chọn', () => {
     await applyScene(ctxOf([], {}, act), HORDE_SCENE);
     expect(knobs.horde).toBe(true);
     const urls: string[] = [];
-    (globalThis as { location?: unknown }).location ??= { href: 'http://localhost:5173/?dienvo=1' };
+    (globalThis as { location?: unknown }).location ??= { href: 'http://localhost:5173/dienvo' };
     await applyScene(ctxOf([]), HORDE_SCENE, (u) => urls.push(u));
     expect(new URL(urls[0]!).searchParams.get('play')).toBe('horde');
   });

@@ -1,7 +1,7 @@
 // Chế độ sân của Diễn Võ Trường (DV2-0c): Soi (mặc định: một đối tượng trên nền đo) · Phát lại (đấu trường cũ, `IdleStage`) · Chơi tay (`ActionStage`) · Biển Quái (horde).
 // Soi và Phát lại cùng chạy trên `IdleStage` nên đổi qua lại tại chỗ; Chơi tay/Biển Quái là sân khấu khác loại: tải lại trang với URL tương ứng.
-// URL cũ có tham số cảnh (`scene.ts`, `?lab=…`, `play=action|horde`, `?dienvo=gm`, `?crowd=`) vẫn mở đúng chế độ cũ; chỉ `?dienvo=1` trơn mới vào Soi.
-import { SCENARIO_KEYS, SOI_KEYS, shareUrl, type Scenario } from './scene';
+// URL có tham số cảnh (`scene.ts`, `?lab=…`, `play=action|horde`, `?gm=1`, `?crowd=`) mở đúng chế độ cũ; chỉ `/dienvo` trơn mới vào Soi.
+import { SCENARIO_KEYS, SOI_KEYS, onDvPage, shareUrl, type Scenario } from './scene';
 import type { DvKind, DvSel } from './selection';
 
 export const DV_FIELDS = ['soi', 'replay', 'action', 'horde'] as const;
@@ -15,7 +15,7 @@ export const onReplayStage = (f: DvField): boolean => f === 'soi' || f === 'repl
 /** Chế độ sân theo URL lúc mở. */
 export function fieldFromQuery(search: string): DvField {
   const q = new URLSearchParams(search);
-  if (q.get('dienvo') === 'gm') return 'replay';
+  if (q.get('gm') === '1') return 'replay';
   const play = q.get('play');
   if (play === 'horde') return 'horde';
   if (play === 'action') return 'action';
@@ -40,15 +40,13 @@ export function selFromQuery(search: string): DvSel | null {
 }
 
 /**
- * URL mở thẳng chế độ `f` (link chia sẻ, đổi chế độ cần tải trang). Giữ tham số không thuộc cảnh (renderer, chr, fxq, auto…); luôn `dienvo=1&mute=1`.
+ * URL mở thẳng chế độ `f` (link chia sẻ, đổi chế độ cần tải trang) trên trang `/dienvo`. Giữ tham số không thuộc cảnh (renderer, chr, fxq, auto…); luôn `mute=1`.
  * Soi: bỏ mọi tham số cảnh, ghi `sel`/`owner`. Phát lại: kịch bản `s` (Chơi tay → Hình nộm). Chơi tay/Biển Quái: kịch bản `s` + `play=action|horde`.
  */
 export function fieldUrl(href: string, f: DvField, s: Scenario, sel: DvSel | null): string {
   if (f === 'soi') {
-    const u = new URL(href);
+    const u = onDvPage(new URL(href));
     for (const k of [...SCENARIO_KEYS, ...SOI_KEYS, 'crowd', 'crowdMon', 'crowdLod', 'pvp', 'tower']) u.searchParams.delete(k);
-    u.searchParams.set('dienvo', '1');
-    u.searchParams.set('mute', '1');
     if (sel && SOI_KINDS.includes(sel.kind)) {
       u.searchParams.set('sel', `${sel.kind}:${sel.id}`);
       if (sel.owner) u.searchParams.set('owner', sel.owner);

@@ -37,6 +37,19 @@ type Page = 'home' | ShellTab | 'stage' | 'settings';
 const TAB_ICON = { cultivate: 'tu', challenge: 'thu', forge: 'luyen', trial: 'thi', shop: 'bao' } as const;
 
 /**
+ * Chỉ HUD của sân khấu (không thanh trên, không dock 5 tab, không trang tab): cho trang công cụ dev (Diễn Võ `/dienvo`) cần HUD trận/chơi tay
+ * của game mà không có vỏ idle. Cùng lựa chọn HUD như `IdleApp`.
+ */
+export function StageHud({ api = idleApi() }: { api?: IdleApi }) {
+  return (
+    <div className="idle-ui idle-app" data-testid="idle-stage-hud">
+      <LinkBanner api={api} />
+      {FLAGS.play === 'action' ? <PlayHud api={api} /> : <BattleHud api={api} variant="home" />}
+    </div>
+  );
+}
+
+/**
  * Vỏ UI của game idle (`?game=idle`), U1 của đề xuất UI/UX 30/11: thanh trên (cài đặt, hồ sơ, Linh Thạch, Đạo Bài), thanh dưới 5 tab
  * (Tu Luyện · Thiên Thử · Luyện Bảo · Thí Luyện · Bảo Các) với tab chọn phóng to / khóa / Chấm Báo, thanh Khoáng luôn hiện, toast nhắc việc,
  * và trang tab là cột giữa (≤ 700 px: toàn màn) đè lên sân khấu tối. Thí Luyện = trang chủ (chỉ có sân khấu + HUD trận).

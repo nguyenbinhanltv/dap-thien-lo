@@ -1,4 +1,4 @@
-// Lệnh GM idle cho phòng tập (DV-8). Server quyết định mọi thứ: client chỉ gửi ý định `idle.gm` (`window.__idleGm`, do `ui/idle/remote.ts` gắn khi `?dienvo=gm`),
+// Lệnh GM idle cho phòng tập (DV-8). Server quyết định mọi thứ: client chỉ gửi ý định `idle.gm` (`window.__idleGm`, do `ui/idle/remote.ts` gắn khi `/dienvo?gm=1`),
 // server kiểm `IDLE_DEV_GM` (tắt ở production), kiểm tham số và ghi sổ cái kind `gm`. Không có đường nào khác ghi vào nhân vật.
 import { IDLE_GM_CMDS, type IdleGmCmd } from '@dtl/shared';
 
@@ -38,7 +38,7 @@ export const GM_CMD_NAMES: readonly IdleGmCmd[] = GM_CMDS.map((c) => c.cmd);
 export type GmResult = { ok: true } | { ok: false; err: string };
 type GmFn = (cmd: string, n?: number, id?: string) => Promise<{ ok?: boolean; err?: string }>;
 
-/** Có kênh GM không (chỉ khi nối server thật với `?dienvo=gm`). */
+/** Có kênh GM không (chỉ khi nối server thật với `/dienvo?gm=1`). */
 export const gmAvailable = (): boolean => typeof (window as unknown as { __idleGm?: GmFn }).__idleGm === 'function';
 
 /** Kiểm tham số theo bảng; trả mã lỗi i18n-able hoặc null nếu hợp lệ. */

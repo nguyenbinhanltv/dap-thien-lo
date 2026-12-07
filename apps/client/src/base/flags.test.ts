@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { FLAG_DOCS, readFlags } from './flags';
+import { FLAG_DOCS, isDienvoPath, readFlags } from './flags';
 
 describe('cờ ?style (mặc định Thủy Mặc)', () => {
   it('mặc định thuymac; goc = không style; giá trị lạ (kể cả dahoa đã bỏ) = mặc định', () => {
@@ -71,27 +71,36 @@ describe('cờ ?chr (low-poly mặc định, ?chr=hi bản thường)', () => {
   });
 });
 
-describe('cờ ?dienvo (phòng tập, chỉ dev)', () => {
-  it('?crowd (spike Biển Quái H0) chỉ có hiệu lực cùng ?dienvo=1, kẹp 0–1000', () => {
+describe('trang Diễn Võ Trường /dienvo (phòng tập, chỉ dev)', () => {
+  const DV = '/dienvo';
+  it('?crowd (spike Biển Quái H0) chỉ có hiệu lực trên trang /dienvo, kẹp 0–1000', () => {
     expect(readFlags('?crowd=300')).toMatchObject({ crowd: 0, crowdMon: null, crowdLod: 1 });
-    expect(readFlags('?dienvo=1&crowd=300&crowdMon=mon_soi_xam&crowdLod=2')).toMatchObject({ crowd: 300, crowdMon: 'mon_soi_xam', crowdLod: 2 });
-    expect(readFlags('?dienvo=1&crowd=99999').crowd).toBe(1000);
-    expect(readFlags('?dienvo=1&crowd=abc&crowdLod=7')).toMatchObject({ crowd: 0, crowdLod: 1 });
+    expect(readFlags('?dienvo=1&crowd=300')).toMatchObject({ crowd: 0, crowdMon: null, crowdLod: 1 });
+    expect(readFlags('?crowd=300&crowdMon=mon_soi_xam&crowdLod=2', DV)).toMatchObject({ crowd: 300, crowdMon: 'mon_soi_xam', crowdLod: 2 });
+    expect(readFlags('?crowd=99999', DV).crowd).toBe(1000);
+    expect(readFlags('?crowd=abc&crowdLod=7', DV)).toMatchObject({ crowd: 0, crowdLod: 1 });
   });
 
-  it('?dienvo=1 và ?lab=dienvo bật phòng tập và ngầm bật idleMock; mặc định tắt', () => {
+  it('chỉ đường dẫn /dienvo bật phòng tập (ngầm bật idleMock); ?dienvo=1 / ?lab=dienvo trên trang game không bật gì', () => {
     expect(readFlags('').dienvo).toBe(false);
     expect(readFlags('').idleMock).toBe(false);
-    expect(readFlags('?dienvo=1').dienvo).toBe(true);
-    expect(readFlags('?dienvo=1').idleMock).toBe(true);
-    expect(readFlags('?lab=dienvo').dienvo).toBe(true);
-    expect(readFlags('?dienvo=0').dienvo).toBe(false);
+    expect(readFlags('?dienvo=1').dienvo).toBe(false);
+    expect(readFlags('?dienvo=1').idleMock).toBe(false);
+    expect(readFlags('?lab=dienvo').dienvo).toBe(false);
+    expect(readFlags('?dienvo=gm').dienvoGm).toBe(false);
+    for (const p of ['/dienvo', '/dienvo/', '/dienvo.html']) expect(readFlags('', p)).toMatchObject({ dienvo: true, dienvoGm: false, idleMock: true });
+    for (const p of ['/', '/index.html', '/dienvox', '/a/dienvo']) expect(readFlags('', p).dienvo).toBe(false);
+    expect(isDienvoPath('/dienvo')).toBe(true);
+    expect(isDienvoPath('/')).toBe(false);
   });
-  it('phòng tập phát lại, trừ đấu trường Chơi tay (?dienvo=1&play=action); ?dienvo=gm luôn phát lại', () => {
-    expect(readFlags('?dienvo=1').play).toBe('idle');
-    expect(readFlags('?dienvo=1&play=action').play).toBe('action');
-    expect(readFlags('?dienvo=1&play=action').idleMock).toBe(true);
-    expect(readFlags('?dienvo=gm&play=action').play).toBe('idle');
-    expect(readFlags('?dienvo=1&lab=x&play=action').play).toBe('action');
+  it('phòng tập phát lại, trừ đấu trường Chơi tay (?play=action); ?gm=1 nối server thật, luôn phát lại', () => {
+    expect(readFlags('', DV).play).toBe('idle');
+    expect(readFlags('?play=action', DV).play).toBe('action');
+    expect(readFlags('?play=action', DV).idleMock).toBe(true);
+    expect(readFlags('?gm=1', DV)).toMatchObject({ dienvo: true, dienvoGm: true, idleMock: false, play: 'idle' });
+    expect(readFlags('?gm=1&play=action', DV).play).toBe('idle');
+    expect(readFlags('?gm=1&play=horde', DV).horde).toBe(false);
+    expect(readFlags('?lab=x&play=action', DV).play).toBe('action');
+    expect(readFlags('?play=horde', DV)).toMatchObject({ horde: true, play: 'action', idleMock: true });
   });
 });

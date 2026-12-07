@@ -10,7 +10,7 @@ const resultText = (r: DvResult): string => (r === 'live' ? t('dienvo.status.liv
 
 /**
  * Thanh trạng thái gọn (Đ2): đấu trường · hướng tu · cấp · chiêu · hạt giống · kết quả · thời lượng; dòng dưới là nhãn trận đang phát (`dienvo-run`).
- * `?dienvo=gm`: nhãn trận server đẩy + kết quả + thời lượng (không có kịch bản cục bộ). DV2-0a: nằm đầu Thanh tra của mô-đun Trận.
+ * `/dienvo?gm=1`: nhãn trận server đẩy + kết quả + thời lượng (không có kịch bản cục bộ). DV2-0a: nằm đầu Thanh tra của mô-đun Trận.
  */
 export function StatusBar({ ctx }: { ctx: DienVoCtx }) {
   const [l, setL] = useState<DvLive>(() => live(ctx));

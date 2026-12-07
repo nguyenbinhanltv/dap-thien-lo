@@ -212,7 +212,7 @@ function itemTree(): LibGroup[] {
 let cache: DvLibrary | null = null;
 
 /**
- * Dựng toàn bộ Thư viện (một lần, nhớ lại). `?dienvo=gm` (sân khấu phát trận của server): cây Trận rỗng vì áp cảnh sẽ ghi đè trận server.
+ * Dựng toàn bộ Thư viện (một lần, nhớ lại). `/dienvo?gm=1` (sân khấu phát trận của server): cây Trận rỗng vì áp cảnh sẽ ghi đè trận server.
  */
 export function buildLibrary(o: { gm?: boolean } = {}): DvLibrary {
   if (cache && !o.gm) return cache;

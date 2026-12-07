@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from 'react';
 import { ROOM_IDLE } from '@dtl/shared';
 import { FLAGS } from '../../base/flags';
 import { Game } from '../../game/engine';
-import { IdleApp } from './IdleApp';
+import { IdleApp, StageHud } from './IdleApp';
 import { type IdleApi, createLocalIdleApi, idleApi, setIdleApi } from './api';
 import { demoState, isDemoKind } from './demo';
 import { createMockSect, sectMockKind } from './sect/sectMock';
@@ -36,7 +36,8 @@ function mockApi(): IdleApi {
   return api;
 }
 
-export function IdleRoot({ show = true, onSettled }: { show?: boolean; onSettled?: () => void }) {
+/** `hudOnly`: chỉ HUD sân khấu (`StageHud`), không vỏ idle; trang công cụ dev Diễn Võ dùng. */
+export function IdleRoot({ show = true, onSettled, hudOnly = false }: { show?: boolean; onSettled?: () => void; hudOnly?: boolean }) {
   const [api, setApi] = useState<IdleApi | null>(() => (FLAGS.idleMock ? mockApi() : null));
   const [failed, setFailed] = useState(false);
   useEffect(() => {
@@ -86,5 +87,5 @@ export function IdleRoot({ show = true, onSettled }: { show?: boolean; onSettled
         </p>
       </div>
     );
-  return <IdleApp api={api} />;
+  return hudOnly ? <StageHud api={api} /> : <IdleApp api={api} />;
 }

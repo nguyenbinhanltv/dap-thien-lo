@@ -239,7 +239,7 @@ describe('bước Bộ chỉnh của Kiểm toàn bộ (abCheck)', () => {
       src,
       undo,
       press: () => void (pending = p.toggle()),
-      url: () => scenarioUrl('http://localhost:5391/?dienvo=1', DEFAULT_SCENARIO, null, p.snapshot()),
+      url: () => scenarioUrl('http://localhost:5391/dienvo', DEFAULT_SCENARIO, null, p.snapshot()),
       wait: () => pending.then(() => undefined),
     });
     expect(r).toEqual({ ok: true, why: [], knob: 'anim.footPin/liftOn' });
@@ -285,7 +285,8 @@ describe('xuất bản vá + URL kịch bản', () => {
     const url = scenarioUrl('http://localhost:5391/?renderer=webgl2&tune=cu&sel=x', s, { kind: 'skill', id: 'kiem_1', owner: 'kiem_tu' }, snap);
     const u = new URL(url);
     expect(u.searchParams.get('renderer')).toBe('webgl2');
-    expect(u.searchParams.get('dienvo')).toBe('1');
+    expect(u.pathname).toBe('/dienvo');
+    expect(u.searchParams.has('dienvo')).toBe(false);
     expect(scenarioFromQuery(u.search)).toEqual(s);
     const back = urlState(u.search);
     expect(back.sel).toEqual({ kind: 'skill', id: 'kiem_1', owner: 'kiem_tu' });
@@ -298,11 +299,11 @@ describe('xuất bản vá + URL kịch bản', () => {
     expect(urlState(forged.search).snap).toEqual({ k: snap.k });
     expect(u.searchParams.get('tune')).toMatch(/^[A-Za-z0-9_-]+$/);
     // không lệch gốc, không chọn: URL không có `tune`/`sel`
-    const plain = new URL(scenarioUrl('http://localhost:5391/?dienvo=1', s, null, { k: {} }));
+    const plain = new URL(scenarioUrl('http://localhost:5391/dienvo', s, null, { k: {} }));
     expect(plain.searchParams.has('tune')).toBe(false);
     expect(plain.searchParams.has('sel')).toBe(false);
     // URL cũ
-    expect(urlState('?dienvo=1&lab=boss&stage=ai_nk_1')).toEqual({ sel: null, snap: null });
+    expect(urlState('?lab=boss&stage=ai_nk_1')).toEqual({ sel: null, snap: null });
     expect(decodeSnap('!!')).toBeNull();
     expect(decodeSnap(encodeSnap({ k: {} }).slice(0, 3))).toBeNull();
     expect(decodeSnap('x'.repeat(20_000))).toBeNull();

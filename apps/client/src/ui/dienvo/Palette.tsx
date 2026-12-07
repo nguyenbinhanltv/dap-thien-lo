@@ -21,7 +21,7 @@ async function buildEntries(ctx: DienVoCtx): Promise<PalEntry[]> {
   const gClip = t('dienvo.pal.g_clip');
   const gCanh = t('dienvo.pal.g_scene');
   const gLenh = t('dienvo.pal.g_cmd');
-  // `?dienvo=gm`: sân khấu phát trận của server, không được đổi bằng kịch bản cục bộ (Scene.apply ghi đè stage.next)
+  // `/dienvo?gm=1`: sân khấu phát trận của server, không được đổi bằng kịch bản cục bộ (Scene.apply ghi đè stage.next)
   const GM = FLAGS.dienvoGm;
   const cat = await loadCatalog();
   const { path, level } = ctx.scene.s;

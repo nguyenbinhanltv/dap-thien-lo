@@ -114,16 +114,19 @@ interface Flags {
   hordeFill: number;
   /** `?dotpha=<cấp>`: xem thử màn Đột Phá cảnh giới (ui/idle/DotPha.tsx) vào cảnh giới của cấp đó ngay khi mở, phát lại sau mỗi lần tắt; chỉ trình diễn. */
   dotpha: number | null;
-  /** `?dienvo=1` (hoặc `?lab=dienvo`): phòng tập Diễn Võ Trường (client-only, ngầm bật `idleMock`). CHỈ bản dev (`import.meta.env.DEV`); bản build luôn false nên code phòng tập bị loại khỏi bundle. */
+  /**
+   * Đang ở TRANG QUẢN TRỊ Diễn Võ Trường (`/dienvo`, entry riêng `apps/client/dienvo.html`; ngầm bật `idleMock`). Chỉ bản dev và chỉ theo đường dẫn trang:
+   * trang game (`/`) luôn false, kể cả có `?dienvo=1` (bản dev chuyển hướng URL cũ sang `/dienvo` ở vite.config.ts). Bản build không có trang này.
+   */
   dienvo: boolean;
   /**
    * `?swordStyle=thuymac|donghua|khackim|uminh`: ép phong cách kiếm Long Uyên của Kiếm tu (ghi đè "Phong cách kiếm" ở Cài đặt, để chụp ảnh/so 4 phong cách);
    * null = theo Cài đặt (mặc định Thủy Mặc). Danh sách khóa trùng `LONG_UYEN_STYLE_KEYS` (render/weapons/longUyen/styles.ts, test kiểm).
    */
   swordStyle: SwordStyleFlag | null;
-  /** `?dienvo=gm`: phòng tập nối SERVER THẬT (không `idleMock`) để dùng lệnh GM idle trên tài khoản thử (server cần `IDLE_DEV_GM=1`). Chỉ dev; ngầm bật `dienvo`. */
+  /** `/dienvo?gm=1`: phòng tập nối SERVER THẬT (không `idleMock`) để dùng lệnh GM idle trên tài khoản thử (server cần `IDLE_DEV_GM=1`). Chỉ trên trang `/dienvo`. */
   dienvoGm: boolean;
-  /** `?crowd=<n>` (0–1000, chỉ cùng `?dienvo=1`, chỉ dev): spike Biển Quái H0, sinh n quái giả vẽ bằng VAT + một draw call (`docs/handbook/horde.md`). 0 = tắt. */
+  /** `?crowd=<n>` (0–1000, chỉ trên trang `/dienvo`, chỉ dev): spike Biển Quái H0, sinh n quái giả vẽ bằng VAT + một draw call (`docs/handbook/horde.md`). 0 = tắt. */
   crowd: number;
   /** `?crowdMon=<id quái>`: loại quái của bầy (mặc định sói xám `mon_soi_xam`); null = mặc định. */
   crowdMon: string | null;
@@ -193,13 +196,23 @@ export const FLAG_DOCS: Readonly<Record<string, { scope: 'user' | 'diag' | 'test
   dye: { scope: 'test', doc: 'màu áo mặc định ở màn tạo nhân vật' },
   zoom: { scope: 'test', doc: '0.5–3: nhân khoảng cách camera bám theo của sân khấu chơi tay (thử khung xa cho Biển Quái)' },
   hordeFill: { scope: 'test', doc: '1–480 (cùng ?play=horde): giữ sân luôn đủ n quái lính để đo (pnpm shots horde)' },
-  crowd: { scope: 'test', doc: '0–1000 (chỉ dev, cùng ?dienvo=1): spike Biển Quái H0, bầy quái giả vẽ bằng VAT; kèm crowdMon=<id quái>, crowdLod=0|1|2 (docs/handbook/horde.md)' },
+  crowd: { scope: 'test', doc: '0–1000 (chỉ dev, trên trang /dienvo): spike Biển Quái H0, bầy quái giả vẽ bằng VAT; kèm crowdMon=<id quái>, crowdLod=0|1|2 (docs/handbook/horde.md)' },
 };
 
 /** Chuỗi truy vấn hiện tại; không có `location` (test node) thì `?style=goc` để test không dính style mặc định Thủy Mặc. */
 export function currentSearch(): string {
   return typeof location === 'undefined' ? '?style=goc' : location.search;
 }
+
+/** Đường dẫn trang hiện tại; không có `location` (test node) thì `/` (trang game). */
+export function currentPath(): string {
+  return typeof location === 'undefined' ? '/' : location.pathname;
+}
+
+/** Đường dẫn của trang quản trị Diễn Võ Trường (entry riêng `apps/client/dienvo.html`, chỉ có ở `vite serve`). */
+export const DIENVO_PATH = '/dienvo';
+/** `/dienvo`, `/dienvo/`, `/dienvo.html` là trang Diễn Võ. */
+export const isDienvoPath = (path: string): boolean => /^\/dienvo(?:\.html|\/)?$/.test(path);
 
 /** Tham số URL hiện tại. Nơi DUY NHẤT trong client được dựng `URLSearchParams` từ `location`. */
 export function urlParams(search: string = currentSearch()): URLSearchParams {
@@ -217,13 +230,16 @@ function styleOf(v: string | null): Flags['style'] {
   return v === 'thuymac' ? v : DEFAULT_STYLE;
 }
 
-/** Đọc cờ URL (game duy nhất là idle; `?game=` đã bỏ ở W4). */
-export function readFlags(search: string): Flags {
+/**
+ * Đọc cờ URL (game duy nhất là idle; `?game=` đã bỏ ở W4). `path` = đường dẫn trang: phòng tập Diễn Võ là trang riêng `/dienvo` (chỉ bản dev),
+ * cờ của nó (`dienvo`, `dienvoGm`, `crowd*`) chỉ bật ở đó.
+ */
+export function readFlags(search: string, path: string = '/'): Flags {
   const q = new URLSearchParams(search);
   const style = styleOf(q.get('style'));
   const dev = import.meta.env?.DEV === true;
-  const dienvoGm = dev && q.get('dienvo') === 'gm';
-  const dienvo = dienvoGm || (dev && (q.get('dienvo') === '1' || q.get('lab') === 'dienvo'));
+  const dienvo = dev && isDienvoPath(path);
+  const dienvoGm = dienvo && q.get('gm') === '1';
   // Biển Quái chạy trên sân khấu chơi tay; không áp cho phòng tập nối server thật, phòng thử, trận thử phát lại, trang xem UI
   const horde = q.get('play') === 'horde' && !dienvoGm && !q.has('lab') && q.get('pvp') !== '1' && !q.has('tower') && !q.has('ui');
   const zoom = Number(q.get('zoom'));
@@ -231,7 +247,7 @@ export function readFlags(search: string): Flags {
     mute: q.get('mute') === '1',
     idleMock: q.get('idle') === 'mock' || (dienvo && !dienvoGm),
     // mặc định chơi tay; phòng thử (`?lab=`), trận thử phát lại (`?pvp=1`, `?tower=`) và trang xem UI (`?ui=`) luôn phát lại;
-    // phòng tập Diễn Võ phát lại, trừ đấu trường Chơi tay (`?dienvo=1&play=action`, Đ3; không áp cho `?dienvo=gm`)
+    // phòng tập Diễn Võ (`/dienvo`) phát lại, trừ đấu trường Chơi tay (`/dienvo?play=action`, Đ3; không áp cho `/dienvo?gm=1`)
     play: horde ? 'action' : dienvo ? (!dienvoGm && q.get('play') === 'action' ? 'action' : 'idle') : q.get('play') === 'idle' || q.has('lab') || q.get('pvp') === '1' || q.has('tower') || q.has('ui') ? 'idle' : 'action',
     horde,
     zoom: zoom >= 0.5 && zoom <= 3 ? zoom : 1,
@@ -285,4 +301,4 @@ export function readFlags(search: string): Flags {
 }
 
 /** Cờ của lần nạp trang này (đọc một lần). */
-export const FLAGS: Readonly<Flags> = readFlags(currentSearch());
+export const FLAGS: Readonly<Flags> = readFlags(currentSearch(), currentPath());

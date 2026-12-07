@@ -32,6 +32,7 @@ import { updateDaFocus } from './daFocus';
 import { updateDaMood } from './daMood';
 import type { Game } from '../engine';
 import { logger } from '../../base/log';
+import { stageHooks } from './stageHooks';
 
 const renderLog = logger('render');
 const loadLog = logger('load');
@@ -288,10 +289,12 @@ function startIdleStage(eng: Game): void {
       const p = new URLSearchParams(location.search);
       // Server thật: sân khấu mở bằng chính trận đầu server đẩy (tự cày Ải 1 cho người mới); chỉ khi quá lâu mới dùng trận thử.
       const first = FLAGS.idleMock ? null : await feed.waitFirstBattle(idleApi, 8000);
-      // Phòng thử thuần client (W2c, chỉ dev + `?idle=mock`): `?lab=<id chiêu>` hoặc `?lab=boss&stage=<Ải>&tier=<Tầng>` (xem docs/handbook/dien-vo-truong.md)
-      const labOn = import.meta.env.DEV && FLAGS.idleMock && (p.get('lab') !== null || FLAGS.dienvo);
+      // Phòng thử thuần client (W2c, chỉ dev + `?idle=mock`): `?lab=<id chiêu>` hoặc `?lab=boss&stage=<Ải>&tier=<Tầng>` (xem docs/handbook/dien-vo-truong.md);
+      // trang công cụ dev gắn móc `localLab` (stageHooks.ts) thì luôn dựng trận thử cục bộ
+      const hooks = import.meta.env.DEV ? stageHooks() : null;
+      const labOn = import.meta.env.DEV && FLAGS.idleMock && (p.get('lab') !== null || !!hooks?.localLab);
       const labOpts = (): import('../idle/mock').LabOpts => {
-        const l = p.get('lab') === 'dienvo' ? '' : (p.get('lab') ?? '');
+        const l = p.get('lab') ?? '';
         const boss = l === 'boss';
         return {
           path: p.get('path') ?? 'kiem_tu',
@@ -317,7 +320,7 @@ function startIdleStage(eng: Game): void {
         stage.myPath = () => idleApi().view()?.path;
         stage.myLevel = () => idleApi().view()?.level;
         eng.idle = stage;
-        if (import.meta.env.DEV && FLAGS.dienvo) void import('../dienvo/mount').then((m) => !eng.disposed && m.mountDienVo(eng, stage));
+        if (import.meta.env.DEV) hooks?.onIdleStage?.(eng, stage);
         if (labOn) {
           // lặp lại đúng thử nghiệm đó khi hết trận; `__idleLab.run({...})` đổi thử nghiệm tại chỗ (console/Playwright)
           let cur = labOpts();
@@ -350,8 +353,8 @@ function startActionStage(eng: Game): void {
   void (async () => {
     try {
       const p = new URLSearchParams(location.search);
-      // phòng tập Diễn Võ, đấu trường Chơi tay (`?dienvo=1&play=action`, Đ3) và tham số thử: luôn trận thử cục bộ (cả Biển Quái)
-      if (FLAGS.idleMock && (FLAGS.dienvo || ACTION_LAB_KEYS.some((k) => p.has(k)))) return await startActionLab(eng, p);
+      // trang công cụ dev (móc `localLab`, stageHooks.ts) và tham số thử: luôn trận thử cục bộ (cả Biển Quái)
+      if (FLAGS.idleMock && ((import.meta.env.DEV && !!stageHooks()?.localLab) || ACTION_LAB_KEYS.some((k) => p.has(k)))) return await startActionLab(eng, p);
       // Biển Quái (`?play=horde`, H5): cùng vòng server như chơi tay (`idle.action.start` với `horde: true`): server dựng kế hoạch, cấp token, tự tính thưởng
       const [{ ActionLoop }, { idleApi }] = await Promise.all([import('../action/actionLoop'), import('../../ui/idle/api')]);
       // server thật: đợi API hub idle (IdleRoot nối room rồi mới đặt); quá lâu thì thôi (UI tự báo lỗi kết nối)
@@ -385,8 +388,8 @@ async function startActionLab(eng: Game, p: URLSearchParams): Promise<void> {
   const stg = new ActionStage(eng, plan, { path });
   stg.next = async () => localPlan({ ...opts, seed: ++seed });
   eng.idle = stg;
-  // Diễn Võ Trường (Đ3): bảng phòng tập gắn trên sân khấu chơi tay (núm dev chỉ ở client; `next` do phòng tập thay)
-  if (import.meta.env.DEV && FLAGS.dienvo) void import('../dienvo/mount').then((m) => !eng.disposed && m.mountDienVoAction(eng, stg));
+  // trang công cụ dev (stageHooks.ts) gắn bảng của nó lên sân khấu chơi tay (núm dev chỉ ở client; `next` do trang đó thay)
+  if (import.meta.env.DEV) stageHooks()?.onActionStage?.(eng, stg);
 }
 
 function updateCamera(eng: Game, dt: number): void {

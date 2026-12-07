@@ -4,7 +4,7 @@ import { assetUrl } from '../../../base/assetBase';
 /**
  * Tranh mực VẼ TAY của vỏ Diễn Võ Trường (DV2-V2): tranh Codex đã tách nền thành WebP trong suốt (`tools/codex-assets/dienvo-deco.mjs`),
  * nằm trên R2 qua sổ khóa như mọi asset, manifest RIÊNG `assets/art/dienvo.json` (không vào `art.json` của game). Chỉ phòng tập đọc
- * manifest này, và chỉ khi vỏ mở (bản dev, `?dienvo=1`); ảnh tải khi chỗ dùng xuất hiện. Thiếu manifest/ảnh hoặc ảnh lỗi thì giữ
+ * manifest này, và chỉ khi vỏ mở (bản dev, `/dienvo`); ảnh tải khi chỗ dùng xuất hiện. Thiếu manifest/ảnh hoặc ảnh lỗi thì giữ
  * tranh SVG thủ tục (`Deco.tsx`) làm dự phòng; SVG cũng hiện trong lúc ảnh đang tải.
  */
 export type DecoId = 'mountains' | 'bamboo' | 'pine' | 'corner' | 'paper';

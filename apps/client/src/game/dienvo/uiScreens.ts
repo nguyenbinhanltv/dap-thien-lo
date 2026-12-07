@@ -32,10 +32,10 @@ export function uiScreenQuery(k: DvUiScreen, level: number): Record<string, stri
   }
 }
 
-/** URL trang xem (giữ `renderer`/`style` của trang hiện tại để so cùng nền). */
+/** URL trang xem (trang game `/`, giữ `renderer`/`style` của trang hiện tại để so cùng nền). */
 export function uiScreenUrl(href: string, k: DvUiScreen, level: number): string {
   const cur = new URL(href);
-  const u = new URL(cur.origin + cur.pathname);
+  const u = new URL(cur.origin + '/');
   u.searchParams.set('ui', 'idle');
   u.searchParams.set('mute', '1');
   for (const keep of ['renderer', 'style']) {

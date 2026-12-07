@@ -31,7 +31,7 @@ const cmdLabel = (c: string): string =>
 
 const errLabel = (e: string): string => (e === 'n_range' ? t('dienvo.gm.e_n_range') : e === 'id_required' ? t('dienvo.gm.e_id') : e === 'gm_off' ? t('dienvo.gm.e_off') : e === 'no_channel' ? t('dienvo.gm.e_channel') : `${t('dienvo.gm.e_other')}: ${e}`);
 
-/** Nhóm GM (chỉ khi `?dienvo=gm` nối server thật có `IDLE_DEV_GM=1`): server quyết định, ghi sổ cái kind `gm`; UI chỉ gửi ý định. */
+/** Nhóm GM (chỉ khi `/dienvo?gm=1` nối server thật có `IDLE_DEV_GM=1`): server quyết định, ghi sổ cái kind `gm`; UI chỉ gửi ý định. */
 export function GmGroup() {
   const [def, setDef] = useState<GmCmdDef>(GM_CMDS[0]!);
   const [n, setN] = useState(def.def);
