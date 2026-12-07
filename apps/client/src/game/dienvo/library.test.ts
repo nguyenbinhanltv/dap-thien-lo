@@ -7,14 +7,22 @@ import { LAB_MODELS } from './clipLab';
 import {
   FAV_G,
   HORDE_SCENE,
+  OPEN_KEY,
+  OPEN_TREE_MARK,
   RECENT_G,
+  allGroups,
   allItems,
   applyScene,
   buildLibrary,
+  charNodeKey,
+  charNodeOf,
   clipNamesOf,
   findItem,
+  groupItems,
+  groupPath,
   libFavKey,
   libRows,
+  loadOpen,
   loadSel,
   moduleOfKind,
   persistSelection,
@@ -59,8 +67,8 @@ describe('Thư viện: dữ liệu thật', () => {
   it('mỗi mô-đun có cây không rỗng (Kiểm để trống), nhóm nào cũng có mục, nhãn đã dịch', () => {
     for (const m of LIB_MODULES) {
       expect(lib[m].length, m).toBeGreaterThan(0);
-      for (const g of lib[m]) {
-        expect(g.items.length, g.key).toBeGreaterThan(0);
+      for (const g of allGroups(lib[m])) {
+        expect(groupItems(g).length, g.key).toBeGreaterThan(0);
         expect(g.label).not.toMatch(/^dienvo\./);
         for (const it of g.items) expect(it.label, it.key).not.toMatch(/^(dienvo|skill|mon)\./);
       }
@@ -70,7 +78,7 @@ describe('Thư viện: dữ liệu thật', () => {
   it('khóa mục và khóa nhóm duy nhất trong cả Thư viện', () => {
     const keys = allItems(lib).map((x) => x.item.key);
     expect(new Set(keys).size).toBe(keys.length);
-    const gk = LIB_MODULES.flatMap((m) => lib[m].map((g) => g.key));
+    const gk = LIB_MODULES.flatMap((m) => allGroups(lib[m]).map((g) => g.key));
     expect(new Set(gk).size).toBe(gk.length);
   });
   it('mọi id tồn tại trong dữ liệu gốc; loại mục khớp mô-đun', () => {
@@ -92,22 +100,32 @@ describe('Thư viện: dữ liệu thật', () => {
     expect(withFx.length).toBeGreaterThan(5);
     for (const { item } of withFx) for (const id of item.fx!) expect(FX_TIMELINE.has(id), id).toBe(true);
   });
-  it('Nhân vật: hai nhân vật v4, rồi MỌI clip của ba model theo nhóm danh mục (đủ clip Tripo đang hiển thị)', () => {
+  it('Nhân vật: hai nhân vật v4, rồi cây ba cấp nhân vật → nhóm clip → clip (đủ clip Tripo đang hiển thị, dòng có độ dài)', () => {
     expect(lib.char[0]!.items.map((i) => `${i.kind}:${i.id}`)).toEqual(['char:kiem_tu', 'char:tuyet_thuc']);
+    expect(lib.char.slice(1).map((g) => g.key)).toEqual(LAB_MODELS.map((g) => charNodeKey(CLIP_OWNER[g])));
     for (const g of LAB_MODELS) {
       const owner = CLIP_OWNER[g];
-      const groups = lib.char.filter((x) => x.key.startsWith(`char:${owner}:`));
-      expect(groups.map((x) => x.key.split(':')[2])).toEqual(CLIP_CATS.filter((c) => groups.some((x) => x.key.endsWith(`:${c}`))));
-      const ids = groups.flatMap((x) => x.items.map((i) => i.id));
+      const node = lib.char.find((x) => x.key === charNodeKey(owner))!;
+      expect(node.items).toEqual([]);
+      const groups = node.groups!;
+      expect(groups.map((x) => x.key)).toEqual(CLIP_CATS.filter((c) => groups.some((x) => x.key === `char:${owner}:${c}`)).map((c) => `char:${owner}:${c}`));
+      // nhãn nhóm con không lặp tên nhân vật (đã ở nút cha)
+      for (const x of groups) expect(x.label).not.toContain(node.label);
+      const ids = groupItems(node).map((i) => i.id);
       expect(new Set(ids).size).toBe(ids.length);
       expect([...ids].sort()).toEqual([...expectedClipNames(g)].sort());
-      for (const x of groups) for (const i of x.items) expect(i.owner).toBe(owner);
+      for (const i of groupItems(node)) {
+        expect(i.owner).toBe(owner);
+        expect(i.meta, i.key).toMatch(/\d+,\d/);
+      }
     }
     for (const p of ['kiem_tu', 'tuyet_thuc'] as const) {
       const owner = p === 'kiem_tu' ? CLIP_OWNER.m : CLIP_OWNER.lt;
-      const ids = new Set(lib.char.filter((x) => x.key.startsWith(`char:${owner}:`)).flatMap((x) => x.items.map((i) => i.id)));
+      const ids = new Set(groupItems(lib.char.find((x) => x.key === charNodeKey(owner))!).map((i) => i.id));
       for (const c of clipNamesOf(p)) expect(ids.has(c.name), `${p}:${c.name}`).toBe(true);
     }
+    // chiêu mượn clip ghi "(mượn tạm)" ở dòng phụ
+    expect(groupItems(lib.char[1]!).some((i) => i.sub.includes('(mượn tạm)'))).toBe(true);
   });
   it('Quái: thường / tinh anh / đầu lĩnh / Ải Chủ theo dữ liệu', () => {
     expect(lib.monster.map((g) => g.key)).toEqual(['monster:normal', 'monster:elite', 'monster:boss', 'monster:ac']);
@@ -144,6 +162,76 @@ describe('Thư viện: dòng của cây', () => {
     expect(rows.filter((r) => r.g.key === FAV_G && r.t === 'i').length).toBe(1);
     expect(rows.find((r) => r.t === 'g' && r.g.key === RECENT_G)).toMatchObject({ open: false });
     expect(rows.filter((r) => r.t === 'i').length).toBe(1);
+  });
+});
+
+describe('Thư viện: cây nhiều cấp', () => {
+  const nam = charNodeKey(CLIP_OWNER.m);
+  const lt = charNodeKey(CLIP_OWNER.lt);
+  it('dòng có cấp + nhóm cha; nút gập ẩn cả nhánh; số đếm = mục cả nhánh', () => {
+    const shut = libRows(lib.char, '', new Set(), [], []);
+    expect(shut.map((r) => (r.t === 'g' ? r.g.key : 'i'))).toEqual(lib.char.map((g) => g.key));
+    expect(shut.every((r) => r.t === 'g' && r.depth === 0 && r.parent === '')).toBe(true);
+    const node = lib.char.find((g) => g.key === nam)!;
+    expect(shut.find((r) => r.g.key === nam)).toMatchObject({ n: groupItems(node).length });
+    // mở nút mà nhóm con gập: chỉ thấy nhóm con (cấp 1); mở thêm một nhóm con: thấy clip (cấp 2)
+    const sub = node.groups![0]!;
+    const rows = libRows(lib.char, '', new Set([nam]), [], []);
+    const subs = rows.filter((r) => r.parent === nam);
+    expect(subs.map((r) => r.t === 'g' && r.g.key)).toEqual(node.groups!.map((g) => g.key));
+    expect(subs.every((r) => r.t === 'g' && r.depth === 1 && !r.open)).toBe(true);
+    const deep = libRows(lib.char, '', new Set([nam, sub.key]), [], []);
+    const clips = deep.filter((r) => r.t === 'i');
+    expect(clips.length).toBe(sub.items.length);
+    expect(clips.every((r) => r.depth === 2 && r.parent === sub.key)).toBe(true);
+    // nhóm con mở nhưng nút cha gập: vẫn ẩn
+    expect(libRows(lib.char, '', new Set([sub.key]), [], []).some((r) => r.t === 'i')).toBe(false);
+  });
+  it('tìm xuyên cấp: nhánh khớp tự mở, nhãn tổ tiên cũng khớp ("lam thon attack")', () => {
+    const rows = libRows(lib.char, 'lam thon attack', new Set(), [], []);
+    const items = rows.filter((r) => r.t === 'i');
+    expect(items.length).toBeGreaterThan(0);
+    expect(items.every((r) => r.t === 'i' && r.it.owner === CLIP_OWNER.lt && r.it.id.startsWith('attack'))).toBe(true);
+    expect(rows.filter((r) => r.t === 'g').every((r) => r.t === 'g' && r.open)).toBe(true);
+    expect(rows[0]).toMatchObject({ t: 'g', depth: 0, g: { key: lt }, n: items.length });
+    // từ khóa chỉ có ở clip: mọi nút nhân vật có clip đó đều hiện
+    const all = libRows(lib.char, 'ult_kiem', new Set(), [], []);
+    expect(new Set(all.filter((r) => r.t === 'g' && r.depth === 0).map((r) => r.g.key)).size).toBe(LAB_MODELS.length);
+    expect(libRows(lib.char, 'zzzqqq', new Set(), [], [])).toEqual([]);
+  });
+  it('groupPath: đường nhóm tổ tiên của mục; ★ nhận cả clip ở cấp sâu', () => {
+    const it = findItem(lib, 'clip', 'attack', CLIP_OWNER.lt)!;
+    expect(groupPath(lib.char, it.key)).toEqual([lt, `char:${CLIP_OWNER.lt}:basic`]);
+    expect(groupPath(lib.char, 'clip:khong_co:x')).toEqual([]);
+    const rows = libRows(lib.char, '', new Set([FAV_G]), [libFavKey(it)], []);
+    expect(rows[1]).toMatchObject({ t: 'i', it: { key: it.key }, depth: 1, parent: FAV_G });
+  });
+  it('nhóm mở mặc định: CHỈ nút nhân vật đang chọn (nhóm clip trong đó mở sẵn)', () => {
+    const empty = mem();
+    const s = loadOpen(lib, null, empty);
+    expect(s.has(nam)).toBe(true);
+    expect(s.has(lt)).toBe(false);
+    expect(s.has(OPEN_TREE_MARK) && s.has(FAV_G) && s.has('char:chars')).toBe(true);
+    for (const g of lib.char.find((x) => x.key === nam)!.groups!) expect(s.has(g.key)).toBe(true);
+    const s2 = loadOpen(lib, { kind: 'clip', id: 'idle', owner: CLIP_OWNER.lt }, empty);
+    expect([s2.has(nam), s2.has(lt)]).toEqual([false, true]);
+    expect(charNodeOf({ kind: 'char', id: 'tuyet_thuc' })).toBe(lt);
+    expect(charNodeOf({ kind: 'char', id: 'kiem_tu' })).toBe(nam);
+  });
+  it('tập nhóm mở cũ (Thư viện phẳng): khóa nhóm cũ vẫn dùng, mở thêm nút cha; có dấu rồi thì giữ nguyên', () => {
+    const old = mem();
+    old.setItem(OPEN_KEY, JSON.stringify(['char:chars', `char:${CLIP_OWNER.f}:basic`]));
+    const s = loadOpen(lib, null, old);
+    expect(s.has(`char:${CLIP_OWNER.f}:basic`) && s.has(charNodeKey(CLIP_OWNER.f)) && s.has(OPEN_TREE_MARK)).toBe(true);
+    expect(s.has(nam)).toBe(false);
+    // tập cũ không mở nhóm clip nào: mở nút của nhân vật đang chọn
+    old.setItem(OPEN_KEY, JSON.stringify(['char:chars']));
+    expect(loadOpen(lib, { kind: 'char', id: 'tuyet_thuc' }, old).has(lt)).toBe(true);
+    // đã qua cây (có dấu) và người dùng gập hết: không tự mở lại
+    old.setItem(OPEN_KEY, JSON.stringify([OPEN_TREE_MARK]));
+    expect([...loadOpen(lib, null, old)]).toEqual([OPEN_TREE_MARK]);
+    old.setItem(OPEN_KEY, '{bad');
+    expect(loadOpen(lib, null, old).has(nam)).toBe(true);
   });
 });
 

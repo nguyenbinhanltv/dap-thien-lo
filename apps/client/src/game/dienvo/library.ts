@@ -30,12 +30,39 @@ export interface LibItem {
   hay: string;
   /** Id timeline FX của chiêu (`FX_TIMELINE`), bản `__aaa` trước. */
   fx?: string[];
+  /** Chữ nhỏ canh phải của dòng (đã i18n; clip: độ dài), không có thì bỏ. */
+  meta?: string;
 }
 
+/**
+ * Nhóm của cây. Cây nhiều cấp (Nhân vật: nhân vật → nhóm clip → clip): `groups` là nhóm con, hiện SAU mục của chính nhóm.
+ * Khóa nhóm duy nhất trong cả Thư viện (nhớ gập/mở theo khóa); nhóm con của cây Nhân vật giữ khóa phẳng cũ `char:<chủ>:<nhóm clip>`.
+ */
 export interface LibGroup {
   key: string;
   label: string;
   items: LibItem[];
+  groups?: LibGroup[];
+}
+
+/** Mọi mục của nhóm kể cả nhánh con (theo thứ tự cây). */
+export function groupItems(g: LibGroup): LibItem[] {
+  return g.groups?.length ? [...g.items, ...g.groups.flatMap(groupItems)] : g.items;
+}
+
+/** Mọi nhóm của cây (kể cả nhóm con, cha trước con). */
+export function allGroups(groups: readonly LibGroup[]): LibGroup[] {
+  return groups.flatMap((g) => [g, ...allGroups(g.groups ?? [])]);
+}
+
+/** Khóa các nhóm tổ tiên của mục (gốc trước), [] nếu mục không nằm trong cây. */
+export function groupPath(groups: readonly LibGroup[], itemKey: string): string[] {
+  for (const g of groups) {
+    if (g.items.some((it) => it.key === itemKey)) return [g.key];
+    const sub = groupPath(g.groups ?? [], itemKey);
+    if (sub.length) return [g.key, ...sub];
+  }
+  return [];
 }
 
 export type DvLibrary = Record<DvModule, LibGroup[]>;
@@ -47,9 +74,19 @@ export const selKey = (s: DvSel): string => `${s.kind}:${s.owner ? `${s.owner}:`
 export const moduleOfKind = (k: DvKind): DvModule =>
   k === 'scene' ? 'battle' : k === 'skill' ? 'skill' : k === 'char' || k === 'clip' ? 'char' : k === 'monster' || k === 'boss' ? 'monster' : 'item';
 
-const item = (kind: DvKind, id: string, label: string, o: { owner?: string; sub?: string; hay?: string; fx?: string[] } = {}): LibItem => {
+const item = (kind: DvKind, id: string, label: string, o: { owner?: string; sub?: string; hay?: string; fx?: string[]; meta?: string } = {}): LibItem => {
   const sel: DvSel = { kind, id, ...(o.owner ? { owner: o.owner } : {}) };
-  return { key: selKey(sel), kind, id, ...(o.owner ? { owner: o.owner } : {}), label, sub: o.sub ?? '', hay: [id, o.owner ?? '', o.hay ?? ''].join(' '), ...(o.fx ? { fx: o.fx } : {}) };
+  return {
+    key: selKey(sel),
+    kind,
+    id,
+    ...(o.owner ? { owner: o.owner } : {}),
+    label,
+    sub: o.sub ?? '',
+    hay: [id, o.owner ?? '', o.hay ?? ''].join(' '),
+    ...(o.fx ? { fx: o.fx } : {}),
+    ...(o.meta ? { meta: o.meta } : {}),
+  };
 };
 
 const G = GLOSSARY as unknown as {
@@ -106,27 +143,36 @@ export function clipNamesOf(p: DvPath): { name: string; dur: number; loop: boole
   return Object.entries(lib).map(([name, c]) => ({ name, dur: c.duration, loop: c.loop }));
 }
 
+/** Khóa nút nhân vật (cấp 1) của cây Nhân vật: `char:<chủ clip>` (`CLIP_OWNER`). */
+export const charNodeKey = (owner: string): string => `char:${owner}`;
+
+/** Độ dài clip ở cột phải của dòng (`↻` = clip lặp). */
+const clipDur = (dur: number, loop: boolean): string => `${loop ? '↻ ' : ''}${t('dienvo.lib.dur', { s: dur.toFixed(1).replace('.', ',') })}`;
+
 /**
- * Nhân vật: nhóm đầu là hai nhân vật (Soi trận thử), rồi MỌI clip của từng model v4 (Kiếm tu nam, nữ, Lâm Thồn) theo nhóm của danh mục clip
- * (`clipCatalog.ts`: trạng thái nền / đòn thường / chiêu / tuyệt chiêu / phản ứng / vào sân–thắng). Chủ mục clip = `CLIP_OWNER`.
+ * Nhân vật: nhóm đầu là hai nhân vật (Soi trận thử), rồi cây ba cấp chứa MỌI clip của từng model v4: nút nhân vật (Kiếm tu nam, nữ, Lâm Thồn)
+ * → nhóm của danh mục clip (`clipCatalog.ts`: trạng thái nền / đòn thường / chiêu / tuyệt chiêu / phản ứng / vào sân–thắng) → clip (tên + độ dài;
+ * dòng phụ = chỗ game dùng, chiêu mượn ghi "(mượn tạm)"). Chủ mục clip = `CLIP_OWNER`.
  */
 function charTree(): LibGroup[] {
   const out: LibGroup[] = [{ key: 'char:chars', label: t('dienvo.clipcat.chars'), items: DV_PATHS.map((p) => item('char', p, pathName(p), { sub: t('dienvo.lib.char_sub') })) }];
   for (const g of LAB_MODELS) {
     const owner = CLIP_OWNER[g];
     const cat = clipCatalog(g);
+    const groups: LibGroup[] = [];
     for (const c of CLIP_CATS) {
       const list = cat.filter((e) => e.cat === c);
       if (!list.length) continue;
-      out.push({
+      groups.push({
         key: `char:${owner}:${c}`,
-        label: `${t(`dienvo.anim.model.${g}`)} · ${t(`dienvo.clipcat.cat.${c}`)}`,
+        label: t(`dienvo.clipcat.cat.${c}`),
         items: list.map((e) => {
           const uses = e.uses.map(useText).join(' · ');
-          return item('clip', e.name, e.name, { owner, sub: uses ? `${uses} — ${entrySub(e)}` : entrySub(e), hay: uses });
+          return item('clip', e.name, e.name, { owner, sub: uses || t('dienvo.clipcat.unused'), meta: clipDur(e.dur, e.loop), hay: `${uses} ${entrySub(e)}` });
         }),
       });
     }
+    out.push({ key: charNodeKey(owner), label: t(`dienvo.anim.model.${g}`), items: [], groups });
   }
   return out;
 }
@@ -178,13 +224,13 @@ export function buildLibrary(o: { gm?: boolean } = {}): DvLibrary {
 /** Mọi mục của Thư viện (palette Ctrl/⌘+K dùng chung nguồn). */
 export function allItems(lib: DvLibrary): { mod: DvModule; item: LibItem }[] {
   const out: { mod: DvModule; item: LibItem }[] = [];
-  for (const mod of LIB_MODULES) for (const g of lib[mod]) for (const it of g.items) out.push({ mod, item: it });
+  for (const mod of LIB_MODULES) for (const g of lib[mod]) for (const it of groupItems(g)) out.push({ mod, item: it });
   return out;
 }
 
 export function findItem(lib: DvLibrary, kind: DvKind, id: string, owner?: string): LibItem | null {
   const key = selKey({ kind, id, ...(owner ? { owner } : {}) });
-  for (const g of lib[moduleOfKind(kind)]) for (const it of g.items) if (it.key === key) return it;
+  for (const g of lib[moduleOfKind(kind)]) for (const it of groupItems(g)) if (it.key === key) return it;
   return null;
 }
 
@@ -197,35 +243,108 @@ export const libFavKey = (it: Pick<LibItem, 'key'>): string => `lib:${it.key}`;
 export const FAV_G = 'fav';
 export const RECENT_G = 'recent';
 
-export type LibRow = { t: 'g'; g: LibGroup; open: boolean } | { t: 'i'; g: LibGroup; it: LibItem };
+/** Dòng của cây: nhóm (`depth` 0 = gốc) hoặc mục (`depth` = cấp nhóm chứa + 1). `parent` = khóa nhóm cha ('' ở gốc); `n` = số mục cả nhánh. */
+export type LibRow =
+  | { t: 'g'; g: LibGroup; open: boolean; depth: number; parent: string; n: number }
+  | { t: 'i'; g: LibGroup; it: LibItem; depth: number; parent: string };
 
-/** Cây của mô-đun: chưa gõ thì ★ + Gần đây + các nhóm (gập/mở); đang tìm thì chỉ mục khớp (không dấu), nhóm mở hết. */
+/**
+ * Cây của mô-đun (nhiều cấp): chưa gõ thì ★ + Gần đây + các nhóm (gập/mở từng cấp; nhóm gập ẩn cả nhánh); đang tìm thì chỉ mục khớp
+ * (không dấu, tính cả nhãn các nhóm tổ tiên: "lam thon attack"), mọi nhóm trên đường tới mục khớp tự mở, `n` = số mục khớp của nhánh.
+ */
 export function libRows(groups: readonly LibGroup[], q: string, open: ReadonlySet<string>, fav: readonly string[], hist: readonly string[]): LibRow[] {
   const ts = terms(q);
   const rows: LibRow[] = [];
+  const emit = (g: LibGroup, depth: number, parent: string, all: boolean): void => {
+    const isOpen = all || open.has(g.key);
+    rows.push({ t: 'g', g, open: isOpen, depth, parent, n: groupItems(g).length });
+    if (!isOpen) return;
+    for (const it of g.items) rows.push({ t: 'i', g, it, depth: depth + 1, parent: g.key });
+    for (const x of g.groups ?? []) emit(x, depth + 1, g.key, all);
+  };
   if (ts.length) {
+    // lọc cả nhánh: nhóm còn khi có mục khớp ở chính nó hoặc ở nhánh con
+    const filter = (g: LibGroup, up: string): LibGroup | null => {
+      const gl = `${up} ${norm(g.label)}`;
+      const items = g.items.filter((it) => matchAll(ts, `${norm(it.label)} ${norm(it.sub)} ${norm(it.hay)} ${gl}`));
+      const subs = (g.groups ?? []).map((x) => filter(x, gl)).filter((x): x is LibGroup => !!x);
+      return items.length || subs.length ? { ...g, items, ...(g.groups ? { groups: subs } : {}) } : null;
+    };
     for (const g of groups) {
-      const gl = norm(g.label);
-      const hit = g.items.filter((it) => matchAll(ts, `${norm(it.label)} ${norm(it.sub)} ${norm(it.hay)} ${gl}`));
-      if (!hit.length) continue;
-      const sub = { ...g, items: hit };
-      rows.push({ t: 'g', g: sub, open: true }, ...hit.map((it): LibRow => ({ t: 'i', g: sub, it })));
+      const f = filter(g, '');
+      if (f) emit(f, 0, '', true);
     }
     return rows;
   }
   const byKey = new Map<string, LibItem>();
-  for (const g of groups) for (const it of g.items) byKey.set(libFavKey(it), it);
+  for (const g of groups) for (const it of groupItems(g)) byKey.set(libFavKey(it), it);
   const pick = (keys: readonly string[]): LibItem[] => keys.map((k) => byKey.get(k)).filter((x): x is LibItem => !!x);
   const extra: LibGroup[] = [
     { key: FAV_G, label: t('dienvo.lib.fav'), items: pick(fav) },
     { key: RECENT_G, label: t('dienvo.lib.recent'), items: pick(hist).slice(0, 8) },
   ];
-  for (const g of [...extra.filter((x) => x.items.length), ...groups]) {
-    const isOpen = open.has(g.key);
-    rows.push({ t: 'g', g, open: isOpen });
-    if (isOpen) for (const it of g.items) rows.push({ t: 'i', g, it });
-  }
+  for (const g of [...extra.filter((x) => x.items.length), ...groups]) emit(g, 0, '', false);
   return rows;
+}
+
+// ---- nhóm mở (nhớ qua lần tải trang) ----
+
+type Store = Pick<Storage, 'getItem' | 'setItem'>;
+const local = (): Store | null => {
+  try {
+    return globalThis.localStorage ?? null;
+  } catch {
+    return null;
+  }
+};
+
+export const OPEN_KEY = 'dtl.dienvo.lib.open';
+/** Dấu trong tập nhóm mở: tập đã qua cây nhiều cấp (07/12). Tập cũ (Thư viện phẳng) chưa có dấu thì `loadOpen` chuyển một lần. */
+export const OPEN_TREE_MARK = '~tree';
+
+/** Nút nhân vật ứng với lựa chọn: clip theo chủ, nhân vật theo hướng tu (Kiếm tu → Kiếm tu nam); không chọn gì → Kiếm tu nam. */
+export function charNodeOf(sel: DvSel | null): string {
+  if (sel?.kind === 'clip' && sel.owner) return charNodeKey(sel.owner);
+  if (sel?.kind === 'char') return charNodeKey(sel.id === 'tuyet_thuc' ? CLIP_OWNER.lt : CLIP_OWNER.m);
+  return charNodeKey(CLIP_OWNER.m);
+}
+
+/**
+ * Tập nhóm đang mở. Chưa nhớ gì: ★ + Gần đây + nhóm đầu mỗi mô-đun + CHỈ nút nhân vật đang chọn (nhóm clip bên trong mở sẵn).
+ * Tập cũ của Thư viện phẳng (khóa `char:<chủ>:<nhóm>` vẫn cùng nghĩa, nay là nhóm con): mở thêm nút nhân vật chứa nhóm đã mở, không có thì nút
+ * của nhân vật đang chọn; rồi ghi dấu để không chuyển lại (người dùng gập hết nút thì lần tải sau vẫn gập).
+ */
+export function loadOpen(lib: DvLibrary, sel: DvSel | null, store: Store | null = local()): Set<string> {
+  const withNode = (s: Set<string>): Set<string> => {
+    const node = charNodeOf(sel);
+    s.add(node);
+    for (const g of lib.char.find((x) => x.key === node)?.groups ?? []) s.add(g.key);
+    return s;
+  };
+  try {
+    const v = JSON.parse(store?.getItem(OPEN_KEY) ?? 'null') as unknown;
+    if (Array.isArray(v)) {
+      const s = new Set(v.filter((x): x is string => typeof x === 'string'));
+      if (s.has(OPEN_TREE_MARK)) return s;
+      s.add(OPEN_TREE_MARK);
+      const parents = lib.char.filter((g) => g.groups?.some((x) => s.has(x.key)));
+      for (const g of parents) s.add(g.key);
+      return parents.length ? s : withNode(s);
+    }
+  } catch {
+    /* về mặc định */
+  }
+  const s = new Set<string>([OPEN_TREE_MARK, FAV_G, RECENT_G]);
+  for (const gs of Object.values(lib)) if (gs[0]) s.add(gs[0].key);
+  return withNode(s);
+}
+
+export function saveOpen(s: ReadonlySet<string>, store: Store | null = local()): void {
+  try {
+    store?.setItem(OPEN_KEY, JSON.stringify([...s]));
+  } catch {
+    /* chặn bộ nhớ: chỉ mất phần nhớ nhóm mở */
+  }
 }
 
 // ---- áp cảnh (dùng lại Scene.set / DvAction.set có sẵn) ----
@@ -284,14 +403,6 @@ export async function pickItem(ctx: LibCtx, it: LibItem): Promise<void> {
 // ---- nhớ lựa chọn qua lần tải trang ----
 
 export const SEL_KEY = 'dtl.dienvo.sel';
-type Store = Pick<Storage, 'getItem' | 'setItem'>;
-const local = (): Store | null => {
-  try {
-    return globalThis.localStorage ?? null;
-  } catch {
-    return null;
-  }
-};
 
 /** Đọc lựa chọn đã nhớ (chỉ khi mục còn trong Thư viện); không áp cảnh (trận đầu đã theo URL). */
 export function loadSel(lib: DvLibrary, store: Store | null = local()): DvSel | null {

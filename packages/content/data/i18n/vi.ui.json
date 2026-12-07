@@ -1867,6 +1867,7 @@
   "dienvo.lib.char_sub": "Nhân vật v4",
   "dienvo.lib.clip_loop": "lặp · {s} giây",
   "dienvo.lib.clip_once": "{s} giây",
+  "dienvo.lib.dur": "{s} s",
   "dienvo.clipcat.title": "Danh mục clip · {n} clip",
   "dienvo.clipcat.chars": "Nhân vật",
   "dienvo.clipcat.char": "Nhân vật",

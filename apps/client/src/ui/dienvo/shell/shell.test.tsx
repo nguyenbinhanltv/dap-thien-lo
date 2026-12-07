@@ -46,6 +46,14 @@ describe('vỏ Diễn Võ (DV2-0a)', () => {
     expect(html).toContain('data-testid="dienvo-lib-item"');
     expect(renderToStaticMarkup(<Library mod="check" lib={lib} pick={() => {}} />)).toContain('data-testid="dienvo-lib-soon"');
   });
+  it('Thư viện Nhân vật: cây ba cấp, mặc định chỉ mở nút Kiếm tu nam (clip cấp 3 có độ dài), Lâm Thồn gập', () => {
+    const html = renderToStaticMarkup(<Library mod="char" lib={buildLibrary()} pick={() => {}} />);
+    expect(html).toMatch(/aria-expanded="true" aria-level="1"[^>]*data-testid="dienvo-lib-g-char:kiem_tu"/);
+    expect(html).toMatch(/aria-expanded="false" aria-level="1"[^>]*data-testid="dienvo-lib-g-char:tuyet_thuc"/);
+    expect(html).toContain('aria-level="3"');
+    expect(html).toContain('data-sub="true"');
+    expect(html).toContain('class="dv-lib-meta"');
+  });
   it('Thanh thời gian (DV2-0c): Transport đủ nút + đồng hồ; Chơi tay thu còn hàng Transport; chưa soi gì thì hiện gợi ý', () => {
     const eng = { timeScale: 1, stepLeft: 0 } as unknown as ConstructorParameters<typeof Transport>[0];
     const time = new Transport(eng, null);
