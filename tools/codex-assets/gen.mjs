@@ -4,7 +4,7 @@
 // Nhóm: outfit (T-3, trang phục Kết Đan) | icons | portraits | loading | ui | concepts (E-0: concept asset cho Tripo, chủ thể là object có `look`)
 //   | motion (tấm khung khóa động tác Kiếm tu nam/nữ trước khi làm clip Tripo; dữ liệu motions.json, plan docs/prompts/kiem-tu-anim.md).
 // Ra: <DTL_ASSET_SOURCE>/2d/<nhóm>/<id>.png + <id>.prompt.txt + <id>.log (đầu ra codex, có `session id`).
-// Codex sinh ảnh xong mà kẹt bước chép: tự lấy PNG mới nhất ở ~/.codex/generated_images/<session id>/ khi tiến trình kết thúc không có PNG.
+// Codex sinh ảnh xong mà kẹt bước chép: PNG mới nhất ở ~/.codex/generated_images/<session id>/ đứng yên một nhịp (5 s) thì chép về và giết cả cây tiến trình codex.
 // Nhóm `motion` chỉ thử MỘT lần mỗi ảnh (lượt hỏng vẫn có thể đã tính phí); lỗi 403 / hết hạn mức thì dừng cả hàng đợi.
 import fs from 'node:fs';
 import os from 'node:os';
@@ -146,21 +146,25 @@ const ATTEMPTS = group === 'motion' ? 1 : 3;
 const QUOTA_RE = /\b403\b|quota|usage limit|rate limit|insufficient_quota|billing/i;
 let stopAll = false;
 
-/** Codex kẹt bước chép: lấy PNG mới nhất trong ~/.codex/generated_images/<session id>/ (session id đọc từ log). */
-function recoverFromSession(id, log) {
+/** PNG mới nhất Codex vừa sinh trong ~/.codex/generated_images/<session id>/ (session id đọc từ log), hoặc null. */
+function sessionPng(log) {
   const sid = /session id:\s*([0-9a-f-]{36})/i.exec(log)?.[1];
   const dir = sid ? path.join(process.env.CODEX_HOME ?? path.join(os.homedir(), '.codex'), 'generated_images', sid) : null;
-  if (!dir || !fs.existsSync(dir)) return false;
+  if (!dir || !fs.existsSync(dir)) return null;
   const png = fs
     .readdirSync(dir)
     .filter((f) => f.endsWith('.png'))
-    .map((f) => ({ f, t: fs.statSync(path.join(dir, f)).mtimeMs }))
-    .sort((a, b) => b.t - a.t)[0];
-  if (!png) return false;
-  fs.copyFileSync(path.join(dir, png.f), path.join(outDir, `${id}.png`));
-  console.log(`  ${id}: chép từ ${path.join(dir, png.f)} (codex kẹt bước chép)`);
-  return true;
+    .map((f) => ({ file: path.join(dir, f), ...fs.statSync(path.join(dir, f)) }))
+    .sort((a, b) => b.mtimeMs - a.mtimeMs)[0];
+  return png ? { file: png.file, size: png.size } : null;
 }
+const sizeOf = (f) => (fs.existsSync(f) ? fs.statSync(f).size : 0);
+/** Windows: `shell: true` chạy codex qua cmd.exe, `kill()` chỉ giết cmd; giết cả cây (codex + tiến trình MCP con giữ ống stdout). */
+const killTree = (p) => {
+  if (p.exitCode !== null) return;
+  if (process.platform === 'win32') spawnSync('taskkill', ['/PID', String(p.pid), '/T', '/F'], { stdio: 'ignore' });
+  else p.kill();
+};
 
 const runOne = (id) =>
   new Promise((resolve) => {
@@ -189,16 +193,37 @@ const runOne = (id) =>
     p.stdout.on('data', onData);
     p.stderr.on('data', onData);
     p.stdin.end(body);
-    const timer = setTimeout(() => p.kill(), 8 * 60_000);
-    p.on('close', () => {
+    const out = path.join(outDir, `${id}.png`);
+    let finished = false;
+    let lastSize = -1;
+    // Không đợi 'close': tiến trình MCP con của codex giữ ống stdout nên 'close' có thể không bao giờ tới, và codex hay kẹt sau khi sinh ảnh
+    // (đứng ở bước chép). Xong khi: codex tự chép PNG, HOẶC PNG trong generated_images của phiên đứng yên một nhịp (chép về), HOẶC codex thoát, HOẶC hết giờ.
+    const finish = () => {
+      if (finished) return;
+      finished = true;
+      clearInterval(poll);
       clearTimeout(timer);
-      const ok = fs.existsSync(path.join(outDir, `${id}.png`)) || recoverFromSession(id, log);
+      killTree(p);
+      let ok = sizeOf(out) > 0;
+      const s = ok ? null : sessionPng(log);
+      if (s) {
+        fs.copyFileSync(s.file, out);
+        console.log(`  ${id}: chép từ ${s.file} (codex kẹt bước chép)`);
+        ok = true;
+      }
       if (!ok && QUOTA_RE.test(log)) {
         stopAll = true;
         console.error(`  ${id}: lỗi hạn mức/quyền (xem ${logFile}); dừng hàng đợi`);
       }
       resolve(ok);
-    });
+    };
+    const poll = setInterval(() => {
+      const size = sizeOf(out) || sessionPng(log)?.size || 0;
+      if (size > 0 && size === lastSize) finish();
+      lastSize = size;
+    }, 5000);
+    const timer = setTimeout(finish, 8 * 60_000);
+    p.on('exit', () => setTimeout(finish, 1000));
   });
 
 let next = 0;

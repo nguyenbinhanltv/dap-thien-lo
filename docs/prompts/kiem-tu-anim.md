@@ -281,4 +281,5 @@ Text_to_motion không tất định: mỗi motion một lần; không đạt (kh
 - **Tóc nam**: mô tả "ash-grey" đọc từ ảnh model nhỏ (`ref_nam_lp.jpg`); chưa có concept nam lp độ phân giải cao trong thư mục nguồn. Ảnh mẫu dùng ảnh model làm tham chiếu đính kèm.
 - **Id model rig nam lp trên Tripo Studio** (cần cho retarget) chưa ghi trong thư mục nguồn (nữ có ở `lp_tasks.txt`); tra bằng `tripo_list_model_assets` (miễn phí) trước đợt T1.
 - **Giá credit** là số tham khảo 30/11, chưa kiểm trên hóa đơn; MCP không có công cụ xem số dư: hỏi người dùng số dư trước mỗi đợt.
+- **Sáu ảnh mẫu C0** (`kt_idle_combat`, `kt_atk_1`, `kt_kiem_khi_tram`, `kt_ult_van_kiem`, `kt_idle_nu`, `kt_hit_l_nu`): nhân vật, trang phục, tóc khớp model; bố cục 4–5 tư thế đọc được. Lệch nhỏ: hướng đánh không luôn về bên trái ảnh (tấm tuyệt chiêu chỉ sang phải ở khung đỉnh); nữ đứng nghỉ vẽ kiếm có chuôi kiểu vỏ trên lưng. Codex vẫn kẹt bước chép ở cả sáu ảnh: `gen.mjs` tự chép từ `generated_images` của phiên và giết cây tiến trình.
 - **Khả năng của Tripo đặt nhát chém đúng giây**: không đảm bảo; vì vậy plan dựa vào cắt `from`/`to` của pipeline, prompt chỉ cần đỉnh rõ ở cuối đoạn đầu.
