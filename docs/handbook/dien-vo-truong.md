@@ -279,7 +279,7 @@ Mục cuối Thanh tra mô-đun Nhân vật (`ui/dienvo/inspect/ClipCatalog.tsx`
 - **Mỗi dòng**: tên (bấm = soi trên hàng soi), nguồn (clip Tripo / clip Tripo riêng model), độ dài, lặp hay một lần, cột Nam/Nữ/LT, và chỗ game dùng.
   - Cột Nam/Nữ/LT: gạch = không có, viền đứt = có nhưng game không phát.
   - Dòng mờ = game không phát trên model này.
-  - Chiêu chưa có clip riêng ghi **"(mượn tạm)"** ở chỗ dùng (bảng `SKILL_CLIP_BORROW` của `character/skillClips.ts`); clip mượn vẫn nằm ở nhóm của vai chính (vd. `attack` ở Đòn thường).
+  - Chiêu chưa có clip riêng ghi **"(mượn tạm)"** ở chỗ dùng (bảng `SKILL_CLIP_BORROW` của `apps/client/src/game/character/skillClips.ts`); clip mượn vẫn nằm ở nhóm của vai chính (vd. `attack` ở Đòn thường).
 - **Vai trò suy từ chính đường phát của sân khấu**, không ghi tay:
   - **Đòn thường**: FxMsg → `perform('phi_kiem*')` = clip Tripo attack* cắt nhịp.
   - **Chiêu / tuyệt chiêu / lướt**: `clipApi` → `playClip(castClipOf(...))` (Kiếm tu và Lâm Thồn; tuyệt chiêu Lâm Thồn chưa phát).
