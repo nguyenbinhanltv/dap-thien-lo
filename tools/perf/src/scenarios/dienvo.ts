@@ -22,7 +22,7 @@ import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import type { Page, Request } from 'playwright';
-import { gameUrl, watchErrors } from '../lib/browser';
+import { dienvoUrl, gameUrl, watchErrors } from '../lib/browser';
 import { ROOT } from '../lib/devserver';
 import { blackVerdict, frameStats, glarePct, imgDiff, type FrameStats } from '../lib/blackcheck';
 import { compareBaseline, idleMark, locoMark, monSkew, parseBaseline, regressMarkdown, type DvBaseline, type IdleMark } from '../lib/dvBaseline';
@@ -225,10 +225,10 @@ export default {
     const arenaOn = (a: string) =>
       pg.waitForFunction((x) => window.__dienvo?.scene.running.arena === x, a, { timeout: 60_000, polling: 250 });
 
-    // `field=soi`: mở Soi dù có `level` (tham số cảnh mở Phát lại); `?dienvo=1` trơn vào Soi đã có test ở field.test.ts
-    const url = gameUrl(
+    // trang riêng `/dienvo`; `field=soi`: mở Soi dù có `level` (tham số cảnh mở Phát lại); `/dienvo` trơn vào Soi đã có test ở field.test.ts
+    const url = dienvoUrl(
       r.clientPort,
-      { dienvo: 1, field: 'soi', auto: `dvshot${Date.now() % 10000}`, style, level },
+      { field: 'soi', auto: `dvshot${Date.now() % 10000}`, style, level },
       { renderer: r.renderer },
     );
     await pg.goto(url, { waitUntil: 'load', timeout: gotoMs() });

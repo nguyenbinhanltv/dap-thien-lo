@@ -3,7 +3,7 @@
 // Dùng: node tools/codex-assets/dienvo-deco.mjs [id…]
 //   nguồn  <dtl-asset-source>/2d/ui/dienvo/deco-<id>.png
 //   ra     apps/client/public/assets/art/dienvo/<id>.<hash10>.webp + apps/client/public/assets/art/dienvo.json
-// Manifest RIÊNG (không vào art.json của game): chỉ phòng tập (bản dev, `?dienvo=1`) đọc nó. Sau khi chạy: `pnpm assets:lock`,
+// Manifest RIÊNG (không vào art.json của game): chỉ phòng tập (bản dev, trang `/dienvo`) đọc nó. Sau khi chạy: `pnpm assets:lock`,
 // `pnpm assets:push --only <khóa mới>`, commit dienvo.json + assets/asset-lock.json (không commit WebP).
 import fs from 'node:fs';
 import path from 'node:path';

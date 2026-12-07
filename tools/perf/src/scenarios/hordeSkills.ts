@@ -1,4 +1,4 @@
-// Biển Quái H4 `pnpm shots horde --mode skills`: đo và chụp BỘ CHIÊU VÙNG trong trận thật (`?dienvo=1&play=horde&hordeFill=<n>`, tự lái + bất tử).
+// Biển Quái H4 `pnpm shots horde --mode skills`: đo và chụp BỘ CHIÊU VÙNG trong trận thật (`/dienvo?play=horde&hordeFill=<n>`, tự lái + bất tử).
 // Mỗi (renderer × khung nhìn × hướng tu): lượt 1 đo khung (CPU `Game.frame()`, draw call) và gắn nhãn từng khung bằng mặt nạ chiêu đang vẽ
 // (`HordeView.fxMask()`), tách riêng số đo lúc cự kiếm (`drop`) và mưa kiếm (`rain`) đang trên màn; lượt 2 chụp sáu ảnh cho mỗi chiêu
 // (báo trước → trúng → tan; dừng thời gian hiển thị lúc chụp nên mốc ảnh đúng theo giây trận). Cùng ngưỡng G1 (desktop 300 con < 150 draw, CPU p95 < 8 ms; phone 150 con < 12 ms) áp cho CẢ các khung có chiêu.
@@ -6,7 +6,7 @@ import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import type { Page } from 'playwright';
-import { gameUrl, watchErrors } from '../lib/browser';
+import { dienvoUrl, watchErrors } from '../lib/browser';
 import { blackVerdict, frameStats } from '../lib/blackcheck';
 import type { Run } from '../lib/scenario';
 import { sheet, writeJson, type SheetRow } from '../lib/shot';
@@ -107,10 +107,9 @@ export async function runSkills(r: Run, o: SkillsOpts): Promise<string[]> {
         const tag = `${renderer}/${v.name}/${p}`;
         const pg = await ctx.newPage();
         const errs = watchErrors(pg, { tag, into: r.errors });
-        const url = gameUrl(
+        const url = dienvoUrl(
           r.clientPort,
           {
-            dienvo: 1,
             play: 'horde',
             hordeFill: n,
             zoom: o.zoom,
