@@ -360,10 +360,10 @@
     "prio": "P2",
     "sword": "hand",
     "title": "Light hit reaction: a small flinch",
-    "action": "A short sharp flinch from a blow to the chest, one step back, recover quickly; the sword stays in the hand.",
+    "action": "A short sharp flinch from a blow to the chest, one step back, recover quickly; the sword stays in the hand. This is a DEFENSIVE REACTION to being struck, NOT an attack: an invisible blow hits the chest (a small grey ink-splash impact mark at the chest on the impact pose), the body recoils away from the hit, the sword arm goes limp and the blade points down or backward, never thrust forward; face shows pain, eyes squeezed.",
     "keys": [
       "ready stance",
-      "impact: torso snaps back, head turns slightly away, sword arm thrown out to the side",
+      "impact: torso snaps back, head turns slightly away, sword arm flung limply down and back, blade pointing at the ground behind",
       "recoil: one step back, weight on the back foot, shoulders hunched",
       "recover to the ready stance"
     ]
@@ -465,10 +465,10 @@
     "optional": true,
     "sword": "hand",
     "title": "Light hit reaction (female): a small flinch",
-    "action": "A short sharp flinch from a blow to the chest, half a step back, the braid whipping, recover quickly.",
+    "action": "A short sharp flinch from a blow to the chest, half a step back, the braid whipping, recover quickly. This is a DEFENSIVE REACTION to being struck, NOT an attack: an invisible blow hits the chest (a small grey ink-splash impact mark at the chest on the impact pose), the body recoils away from the hit, the sword arm goes limp and the blade points down or backward, never thrust forward; face shows pain, eyes squeezed.",
     "keys": [
       "ready stance",
-      "impact: torso snaps back, head turns slightly away, sword arm thrown out to the side, braid whipping",
+      "impact: torso snaps back, head turns slightly away, sword arm flung limply down and back, blade pointing at the ground behind, braid whipping",
       "recoil: half a step back, weight on the back foot",
       "recover to the ready stance"
     ]
