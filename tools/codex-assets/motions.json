@@ -123,16 +123,16 @@
     "skill": "skl_hoanh_kiem_pha_mach",
     "prio": "P1",
     "sword": "hand",
-    "title": "Hoanh Kiem Pha Mach (meridian-breaking sweep): a wide horizontal cleave across the whole front",
-    "action": "Twist far to the left, then uncoil into one powerful flat sweep from far left to far right at waist height covering a wide fan in front.",
+    "title": "Hoanh Kiem (horizontal sword form): a wide graceful horizontal sweep of the sword across the front, like a sword-dance figure",
+    "action": "Turn the torso to the left, then unwind into one smooth, flowing flat sweep of the sword from far left to far right at waist height, tracing a wide fan in front.",
     "keys": [
       "ready stance",
-      "wind-up: wide stance, torso twisted far left, sword low at the left behind the hip, both feet planted",
-      "STRIKE peak: powerful flat horizontal sweep across the whole front at waist height, torso uncoiled, weight on the front foot",
-      "follow-through: sword out wide to the right, body turned slightly past the target, robe panels flaring",
-      "recover to the ready stance"
+      "gather: wide stance, torso turned far left, sword low at the left beside the hip, both feet planted",
+      "peak of the sweep: the sword traces a flat horizontal line across the front at waist height, torso unwound, weight on the front foot",
+      "follow-through: sword extended wide to the right, body turned slightly past centre, robe panels flaring",
+      "return to the ready stance"
     ],
-    "fx": "a wide faint pale fan-shaped arc in front at the strike"
+    "fx": "a wide faint pale fan-shaped ink arc in front at the peak"
   },
   "kt_loi_dinh": {
     "who": "nam",
