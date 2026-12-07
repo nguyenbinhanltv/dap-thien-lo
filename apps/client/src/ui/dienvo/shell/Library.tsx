@@ -1,8 +1,21 @@
-import { useEffect, useMemo, useRef, useState, type KeyboardEvent } from 'react';
+import { useEffect, useMemo, useRef, useState, type CSSProperties, type KeyboardEvent } from 'react';
 import { t } from '@dtl/content';
 import { TmIcon, type TmIconName } from '../../u2/tm';
 import { libReady, moduleLabel, type DvModule } from '../../../game/dienvo/modules';
-import { FAV_G, RECENT_G, libFavKey, libRows, selKey, type DvLibrary, type LibItem, type LibRow } from '../../../game/dienvo/library';
+import {
+  charNodeOf,
+  groupItems,
+  groupPath,
+  libFavKey,
+  libRows,
+  loadOpen,
+  saveOpen,
+  selKey,
+  type DvLibrary,
+  type LibGroup,
+  type LibItem,
+  type LibRow,
+} from '../../../game/dienvo/library';
 import { favLoad, favToggle, histLoad } from '../../../game/dienvo/palette';
 import { dvSelection, type DvKind, type DvSel } from '../../../game/dienvo/selection';
 import { DvIco, InkBamboo, InkMountains, TitleWash } from './Deco';
@@ -10,37 +23,26 @@ import { InkArt } from './DecoArt';
 
 const ICON: Record<DvKind, TmIconName> = { scene: 'thi', skill: 'sword', char: 'user', clip: 'scroll', monster: 'stone', boss: 'boss', item: 'bp' };
 
-/** Nhóm đang mở (localStorage, bọc try/catch). Chưa nhớ gì: mở nhóm đầu của mỗi mô-đun + ★ + Gần đây. */
-const OPEN_KEY = 'dtl.dienvo.lib.open';
-function loadOpen(lib: DvLibrary): Set<string> {
-  try {
-    const v = JSON.parse(localStorage.getItem(OPEN_KEY) ?? 'null') as unknown;
-    if (Array.isArray(v)) return new Set(v.filter((x): x is string => typeof x === 'string'));
-  } catch {
-    /* về mặc định */
-  }
-  const s = new Set<string>([FAV_G, RECENT_G]);
-  for (const gs of Object.values(lib)) if (gs[0]) s.add(gs[0].key);
-  return s;
-}
-function saveOpen(s: Set<string>): void {
-  try {
-    localStorage.setItem(OPEN_KEY, JSON.stringify([...s]));
-  } catch {
-    /* chặn bộ nhớ: chỉ mất phần nhớ nhóm mở */
-  }
-}
-
 const rowKey = (r: LibRow): string => (r.t === 'g' ? `g/${r.g.key}` : `i/${r.g.key}/${r.it.key}`);
+/** Icon dòng nhóm: nút có nhóm con (nhân vật) → nhân vật; còn lại theo loại của mục đầu tiên. */
+const groupKind = (g: LibGroup): DvKind | undefined => (g.groups?.length ? 'char' : g.items[0]?.kind);
+const groupIcon = (g: LibGroup) => {
+  const k = groupKind(g);
+  return k ? <TmIcon name={ICON[k]} size={16} /> : null;
+};
+/** Thụt lề theo cấp (CSS `--dv-d`, shell.css). */
+const depthStyle = (d: number): CSSProperties => ({ '--dv-d': d }) as CSSProperties;
 
 /**
  * Cột trái Thư viện (DV2-0b): cây đối tượng của mô-đun đang chọn (dữ liệu thật, `game/dienvo/library.ts`), ô tìm không dấu (dùng chung `palette.ts`),
- * ★ yêu thích + Gần đây (kho chung với palette), bàn phím ↑/↓ (Home/End) chọn dòng, ←/→ gập/mở nhóm, Enter chọn mục. Phím chỉ bắt khi tiêu điểm ở
- * cây hoặc ô tìm (không đụng phím 1–4 ô chiêu của Chơi tay). Bấm mục = `pick` (đặt `dvSelection`; cảnh thì áp luôn); mục đang chọn viền kim tuyến.
+ * ★ yêu thích + Gần đây (kho chung với palette). Cây nhiều cấp (Nhân vật: nhân vật → nhóm clip → clip, có số đếm mỗi cấp). Bàn phím: ↑/↓ (Home/End)
+ * chọn dòng; → mở nhóm, đã mở thì xuống dòng con đầu; ← gập nhóm, đã gập (hoặc đang ở mục) thì về nhóm cha; Enter chọn mục / gập-mở nhóm.
+ * Phím chỉ bắt khi tiêu điểm ở cây hoặc ô tìm (không đụng phím 1–4 ô chiêu của Chơi tay). Bấm mục = `pick` (đặt `dvSelection`; cảnh thì áp luôn);
+ * mục đang chọn viền kim tuyến. Đang tìm: nhánh có mục khớp tự mở hết.
  */
 export function Library({ mod, lib, pick }: { mod: DvModule; lib: DvLibrary; pick: (it: LibItem) => void }) {
   const [q, setQ] = useState('');
-  const [open, setOpen] = useState<Set<string>>(() => loadOpen(lib));
+  const [open, setOpen] = useState<Set<string>>(() => loadOpen(lib, dvSelection.get()));
   const [fav, setFav] = useState<string[]>(favLoad);
   const [hist, setHist] = useState<string[]>(histLoad);
   const [sel, setSel] = useState<DvSel | null>(dvSelection.get);
@@ -73,13 +75,20 @@ export function Library({ mod, lib, pick }: { mod: DvModule; lib: DvLibrary; pic
     setOpen(n);
     saveOpen(n);
   };
-  // chọn từ ngoài (palette, __dienvo.select, Kiểm toàn bộ): mở nhóm chứa mục rồi cuộn tới viền chọn
+  const openAll = (keys: readonly string[]): void => {
+    if (keys.every((k) => open.has(k))) return;
+    const n = new Set([...open, ...keys]);
+    setOpen(n);
+    saveOpen(n);
+  };
+  // chọn từ ngoài (palette, __dienvo.select, Kiểm toàn bộ): mở mọi nhóm tổ tiên của mục rồi cuộn tới viền chọn;
+  // chọn một nhân vật (Nhân vật · Kiếm tu / Lâm Thồn) thì mở luôn nút clip của nhân vật đó
   const reveal = useRef(true);
   useEffect(() => {
     reveal.current = true;
     if (!selK || q) return;
-    const g = groups.find((x) => x.items.some((it) => it.key === selK));
-    if (g && !open.has(g.key)) toggle(g.key, true);
+    const path = groupPath(groups, selK);
+    openAll(mod === 'char' && sel?.kind === 'char' ? [...path, charNodeOf(sel)] : path);
     // chỉ khi đổi lựa chọn / mô-đun (gập/mở tay thì không kéo về)
   }, [selK, mod]);
   useEffect(() => {
@@ -102,11 +111,14 @@ export function Library({ mod, lib, pick }: { mod: DvModule; lib: DvLibrary; pic
     else if (e.key === 'ArrowUp') setCur(Math.max(0, at - 1));
     else if (e.key === 'Home') setCur(0);
     else if (e.key === 'End') setCur(rows.length - 1);
-    else if (e.key === 'ArrowRight' && r?.t === 'g' && !q) toggle(r.g.key, true);
-    else if (e.key === 'ArrowLeft' && r && !q) {
-      // trên mục: về dòng nhóm của nó; trên nhóm: gập
-      if (r.t === 'i') setCur(rows.findIndex((x) => x.t === 'g' && x.g.key === r.g.key));
-      else toggle(r.g.key, false);
+    else if (e.key === 'ArrowRight' && r?.t === 'g') {
+      // nhóm gập: mở; đã mở (hoặc đang tìm: mở sẵn): xuống dòng con đầu
+      if (!r.open && !q) toggle(r.g.key, true);
+      else if (rows[at + 1]?.parent === r.g.key) setCur(at + 1);
+    } else if (e.key === 'ArrowLeft' && r) {
+      // nhóm đang mở: gập (đang tìm thì không gập); mục hoặc nhóm đã gập: về dòng nhóm cha
+      if (r.t === 'g' && r.open && !q) toggle(r.g.key, false);
+      else if (r.parent) setCur(rows.findIndex((x) => x.t === 'g' && x.g.key === r.parent));
     } else if (e.key === 'Enter' && r) {
       if (r.t === 'i') choose(r.it);
       else if (!q) toggle(r.g.key);
@@ -130,7 +142,7 @@ export function Library({ mod, lib, pick }: { mod: DvModule; lib: DvLibrary; pic
   };
 
   const ready = libReady(mod);
-  const total = groups.reduce((n, g) => n + g.items.length, 0);
+  const total = groups.reduce((n, g) => n + groupItems(g).length, 0);
   return (
     <aside className="dv-lib dv-col" aria-label={t('dienvo.lib.title')} data-testid="dienvo-lib">
       <InkArt id="mountains" artClass="dv-lib-mtn-art" fallback={<InkMountains className="dv-deco dv-lib-mtn" seed={33} />} />
@@ -198,9 +210,11 @@ export function Library({ mod, lib, pick }: { mod: DvModule; lib: DvLibrary; pic
                 data-row={i}
                 role="treeitem"
                 aria-expanded={r.open}
-                aria-level={1}
+                aria-level={r.depth + 1}
                 className="dv-lib-g"
+                style={depthStyle(r.depth)}
                 data-cur={i === at}
+                data-sub={r.depth > 0}
                 onClick={() => {
                   setCur(i);
                   if (!q) toggle(r.g.key);
@@ -210,9 +224,10 @@ export function Library({ mod, lib, pick }: { mod: DvModule; lib: DvLibrary; pic
                 <span className="dv-lib-chev" aria-hidden="true">
                   <DvIco name={r.open ? 'down' : 'right'} size={12} />
                 </span>
-                {r.g.items[0] && <TmIcon name={ICON[r.g.items[0].kind]} size={16} />}
+                {/* nút nhân vật (có nhóm con): icon nhân vật; nhóm con: không icon (dòng mục đã có) */}
+                {r.depth === 0 && groupIcon(r.g)}
                 <span className="dv-lib-gl">{r.g.label}</span>
-                <span className="dv-lib-n">{r.g.items.length}</span>
+                <span className="dv-lib-n">{r.n}</span>
               </div>
             ) : (
               <div
@@ -220,16 +235,17 @@ export function Library({ mod, lib, pick }: { mod: DvModule; lib: DvLibrary; pic
                 id={`dv-lib-r${i}`}
                 data-row={i}
                 role="treeitem"
-                aria-level={2}
+                aria-level={r.depth + 1}
                 aria-selected={r.it.key === selK}
                 className="dv-lib-i"
+                style={depthStyle(r.depth)}
                 data-cur={i === at}
                 data-kind={r.it.kind}
                 onClick={() => {
                   setCur(i);
                   choose(r.it);
                 }}
-                title={r.it.id}
+                title={r.it.sub ? `${r.it.id} — ${r.it.sub}` : r.it.id}
                 data-testid="dienvo-lib-item"
                 data-key={r.it.key}
               >
@@ -238,6 +254,7 @@ export function Library({ mod, lib, pick }: { mod: DvModule; lib: DvLibrary; pic
                   {r.it.label}
                   {r.it.sub && <small>{r.it.sub}</small>}
                 </span>
+                {r.it.meta && <span className="dv-lib-meta">{r.it.meta}</span>}
                 <button
                   type="button"
                   className="dv-lib-star"

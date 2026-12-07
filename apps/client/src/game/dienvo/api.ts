@@ -6,7 +6,7 @@ import type { KnobVal } from '../../base/tune';
 import { logger } from '../../base/log';
 import { DV_FIELDS, onReplayStage, type DvField } from './field';
 import { DV_MODULES, type DvModule } from './modules';
-import { findItem, moduleOfKind, type DvLibrary } from './library';
+import { findItem, groupItems, moduleOfKind, type DvLibrary } from './library';
 import { dvSelection, type DvKind, type DvSel } from './selection';
 import { filterRows, LOG_GROUPS, type DvEventLog, type LogGroup } from './eventLog';
 import { runMarkdown } from './fxbenchData';
@@ -232,7 +232,7 @@ export function makeDvApi(ctx: ApiCtx, d: ApiDeps): DvApi {
           const out: { kind: DvKind; id: string; owner?: string; label: string }[] = [];
           for (const m of mods)
             for (const g of lib()[m] ?? [])
-              for (const it of g.items) {
+              for (const it of groupItems(g)) {
                 if (kind && it.kind !== kind) continue;
                 if (s && !`${it.label} ${it.hay}`.toLowerCase().includes(s)) continue;
                 out.push({ kind: it.kind, id: it.id, ...(it.owner ? { owner: it.owner } : {}), label: it.label });
