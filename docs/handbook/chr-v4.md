@@ -131,7 +131,7 @@ Cùng lượt đo, cùng máy (`pnpm --filter @dtl/perf exec tsx src/chrv4.ts --
 
 - Có model bộ `de_tu`, `huyen_giap`, `dan_tam`, `kinh_quang` (hai giới); 8 bộ còn lại chờ người dùng thả model. Nhuộm 3 kênh/mặt nạ vẽ tay cho bộ cao cấp chưa làm. Tóc/áo không có xương lò xo.
 - Clip `draw`/`sheathe`/`emote_bow`/`hit_heavy` chưa từng nối vào máy trạng thái nên đã gỡ khỏi thư viện (07/12); rút/tra kiếm không còn động tác riêng (pose IK `rut_kiem`/`tra_kiem` gỡ 07/12): kiếm vào tay khi đòn/clip chiêu phát.
-- Clip riêng cho từng chiêu: CHƯA có, mọi chiêu đang mượn tạm clip đòn (mục "Chỉ clip Tripo").
+- Clip riêng cho từng chiêu: CHƯA có, mọi chiêu đang mượn tạm clip đòn (mục "Chỉ clip Tripo"). Plan làm lại toàn bộ clip Kiếm tu nam/nữ bằng Tripo (33 vai, 25 motion lõi, nhịp khung trúng theo `hitAt`, chính sách nữ, prompt Tripo, cổng Diễn Võ): `docs/prompts/kiem-tu-anim.md`; tấm khung khóa Codex từng clip: `tools/codex-assets/motions.json` (`node tools/codex-assets/gen.mjs motion <id>`).
 - Đi lùi/đi ngang dùng clip chạy (không có clip riêng). Cần clip Tripo: chạy lùi, chạy ngang trái/phải, đòn thứ ba thật (đang dùng clip bật nhảy), thế thủ không che mặt.
 - Walk/run Tripo là clip "tại chỗ": tốc độ phát theo vận tốc (tối đa ×2,2); chạy nhanh (5,4 m/s) bước nhanh hơn dáng gốc.
 

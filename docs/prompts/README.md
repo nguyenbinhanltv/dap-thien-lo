@@ -7,6 +7,7 @@ Phiên bản 3 (2026-11-15): hướng bán tả thực điện ảnh, tông sư�
 | [`codex.md`](codex.md) | Khối phong cách cố định, mẫu concept 3 góc cho nhân vật và quái, mẫu prop, cách sửa ảnh để ra góc bên và sau |
 | [`tripo.md`](tripo.md) | Tham số Tripo theo loại asset: image/multiview→3D, face limit, texture, rig, animation |
 | [`m0-2-concepts.md`](m0-2-concepts.md) | Prompt đã điền sẵn cho 5 concept M0-2: đệ tử nam, Sói Xám, lò đan, linh thảo, phi kiếm |
+| [`kiem-tu-anim.md`](kiem-tu-anim.md) | Plan clip animation Kiếm tu nam/nữ (07/12): danh mục mọi clip, nhịp theo `hitAt`, chính sách nữ, prompt Tripo text_to_motion, tấm khung khóa Codex (`tools/codex-assets/motions.json`) |
 
 ## Quy tắc chung
 
