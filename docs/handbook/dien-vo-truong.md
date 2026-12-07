@@ -72,7 +72,7 @@ Cây dựng từ dữ liệu THẬT (`apps/client/src/game/dienvo/library.ts` `b
 | --- | --- | --- |
 | Trận | Đấu trường (Hình nộm, Thí Luyện, Quái, Ải Chủ, Tháp, Luận Đạo, Chơi tay, Biển Quái) · Ải theo cảnh giới | `DV_ARENAS`, `IDLE_STAGES` |
 | Chiêu | mỗi hướng tu một nhóm: chiêu mô phỏng được tới cấp 100 + tuyệt chiêu; dòng phụ Tuyệt chiêu · Biển Quái · số timeline FX | `idleSkillPool`, `HORDE_KITS`, `timelineIdsOf` (layers.ts) |
-| Nhân vật | nhóm **Nhân vật** (Kiếm tu, Lâm Thồn: Soi trận thử) rồi MỌI clip của ba model, mỗi model × nhóm một nhóm (`Kiếm tu nam · Đòn thường`…; dòng phụ: chỗ game dùng — nguồn · giây · lặp · cờ) | `clipCatalog.ts` (`tripoV4Clips.json` + `POSES` + `KT_ALIASES`) |
+| Nhân vật | nhóm **Nhân vật** (Kiếm tu, Lâm Thồn: Soi trận thử) rồi MỌI clip của ba model, mỗi model × nhóm một nhóm (`Kiếm tu nam · Đòn thường`…; dòng phụ: chỗ game dùng — nguồn · giây · lặp · cờ) | `clipCatalog.ts` (`tripoV4Clips.json` + bảng vai trò của game, chỉ clip Tripo) |
 | Quái | Quái thường · Tinh anh · Đầu lĩnh · Ải Chủ (dòng phụ Ải · Tầng) | `MONSTERS`, `IDLE_BOSSES` |
 | Vật phẩm | Đồ Phổ theo ô/cảnh giới · Phẩm chất `q0`–`q5` · Bộ trang bị | `IDLE_BLUEPRINTS`, `ITEM_SYS.qualities`, `SETS` |
 | Kiểm | trống (mô-đun Kiểm chỉ có Thanh tra) | |

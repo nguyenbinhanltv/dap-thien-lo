@@ -77,7 +77,8 @@ for (const m of MONSTERS) {
   if (m.poise !== undefined && !isHitTier(m.poise)) err(`monster ${m.id}: poise phải là light/medium/heavy/finisher`);
   if (m.boss && m.poise === 'light') err(`monster ${m.id}: thủ lĩnh phải có poise từ medium trở lên (miễn khựng nhẹ)`);
 }
-for (const s of ALL_SKILLS) for (const m of validateSkillRules(s)) err(m);
+// Mốc thời gian chỉ kiểm cho chiêu có động tác Sandbox (không phải chiêu lướt, không thuộc hướng tu đặc biệt idle-only), như trước khi gỡ pose.
+for (const s of ALL_SKILLS) for (const m of validateSkillRules(s, { timing: s.kind !== 'dash' && !METHOD.get(s.method ?? '')?.special })) err(m);
 // VS-3: hướng tu (mỗi công pháp thuộc đúng một hướng; màu, ấn phối hợp hợp lệ; tên khớp glossary.paths).
 for (const e of pathErrors(PATHS, METHODS, new Set(MARKS.map((m) => m.id)))) err(e);
 for (const p of PATHS) {

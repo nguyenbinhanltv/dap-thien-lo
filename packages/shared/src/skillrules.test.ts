@@ -139,6 +139,7 @@ describe('validateSkillRules', () => {
     expect(validateSkillRules({ ...SK, hitAt: [0.26, 0.2] }).join()).toMatch(/tăng dần/);
     expect(validateSkillRules({ ...SK, windup: 0.5 }).join()).toMatch(/windup/);
     expect(validateSkillRules({ ...SK, recovery: 5 }).join()).toMatch(/recovery = .* quá GCD/);
+    expect(validateSkillRules({ ...SK, recovery: 5 }, { timing: false })).toEqual([]); // hướng tu đặc biệt / lướt: không kiểm mốc
     expect(validateSkillRules({ ...SK, castType: 'channel' }).join()).toMatch(/chưa được server hỗ trợ/);
     expect(validateSkillRules({ ...SK, castType: 'cast' }).join()).toMatch(/cast > 0/);
     expect(validateSkillRules({ ...SK, combo: { window: 2, hits: [] } }).join()).toMatch(/combo cần/);

@@ -163,9 +163,10 @@ export function planDash(
  * Kiểm quy tắc thời gian của một chiêu. Trả về danh sách lỗi (rỗng = hợp lệ).
  * - `hitAt` (nếu có): không âm, tăng dần; `windup` ≤ `hitAt[0]`; `hitAt` cuối + `recovery` không quá GCD (chiêu ngay).
  * - `castType` khớp `cast`; `channel`/`charge` chưa có chiêu nào dùng (server chưa hỗ trợ).
- * Động tác của chiêu là clip Tripo phía client (`skillClips.ts`), không còn pose dữ liệu để đối chiếu (07/12).
+ * Động tác của chiêu là clip Tripo phía client (`skillClips.ts`), không còn pose dữ liệu để đối chiếu (07/12). `timing: false` bỏ khối kiểm mốc
+ * `hitAt`/`windup`/`recovery` (trước đây chỉ chiêu có pose mới bị kiểm: chiêu của hướng tu đặc biệt idle-only như Lâm Thồn thì không).
  */
-export function validateSkillRules(s: SkillDef): string[] {
+export function validateSkillRules(s: SkillDef, o: { timing?: boolean } = {}): string[] {
   const at = `skill ${s.id}`;
   const errs: string[] = [];
   const ct = castTypeOf(s);
@@ -177,7 +178,7 @@ export function validateSkillRules(s: SkillDef): string[] {
   if (s.hitAt && s.hitAt.some((h) => !(h >= 0 && h <= GCD))) errs.push(`${at}: hitAt phải trong 0–GCD (${GCD}s)`);
   if (ct === 'cast' && s.combo) errs.push(`${at}: chiêu niệm chưa hỗ trợ combo`);
   if (s.combo && !(s.power > 0)) errs.push(`${at}: combo cần power > 0`);
-  const hit = s.hitAt;
+  const hit = o.timing === false ? undefined : s.hitAt;
   if (hit) {
     if (!hit.length) errs.push(`${at}: hitAt rỗng`);
     else {
