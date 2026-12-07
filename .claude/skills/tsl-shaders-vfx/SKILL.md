@@ -21,7 +21,7 @@ Wherever they conflict with the original text, these win:
 - Strings through i18n; the server (battle simulation) decides everything, VFX is display only; playtest always `?mute=1`.
 - No external generator/API/credential tools (`threejs-3d-generator`, `threejs-audio-generator`, `threejs-image-generator`, `probe_asset_credentials.sh`). `threejs-qa-release`, `threejs-gameplay-systems`, `threejs-game-director` → use `playtest`, `perf-budget`, `threejs-client`.
 - VFX check (manual; the automatic per-skill gate of the removed `dienvo` scenario — readability, body occlusion, pop, `--fx/--gate/--repeat/--fxperf` — does NOT exist any more): open the client-only lab `/?mute=1&idle=mock&lab=<skillId>&dummies=3` (see `docs/handbook/dien-vo-truong.md`), look at it at 720p and 1080p, and capture with `pnpm shots idlestage --out <dir> --query "idle=mock&lab=<skillId>&dummies=3" --perf 1` (flags that exist: `--query`, `--perf`, `--secs`, `--view`, `--gender`, `--floor`). Judge readability/occlusion by eye until an automatic gate is rebuilt for idle.
-- Measuring glare/draw/pool and tuning FX numbers (instead of the old #C79/#C80 `loidinh.mjs` harness): use the Diễn Võ Trường practice room (`?dienvo=1`, skill module, `__dienvo.run.skill()`, knobs `vfx.kiem`, FX event editor, `pnpm shots dienvo --suite`), see `docs/handbook/dien-vo-truong.md` section "Polish dùng phòng tập".
+- Measuring glare/draw/pool and tuning FX numbers (instead of the old #C79/#C80 `loidinh.mjs` harness): use the Diễn Võ Trường practice room (its own dev-only page `/dienvo?mute=1`, skill module, `__dienvo.run.skill()`, knobs `vfx.kiem`, FX event editor, `pnpm shots dienvo --suite`), see `docs/handbook/dien-vo-truong.md` section "Polish dùng phòng tập".
 
 ## Principles
 

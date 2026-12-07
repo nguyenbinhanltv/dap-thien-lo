@@ -6,34 +6,38 @@ Xưởng tinh chỉnh chỉ có ở bản dev: chọn một đối tượng (chi
 
 ## Nguyên tắc
 
-- **Chỉ bản dev.** Cổng duy nhất là `import.meta.env.DEV && FLAGS.dienvo` ở `apps/client/src/game/engine/frameLoop.ts`, rồi `import('../dienvo/mount')`; `apps/client/src/dienvoGate.test.ts` giữ điều đó. Bản build luôn tắt cờ nên mã bị loại khỏi bundle: sau `cd apps/client && npx vite build`, thư mục build không được chứa `__dienvo`, `dv-meters`, `dienvo-host` (chuỗi i18n `dienvo.*` là dữ liệu, có mặt là bình thường).
-- **Không gửi gì lên server, không ghi nhân vật thật.** Ngoại lệ có chủ đích: `?dienvo=gm` (lệnh GM đi qua server, mục [GM](#lệnh-gm-idle-server-thật)). Trận vẫn là mô phỏng xác định (`simulateBattle`) do client dựng rồi `IdleStage` phát lại; Chơi tay chạy `ActionStage` thật với kế hoạch cục bộ. **Không đổi `packages/shared`** (mô phỏng, timing, thưởng); núm chỉ chạm PHẦN HÌNH ở client, chỗ chạm mô phỏng cục bộ đi qua móc dev (`ActionStage.devPre`, `SimGuts`) không đổi luật `ActionSim`.
+- **Trang riêng, chỉ bản dev.** Phòng tập là TRANG QUẢN TRỊ riêng `/dienvo` (entry Vite `apps/client/dienvo.html` → `apps/client/src/dienvo/main.tsx` → `boot.tsx`), không còn nằm trong trang game. Plugin `dienvoPage` (`apps/client/dienvoPage.ts`, `apply: 'serve'`) phục vụ `/dienvo` và `/dienvo/` bằng `dienvo.html` (Vite tự phục vụ `/dienvo.html`); `vite build` chỉ có input `index.html` nên trang và mã phòng tập không bao giờ vào dist. Mã game KHÔNG import phòng tập: entry gắn vỏ Xưởng qua móc sân khấu `apps/client/src/game/engine/stageHooks.ts` (`setStageHooks({ localLab, onIdleStage, onActionStage })`, game chỉ đọc móc sau `import.meta.env.DEV`) và bật sổ núm bằng `enableTuneRegistry()` (`base/tune.ts`) TRƯỚC khi nạp mã game. `apps/client/src/dienvoGate.test.ts` giữ các điều đó. Sau `cd apps/client && npx vite build`, dist chỉ có `index.html`, không chứa `__dienvo`, `dv-meters`, `dienvo-host`, `mountDienVo`, `src/dienvo` (chuỗi i18n `dienvo.*` là dữ liệu, có mặt là bình thường; `assets/art/dienvo*` là asset public chép nguyên), và bundle game không lớn hơn (08/12: index 3 643 049 B so với 3 643 063 B trước khi tách).
+- **Không gửi gì lên server, không ghi nhân vật thật.** Ngoại lệ có chủ đích: `/dienvo?gm=1` (lệnh GM đi qua server, mục [GM](#lệnh-gm-idle-server-thật)). Trận vẫn là mô phỏng xác định (`simulateBattle`) do client dựng rồi `IdleStage` phát lại; Chơi tay chạy `ActionStage` thật với kế hoạch cục bộ. **Không đổi `packages/shared`** (mô phỏng, timing, thưởng); núm chỉ chạm PHẦN HÌNH ở client, chỗ chạm mô phỏng cục bộ đi qua móc dev (`ActionStage.devPre`, `SimGuts`) không đổi luật `ActionSim`.
 - **Quy ước như game:** chuỗi hiển thị qua i18n `dienvo.*` (`packages/content/data/i18n/vi.ui.json`), CSS chỉ token `--u-tm-*` (stylelint chặn), shader TSL, đỏ/cam chỉ cho vạch báo của địch (không vòng đỏ dưới hình nộm), không commit nhị phân. Ngân sách game không được lùi vì phòng tập: phần vẽ riêng của phòng tập (lớp vẽ kiểm tra, khung nhỏ bên hông, đọc điểm ảnh) được trừ khỏi số đo game.
 - **Playtest luôn tắt tiếng** (`?mute=1`, Chromium `--mute-audio`) và chạy trên cặp cổng riêng (skill `playtest`).
 
 ## Mở phòng tập
 
-| URL (sau `pnpm dev`, thêm `&auto=<tên>` nếu cần đăng nhập thử) | Mở ra |
-| --- | --- |
-| `/?mute=1&dienvo=1` (hoặc `?lab=dienvo`) | vỏ Xưởng, sân **Soi**; `?dienvo=1` ngầm bật `?idle=mock` |
-| `…&dienvo=1&sel=<loại>:<id>&owner=<hướng tu>` | Soi đúng đối tượng (`char\|clip\|skill\|monster\|boss\|item`; Ải Chủ `sel=boss:<Ải>:<Tầng>`); `field=soi\|replay` ép chế độ |
-| `…&dienvo=1&play=action` (`boss=1` = trận Ải Chủ) | sân **Chơi tay** (`ActionStage`, kế hoạch cục bộ) |
-| `…&dienvo=1&play=horde` | sân **Biển Quái** (`HordeSim` thật, kế hoạch cục bộ) |
-| `…&dienvo=gm&auto=<tên>` | **server thật** + nhóm GM (luôn Phát lại); server cần `IDLE_DEV_GM=1` |
-| `…&dienvo=1&path=…&level=…&lab=<chiêu>\|boss&dummies=…&stage=…&tier=…&seed=…` | tham số cảnh cũ: mở **Phát lại** với trận đầu + bảng đúng kịch bản (`scenarioFromQuery` của `game/dienvo/scene.ts`, khớp `labOpts` của frameLoop) |
-| `…&dienvo=1&play=action&crowd=<0–1000>[&crowdMon=<id>][&crowdLod=0\|1\|2]` | bầy quái giả đo G1 (spike H0, `docs/handbook/horde.md`) |
-| `/?mute=1&idle=mock&lab=<id chiêu>&path=kiem_tu\|tuyet_thuc&dummies=3`, `&lab=boss&stage=<Ải>&tier=<Tầng>` | phòng thử cũ, KHÔNG có vỏ (console `__idleLab.run({...})`, `__idleLab.skills(path)`) |
+Trang `/dienvo` (sau `pnpm dev`; `/dienvo.html` cũng được) không có màn tiêu đề, khung đăng nhập hay vỏ idle 5 tab: tự đăng nhập tài khoản thử (`?auto=<tên>` nếu muốn tên riêng; không thì tên nhớ ở `localStorage` `dtl.dienvo.name`, mặc định `DienVo<4 số>`, khác `dtl.devName` của trang game nên hai tab không đá nhau; nhân vật nữ: `dtl.look` = `{"g":"f"}`), rồi dựng ĐÚNG engine/renderer/sân khấu của game (cùng mã, hình giống hệt) + HUD sân khấu (HUD phát lại / HUD chơi tay, `StageHud` của `boot.tsx`) + vỏ Xưởng. Vẫn cần server dev (`pnpm dev` chạy cả hai) vì sân khấu vào room `idle_stage`; trận và dữ liệu idle là giả cục bộ (`FLAGS.idleMock`, mặc định của trang). Cờ `FLAGS.dienvo`/`dienvoGm`/`crowd*` chỉ bật theo ĐƯỜNG DẪN trang (`isDienvoPath`, `base/flags.ts`).
 
-- **Chế độ lúc mở** (`fieldFromQuery`): `?dienvo=gm` → Phát lại; `play=horde` → Biển Quái; `play=action` → Chơi tay; có `field=` hoặc `sel=` → Soi; có tham số cảnh cũ (`?lab=`, `?crowd=`…) → Phát lại; còn lại Soi. Chiêu trên URL không thuộc hướng tu/cấp thì bảng về Mặc định.
-- **URL chia sẻ** (nút Chia sẻ kịch bản, `scenarioToQuery`/`shareUrl` của `scene.ts`; chỉ ghi trường khác mặc định, luôn có `dienvo=1&mute=1`, giữ `renderer`, `chr`, `fxq`, `auto`): `arena`, `skill`, `floor`, `monster`, `count`, `row`, `hostile=0|1`, `hplock=0|1`, `mech`, `play=action`, `boss=0|1`, `opp=kiem_tu|tuyet_thuc`, `ghost=0|1`, `round=1|2`; ở Soi ghi `sel`/`owner`/`field` (`fieldUrl` của `game/dienvo/field.ts`); **Chép URL kịch bản** của Bộ chỉnh thêm `sel` + `tune` (mục [Bộ chỉnh](#bộ-chỉnh-ab-xuất)). Đấu trường khác Hình nộm thì phòng tập dựng lại trận ngay khi gắn (`needsApplyOnMount`). Trình duyệt chặn clipboard thì hiện ô URL để tự chép (`ui/dienvo/share.ts`).
-- Nhân vật nữ: `localStorage` `dtl.look` = `{"g":"f"}`; Lâm Thồn: `path=tuyet_thuc`; model thường thay low-poly: `?chr=hi`.
+| URL (sau `pnpm dev`) | Mở ra |
+| --- | --- |
+| `/dienvo?mute=1` | vỏ Xưởng, sân **Soi** |
+| `/dienvo?mute=1&sel=<loại>:<id>&owner=<hướng tu>` | Soi đúng đối tượng (`char\|clip\|skill\|monster\|boss\|item`; Ải Chủ `sel=boss:<Ải>:<Tầng>`); `field=soi\|replay` ép chế độ |
+| `/dienvo?mute=1&play=action` (`boss=1` = trận Ải Chủ) | sân **Chơi tay** (`ActionStage`, kế hoạch cục bộ) |
+| `/dienvo?mute=1&play=horde` | sân **Biển Quái** (`HordeSim` thật, kế hoạch cục bộ) |
+| `/dienvo?mute=1&gm=1` | **server thật** + nhóm GM (luôn Phát lại); server cần `IDLE_DEV_GM=1` |
+| `/dienvo?mute=1&path=…&level=…&lab=<chiêu>\|boss&dummies=…&stage=…&tier=…&seed=…` | tham số cảnh cũ: mở **Phát lại** với trận đầu + bảng đúng kịch bản (`scenarioFromQuery` của `game/dienvo/scene.ts`, khớp `labOpts` của frameLoop) |
+| `/dienvo?mute=1&play=action&crowd=<0–1000>[&crowdMon=<id>][&crowdLod=0\|1\|2]` | bầy quái giả đo G1 (spike H0, `docs/handbook/horde.md`) |
+| `/?mute=1&idle=mock&lab=<id chiêu>&path=kiem_tu\|tuyet_thuc&dummies=3`, `&lab=boss&stage=<Ải>&tier=<Tầng>` | phòng thử cũ trên trang game, KHÔNG có vỏ (console `__idleLab.run({...})`, `__idleLab.skills(path)`) |
+
+- **URL cũ** trên trang game (`/?dienvo=1…`, `/?lab=dienvo…`, `/?dienvo=gm…`): bản dev trả 302 sang `/dienvo` giữ các tham số còn lại (`dienvo=gm` thành `gm=1`; `legacyDienvoRedirect` của `apps/client/dienvoPage.ts`). Trang game không còn bật gì theo các tham số đó.
+
+- **Chế độ lúc mở** (`fieldFromQuery`): `?gm=1` → Phát lại; `play=horde` → Biển Quái; `play=action` → Chơi tay; có `field=` hoặc `sel=` → Soi; có tham số cảnh cũ (`?lab=`, `?crowd=`…) → Phát lại; còn lại Soi. Chiêu trên URL không thuộc hướng tu/cấp thì bảng về Mặc định.
+- **URL chia sẻ** (nút Chia sẻ kịch bản, `scenarioToQuery`/`shareUrl` của `scene.ts`; chỉ ghi trường khác mặc định, luôn ở trang `/dienvo` với `mute=1` (`onDvPage` đổi URL cũ `?dienvo=1|gm` về trang này), giữ `renderer`, `chr`, `fxq`, `auto`): `arena`, `skill`, `floor`, `monster`, `count`, `row`, `hostile=0|1`, `hplock=0|1`, `mech`, `play=action`, `boss=0|1`, `opp=kiem_tu|tuyet_thuc`, `ghost=0|1`, `round=1|2`; ở Soi ghi `sel`/`owner`/`field` (`fieldUrl` của `game/dienvo/field.ts`); **Chép URL kịch bản** của Bộ chỉnh thêm `sel` + `tune` (mục [Bộ chỉnh](#bộ-chỉnh-ab-xuất)). Đấu trường khác Hình nộm thì phòng tập dựng lại trận ngay khi gắn (`needsApplyOnMount`). Trình duyệt chặn clipboard thì hiện ô URL để tự chép (`ui/dienvo/share.ts`).
+- Lâm Thồn: `path=tuyet_thuc`; model thường thay low-poly: `?chr=hi`; WebGL2: `?renderer=webgl2`.
 - **Console**: `__dienvo` (ngữ cảnh phòng tập + [API agent](#api-agent-__dienvo); bắt đầu bằng `__dienvo.help()`), `__idle` (`IdleStage`), `__action` (Chơi tay: `state()`, `report()`, `autopilot()`, `cast()`, `horde()`, `feel()`), `__idleLab`.
 
 ## Vỏ "Xưởng"
 
 Vỏ ba cột kiểu editor (`apps/client/src/ui/dienvo/shell/`, `Workbench.tsx`): giấy xuyến ngà, nét mực, viền kim tuyến cho mục đang chọn, ngọc cho số đạt, chữ ≥ 12 px. Canvas game vẫn phủ toàn màn hình, các cột nằm đè lên; tâm chiếu camera dời về tâm ô sân bằng `camera.setViewOffset` (`game/dienvo/viewOffset.ts`, tính lại khi đổi cỡ cửa sổ/ô sân, bỏ khi vỏ gập hoặc màn hẹp; ngoài phòng tập không bao giờ có view offset).
 
-- **Thanh mô-đun** (`ModuleBar`): **Trận · Chiêu · Nhân vật · Quái · Vật phẩm · Kiểm** (←/→ đổi khi tiêu điểm ở thanh). Cụm phải: ô **Cảnh** (chọn mục cảnh của Thư viện Trận; ẩn ở `?dienvo=gm`), ô **Bộ chỉnh** (chọn = Áp bộ chỉnh đã lưu), icon Mở (palette), Lưu (chép liên kết kịch bản), Chạy (Kiểm toàn bộ theo ô Bản đủ), nút thu gọn từng cột, nút F3. Chức năng chưa có hiện thành nút khóa mờ, tooltip "…: sắp có" (`dienvo.bar.soon_of`).
+- **Thanh mô-đun** (`ModuleBar`): **Trận · Chiêu · Nhân vật · Quái · Vật phẩm · Kiểm** (←/→ đổi khi tiêu điểm ở thanh). Cụm phải: ô **Cảnh** (chọn mục cảnh của Thư viện Trận; ẩn ở `/dienvo?gm=1`), ô **Bộ chỉnh** (chọn = Áp bộ chỉnh đã lưu), icon Mở (palette), Lưu (chép liên kết kịch bản), Chạy (Kiểm toàn bộ theo ô Bản đủ), nút thu gọn từng cột, nút F3. Chức năng chưa có hiện thành nút khóa mờ, tooltip "…: sắp có" (`dienvo.bar.soon_of`).
 - **Thư viện** (cột trái ~260 px): cây đối tượng của mô-đun, mục [Thư viện](#thư-viện).
 - **Sân khấu** (ô giữa): ô trong suốt không chặn chuột, khung mực `--u-tm-frame`; mép trên có hàng **chế độ sân** (`FieldBar`) và hàng Soi (loại + tên đối tượng, số hình nộm 1–3 khi soi chiêu, chọn Phát FX / Trận mô phỏng, ghi chú); góc phải là **công cụ sân** (`StageTools.tsx`: Dời, Xoay — khóa khi không ở camera Tự do —, Căn tâm `DvViewer.reframe()`, Lưới `DvViewer.setGrid`; hai nút cuối chỉ ở Soi); trục số mét dọc mép lưới (`game/dienvo/axes.ts`, 36 thẻ DOM dùng lại, 0 draw, số 0 ở tâm lưới).
 - **Thanh thời gian** (dải ~160 px dưới sân, `TimelineDock`): mục [Thanh thời gian](#thanh-thời-gian). Không có ở mô-đun Vật phẩm; ở Chơi tay chỉ còn hàng Transport để không che ô chiêu của HUD.
@@ -81,7 +85,7 @@ Cây dựng từ dữ liệu THẬT (`apps/client/src/game/dienvo/library.ts` `b
 - **Chọn** (bấm, Enter, palette, `__dienvo.pick.*`) = `pickItem`: đặt `dvSelection` (`game/dienvo/selection.ts`: `{ kind, id, owner? }`, `owner` = hướng tu của chiêu/clip/món đồ), ghi Gần đây, về đúng mô-đun. Mục `scene` áp cảnh ngay (đấu trường → `Scene.set({ arena })`; Biển Quái → núm Biển Quái của Chơi tay hoặc tải trang `play=horde`; Ải → đặt Ải, Ải Chủ giữ Tầng có boss). Mục khác đưa sân sang **Soi** (từ Chơi tay/Biển Quái thì tải trang vào Soi). Lựa chọn nhớ ở `dtl.dienvo.sel` và khôi phục khi mở lại (không tự sang Soi, nên URL cũ vẫn mở đúng chế độ); `sel=` trên URL thắng lựa chọn đã nhớ.
 - **Cây nhiều cấp** (07/12, `LibGroup.groups`; hiện chỉ mô-đun Nhân vật dùng, mô-đun khác vẫn một cấp): nhóm gập ẩn cả nhánh; số đếm của nút = mọi mục trong nhánh. Mặc định chỉ mở nút của nhân vật đang chọn (clip theo chủ, nhân vật Kiếm tu → Kiếm tu nam; chưa chọn gì → Kiếm tu nam), nhóm clip bên trong mở sẵn; chọn từ ngoài (palette, `__dienvo.pick.*`) mở mọi nhóm tổ tiên của mục, chọn một nhân vật mở luôn nút clip của nó. Bàn phím: ↑/↓ đi dòng; → mở nhóm, đã mở thì xuống dòng con đầu; ← gập nhóm, đã gập (hoặc đang ở mục) thì lên nhóm cha.
 - **Nhớ nhóm mở** `dtl.dienvo.lib.open` (`loadOpen`/`saveOpen` của library.ts): khóa nhóm cũ của Thư viện phẳng `char:<chủ>:<nhóm>` giữ nguyên nghĩa (nay là nhóm con). Tập cũ chưa có dấu `~tree` được chuyển một lần: mở thêm nút nhân vật chứa nhóm đã mở (không có thì nút của nhân vật đang chọn) rồi ghi dấu, nên gập hết nút thì lần tải sau vẫn gập.
-- **Tìm** không dấu (chung `norm`/`terms`/`matchAll` của `palette.ts`) theo nhãn, dòng phụ, id, chủ, timeline FX và nhãn các nhóm tổ tiên ("lam thon attack" chỉ ra clip đòn của Lâm Thồn); nhánh có mục khớp tự mở hết, số đếm = số mục khớp. **★ / Gần đây** (8 mục) lên đầu cây, kho chung với palette (khóa `lib:<loại>:[<chủ>:]<id>`). Ba nút Thêm/Nhân bản/Xóa đang khóa mờ. `?dienvo=gm`: cây Trận rỗng (áp cảnh sẽ ghi đè trận của server).
+- **Tìm** không dấu (chung `norm`/`terms`/`matchAll` của `palette.ts`) theo nhãn, dòng phụ, id, chủ, timeline FX và nhãn các nhóm tổ tiên ("lam thon attack" chỉ ra clip đòn của Lâm Thồn); nhánh có mục khớp tự mở hết, số đếm = số mục khớp. **★ / Gần đây** (8 mục) lên đầu cây, kho chung với palette (khóa `lib:<loại>:[<chủ>:]<id>`). Ba nút Thêm/Nhân bản/Xóa đang khóa mờ. `/dienvo?gm=1`: cây Trận rỗng (áp cảnh sẽ ghi đè trận của server).
 
 ### Thanh thời gian
 
@@ -108,7 +112,7 @@ Hằng số PHẦN HÌNH của client (animation, thân, lò xo, camera, VFX, ph
 
 - **Khai** ở cấp module: `export const FOOT_PIN = tunables('anim.footPin', { liftOn: { v: 0.045, min: 0, max: 0.2, step: 0.005, unit: 'm', label: 'dienvo.knob.footPin.liftOn' }, … })`. `v` = giá trị code đang dùng (hành vi không đổi); `min`/`max` kẹp; `kind` suy từ `v` (`num`, `bool`, `enum` = chuỗi + `options`, `vec3`; `color` 0xRRGGBB phải khai tường minh); `label` = khóa i18n `dienvo.knob.<nhóm>.<khóa>` (thiếu thì UI hiện tên khóa).
 - **Đọc** `FOOT_PIN.liftOn` mỗi khung như object thường. Đừng chép ra hằng khác lúc nạp module (mất tính sống); đơn vị hiển thị khác đơn vị dùng thì đổi khi đọc (`ANIM_CHEST.aimMax` khai bằng độ, nhân `Math.PI / 180` tại chỗ). Chỗ cần object có hình cố định (vd. `FOLLOW`, `HORDE_FOLLOW`, `DIRECTOR_DEFAULT`) đọc núm qua getter.
-- **Cổng**: sổ (`tuneRegistry`) chỉ tồn tại khi `import.meta.env.DEV && FLAGS.dienvo`; ngoài đó và ở bản build `tunables()` trả **object hằng** `{khóa: v}`, nhánh sổ bị loại khỏi bundle, giá trị không bao giờ đổi. Đã soát: núm không tốn CPU ở game (Biển Quái 300 lính đo xen kẽ, khác biệt nằm trong nhiễu).
+- **Cổng**: sổ (`tuneRegistry`) chỉ tồn tại sau khi entry trang `/dienvo` gọi `enableTuneRegistry()` (bản dev, trước khi nạp mã game); ngoài đó và ở bản build `tunables()` trả **object hằng** `{khóa: v}`, nhánh sổ bị loại khỏi bundle, giá trị không bao giờ đổi. Đã soát: núm không tốn CPU ở game (Biển Quái 300 lính đo xen kẽ, khác biệt nằm trong nhiễu).
 - **Hằng shader** khai qua `knobNode` (`render/vfx/tuneNode.ts`): trong phòng tập mỗi núm là MỘT `uniform` dùng chung (`dvKnob_<nhóm>_<khóa>`, `renderGroup`), kéo núm thấy ngay không dựng lại vật liệu; ngoài phòng tập trả chính con số nên đồ thị node y hệt hằng cũ (test `tuneNode.test.ts`).
 - **Thêm nhóm mới** = khai `tunables('<nhóm>', …)` + nhãn i18n + MỘT dòng ở `apps/client/src/game/dienvo/tuneSources.ts` (`file` + tên hằng, để Chép bản vá ra đúng dòng). `tuneSources.test.ts` quét mọi lời gọi `tunables('…')` trong `apps/client/src` và hỏng nếu thiếu/sai dòng. HMR thay nhóm tại chỗ, giữ núm đã chỉnh còn hợp lệ.
 - **Quy tắc**: KHÔNG khai núm cho mô phỏng / timing / thưởng (`packages/shared`, vd. `HIT_TIER`) hay hằng đi vào giao thức.
@@ -202,7 +206,7 @@ Mở tab mới ở trang xem UI idle (`?ui=idle&mute=1`, API cục bộ + save m
 
 ### Lệnh GM idle (server thật)
 
-`/?mute=1&dienvo=gm&auto=<đạo hiệu thử>` nối server thật (không `idleMock`, chỉ dev), nhóm GM thay nhóm Cảnh. Server cần `IDLE_DEV_GM=1` (tự tắt khi `NODE_ENV=production` hoặc có `GOOGLE_CLIENT_ID`; tắt thì trả `gm_off`). UI (`game/dienvo/gm.ts`, `ui/dienvo/GmGroup.tsx`) chỉ gửi ý định `idle.gm` qua `window.__idleGm` (`ui/idle/remote.ts`); server (`apps/server/src/idle/gm.ts`) kiểm tham số và ghi sổ cái kind `gm` trong một transaction. Lệnh: đặt cấp 1–47, cộng Linh Thạch/Khoáng/Dược Liệu/mảnh Linh Bạn/Tín Vật, nhảy Tầng, hạ Ải Chủ, đặt tầng Tháp, đặt Đạo Vị, tạo đạo hữu thử (test `gm.test.ts`). Ở chế độ này nhóm Cảnh, Phát lại, các mục chiêu/quái/đấu trường của palette bị ẩn.
+`/dienvo?mute=1&gm=1[&auto=<đạo hiệu thử>]` nối server thật (không `idleMock`, chỉ dev), nhóm GM thay nhóm Cảnh. Server cần `IDLE_DEV_GM=1` (tự tắt khi `NODE_ENV=production` hoặc có `GOOGLE_CLIENT_ID`; tắt thì trả `gm_off`). UI (`game/dienvo/gm.ts`, `ui/dienvo/GmGroup.tsx`) chỉ gửi ý định `idle.gm` qua `window.__idleGm` (`ui/idle/remote.ts`); server (`apps/server/src/idle/gm.ts`) kiểm tham số và ghi sổ cái kind `gm` trong một transaction. Lệnh: đặt cấp 1–47, cộng Linh Thạch/Khoáng/Dược Liệu/mảnh Linh Bạn/Tín Vật, nhảy Tầng, hạ Ải Chủ, đặt tầng Tháp, đặt Đạo Vị, tạo đạo hữu thử (test `gm.test.ts`). Ở chế độ này nhóm Cảnh, Phát lại, các mục chiêu/quái/đấu trường của palette bị ẩn.
 
 ### Phòng camera
 
@@ -388,7 +392,7 @@ Trình tự cả bộ (39 bước, 06/12):
 
 ### `pnpm shots dienvo`
 
-`pnpm shots dienvo --out <thư mục> [--renderer webgl2] [--style thuymac|goc] [--level 20] [--nocheck 1] [--nofx 1] [--noloco 1] [--noc80 1]` (`tools/perf/src/scenarios/dienvo.ts`; không ghi tên kịch bản cũng chạy kịch bản này). Tự chạy `pnpm dev` với DB tạm trên `PORT`/`CLIENT_PORT` (mặc định 2675/5175; đặt cặp riêng khi có worktree khác), mở `?dienvo=1&field=soi&mute=1` ở 1280×720 (Chrome `--mute-audio`), rồi đi qua — mỗi bước một ảnh `<renderer>-<bước>.png`, đo khung đen bằng ảnh thật (`tools/perf/src/lib/blackcheck.ts`), gom lỗi console theo bước:
+`pnpm shots dienvo --out <thư mục> [--renderer webgl2] [--style thuymac|goc] [--level 20] [--nocheck 1] [--nofx 1] [--noloco 1] [--noc80 1]` (`tools/perf/src/scenarios/dienvo.ts`; không ghi tên kịch bản cũng chạy kịch bản này). Tự chạy `pnpm dev` với DB tạm trên `PORT`/`CLIENT_PORT` (mặc định 2675/5175; đặt cặp riêng khi có worktree khác), mở `/dienvo?field=soi&mute=1` (`dienvoUrl` của `tools/perf/src/lib/browser.ts`) ở 1280×720 (Chrome `--mute-audio`), rồi đi qua — mỗi bước một ảnh `<renderer>-<bước>.png`, đo khung đen bằng ảnh thật (`tools/perf/src/lib/blackcheck.ts`), gom lỗi console theo bước:
 
 - vỏ (6 mô-đun, phím 1/2/3; `-shell.png`), Soi mỗi loại (`-soi-<loại>.png`), Thanh thời gian (`-time.png`), Thư viện (`-lib.png`), Thanh tra + hoàn tác + bộ đo (`-insp.png`), sổ núm thật (`anim.footPin/liftOn` đổi theo trong module game; `-tune.png`), bộ chỉnh A/B + URL + JSON sống + cổng `/__dienvo/json` từ chối `..`/`%2e%2e`/ngoài `data/`/`monsters.json`/Origin lạ (`-ab.png`, `-live.png`);
 - bàn thử FX (bỏ bằng `--nofx 1`): bia 3/30, ba timeline dừng đúng mốc trúng (`-fx-hit-<id>.png` + % chói), Chạy tất cả chiêu bản đủ (`-fx-sweep.md`, `-fxthumb/<timeline>.jpg`), Sự kiện FX (ảnh A/A'/B lệch hơn 3× nhiễu, Ctrl+Z, Xem trước đoạn, lưu thật một dòng rồi trả file y từng byte — kể cả khi bị ngắt), Đo một lần phát, đòn quái ở mô-đun Chiêu, kiểm khớp #C80 (bước 3c, `--noc80 1`);
@@ -472,7 +476,7 @@ Một vòng polish hình (FX, dáng đi, camera) làm trong phòng tập thay ch
 
 Ví dụ dưới chạy trong console của trang (hoặc `page.evaluate` của Playwright), URL luôn có `?mute=1`.
 
-**(a) FX chói** — Lôi Đình Nhất Kiếm ở Kiếm Ý 5 quá chói. Mở `/?mute=1&dienvo=1`, rồi:
+**(a) FX chói** — Lôi Đình Nhất Kiếm ở Kiếm Ý 5 quá chói. Mở `/dienvo?mute=1`, rồi:
 
 ```js
 __dienvo.viewer.setFxMode('fx')                                // Soi chiêu ở chế độ Phát FX (= nút ở hàng Soi; pick.skill giữ chế độ đang nhớ)
@@ -489,7 +493,7 @@ Lần thử 06/12 (WebGPU headless 1280×720): đỉnh ≥ 235 4,99 % → 3,01 %
 
 Số ở Soi là khung tự canh (không cùng đại lượng với #C80); số ở camera game lấy từ bước #C80 của `--suite`. Sửa một sự kiện cụ thể (cỡ, cường độ, thời lượng) thì dùng mục Sự kiện FX (`__dienvo.fxEdit.select(i)`, `fxEdit.set(i, 'alpha', 0.8)`, rồi Lưu vào JSON).
 
-**(b) Dáng đi / ghim chân** — chân trượt khi chạy thẳng. Mở `/?mute=1&dienvo=1&play=action&path=kiem_tu&style=thuymac&level=30&stage=ai_nk_1&tier=1&seed=7` (Biển Quái: `play=horde`; Lâm Thồn: `path=tuyet_thuc`), mô-đun Nhân vật:
+**(b) Dáng đi / ghim chân** — chân trượt khi chạy thẳng. Mở `/dienvo?mute=1&play=action&path=kiem_tu&style=thuymac&level=30&stage=ai_nk_1&tier=1&seed=7` (Biển Quái: `play=horde`; Lâm Thồn: `path=tuyet_thuc`), mô-đun Nhân vật:
 
 ```js
 __dienvo.knob.preset.capture('A')                              // gốc
@@ -504,7 +508,7 @@ Lần thử 06/12 (`liftOn` 0,045 → 0,06, 222 khung): trôi chân đứng R 0,
 
 Lọc núm theo lớp ở mục Lớp xử lý (bấm tên lớp); đối chiếu nhật ký polish cũ bằng `__dienvo.loco.runAll({ harness: true })` + `__dienvo.loco.digestOf([...8 kịch bản của stance.mjs])` (`straight`, `turn180`, `circle`, `zigzag`, `fight`, `castAim`, `castAimD`, `castAimWD`).
 
-**(c) Camera / khung boss** — Ải Chủ cao tràn khung Chơi tay. Mở `/?mute=1&dienvo=1`, rồi:
+**(c) Camera / khung boss** — Ải Chủ cao tràn khung Chơi tay. Mở `/dienvo?mute=1`, rồi:
 
 ```js
 let s = await __dienvo.camRoom.previewBoss({ id: 'ac_tc_2', cam: 'action' })  // soi Ải Chủ, bật khung camera Chơi tay, chờ đo
@@ -533,10 +537,13 @@ Lần thử 06/12: camera Chơi tay tràn `over` 0,329 (21,6 m, chạm trần 1,
 
 | Đường dẫn | Việc |
 | --- | --- |
-| `apps/client/src/base/flags.ts` | cờ `dienvo`, `dienvoGm` (chỉ DEV); `play=action\|horde` đổi sân khấu |
-| `apps/client/src/base/tune.ts` | sổ núm `tunables()` / `tuneRegistry`; `__dienvo.tune` ở `game/dienvo/tune.ts` |
+| `apps/client/dienvo.html`, `apps/client/src/dienvo/` | entry trang `/dienvo` (chỉ dev): `main.tsx` bật sổ núm rồi nạp `boot.tsx` (móc sân khấu, `#stage`, tự đăng nhập thử, `StageHud`, ô chờ `page.css`) |
+| `apps/client/dienvoPage.ts` | plugin Vite `apply: 'serve'`: `/dienvo` → `dienvo.html`, 302 URL cũ `/?dienvo=…` → `/dienvo` |
+| `apps/client/src/game/engine/stageHooks.ts` | móc sân khấu: `localLab` (luôn trận thử cục bộ), `onIdleStage`, `onActionStage`; game đọc sau cổng DEV |
+| `apps/client/src/base/flags.ts` | cờ `dienvo`, `dienvoGm`, `crowd*` chỉ bật trên trang `/dienvo` (`isDienvoPath`, chỉ DEV); `play=action\|horde` đổi sân khấu |
+| `apps/client/src/base/tune.ts` | sổ núm `tunables()` / `tuneRegistry` / `enableTuneRegistry()`; `__dienvo.tune` ở `game/dienvo/tune.ts` |
 | `apps/client/src/render/vfx/tuneNode.ts` | `knobNode`: núm shader = uniform chỉ trong phòng tập |
-| `apps/client/src/game/engine/frameLoop.ts` | cổng `import.meta.env.DEV && FLAGS.dienvo` rồi `import('../dienvo/mount')`; `startActionLab` |
+| `apps/client/src/game/engine/frameLoop.ts` | đọc móc sân khấu (sau `import.meta.env.DEV`): `localLab` → `mockLab`/`startActionLab`; gọi `onIdleStage`/`onActionStage` |
 | `apps/client/src/game/engine.ts` | móc `devTick`, `devPostRender` (sau vẽ + chốt số đo: đọc điểm ảnh, chụp, khung nhỏ), `devHoldRender` (null/false = game thường) |
 | `apps/client/src/game/idle/stage.ts` | `camForce`, `camOverride`, `devCutin()`, `devCueTimes()` + `devSeek()` |
 | `apps/client/src/game/action/actionStage.ts` | `devPre`, `devCues`, `camOverride` (null = game thường) |
@@ -544,5 +551,5 @@ Lần thử 06/12: camera Chơi tay tràn `over` 0,329 (21,6 m, chạm trần 1,
 | `apps/client/src/game/dienvo/` | logic không React. Lõi: `mount.ts` (điểm vào `mountDienVo` / `mountDienVoAction`, `DienVoCtx`), `modules.ts` (vỏ), `library.ts` + `selection.ts`, `field.ts`, `viewer.ts` + `soiSet.ts` + `woodDummy.ts` + `axes.ts` + `viewOffset.ts` (Soi), `transport.ts` + `shaderClock.ts`, `ticks.ts`, `palette.ts`, `meters.ts`, `status.ts`, `reload.ts`. Dịch vụ: `tune.ts`, `tuneSources.ts`, `undo.ts`, `probe.ts`, `presets.ts`, `liveData.ts`. Trận: `scene.ts`, `action.ts`, `camera.ts` + `freeCam.ts`, `anim.ts`, `hud.ts` + `dmgShot.ts`, `uiScreens.ts`, `gm.ts`, `camRoom.ts`, `eventLog.ts`, `crowd.ts` + `crowdSteer.ts`. Chiêu: `fxbench.ts` + `fxbenchData.ts`, `fxEditData.ts` + `fxEdit.ts` + `fxEditCheck.ts`, `fxMeterData.ts` + `fxMeter.ts`, `layers.ts` (`timelineIdsOf`). Nhân vật: `clipLab.ts` + `clipMarks.ts`, `clipCatalog.ts` + `clipTour.ts`, `layerCtl.ts` + `debugDraw.ts`, `locomotion.ts` + `gait.ts` + `sideView.ts`. Quái: `monLab.ts`, `monSweep.ts`, `monApi.ts`, `monAttack.ts`, `monStrike.ts`, `monFeel.ts`, `monHorde.ts`. Vật phẩm: `items.ts`, `itemLab.ts`. Kiểm: `check.ts` + `errlog.ts`. API: `api.ts` + `apiTypes.ts`, `shot.ts` |
 | `apps/client/src/ui/dienvo/` | React: vỏ `apps/client/src/ui/dienvo/shell/` (`Workbench`, `ModuleBar`, `FieldBar`, `StageTools`, `Library`, `Inspector`, `TimelineDock`, `FxLane`, `Footer`, `Deco`/`DecoArt`, `keys.ts`, `shell.css`, `clip.css`, `fxedit.css`); Thanh tra `apps/client/src/ui/dienvo/inspect/` (`InspectBody`, `controls.tsx` + `num.ts`, `source.ts`, `KnobPanel`, `PresetPanel`, `LivePanel`, `ProbePanel`, `NotesPanel`, `ClipPanel`, `LayersPanel` + `focus.ts`, `LocoPanel` + `LocoStage`, `FxBenchPanel`, `FxEventPanel`, `FxMeterPanel`, `MonPanel`, `CamRoomPanel`, `EventLogPanel`, `BatchPanel`, `LabControls`, `selfCheck.ts`); Vật phẩm `apps/client/src/ui/dienvo/items/` (`ItemsPanel`, `ItemsInspector`, `TryOnPanel`, `ItemsLab`, `hooks.ts`); nhóm mô-đun Trận (`StatusBar`, `ShareButton`, `SceneGroup`, `ActionGroup`, `TimeGroup`, `HudGroup`, `SwordGroup`, `AnimGroup`, `UiGroup`, `GmGroup`, `CheckButton`, `Palette`, `share.ts`) |
 | `apps/client/dtlHotData.ts` | plugin Vite chỉ dev: nạp lại JSON tức thì (`dtl:data`), `/__lab/layout`, cổng JSON sống `/__dienvo/json` |
-| `apps/client/src/dienvoGate.test.ts` | chỉ `frameLoop.ts` được nạp phòng tập, ngay sau cổng DEV |
+| `apps/client/src/dienvoGate.test.ts` | không file game import `dienvo/`; chỉ `src/dienvo/boot.tsx` gắn móc, chỉ `src/dienvo/main.tsx` bật sổ núm; `index.html` không nhắc phòng tập; `vite build` chỉ input `index.html`, plugin trang chỉ ở serve |
 | `tools/perf/src/scenarios/dienvo.ts`, `tools/perf/src/lib/dvBaseline.ts` | `pnpm shots dienvo` (+ `--suite`), mốc và so mốc |

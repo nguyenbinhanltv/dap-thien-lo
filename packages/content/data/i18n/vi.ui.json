@@ -1588,7 +1588,7 @@
   "dienvo.knob.kiem.capSlope": "Nén HDR: độ dốc",
   "dienvo.gm.title": "Lệnh GM (tài khoản thử)",
   "dienvo.gm.note": "Server quyết định và ghi sổ cái; cần server chạy IDLE_DEV_GM=1 (tắt ở production).",
-  "dienvo.gm.unavailable": "Không có kênh GM. Mở bằng ?dienvo=gm&auto=<đạo hiệu> với server dev có IDLE_DEV_GM=1.",
+  "dienvo.gm.unavailable": "Không có kênh GM. Mở /dienvo?gm=1 với server dev có IDLE_DEV_GM=1.",
   "dienvo.gm.cmd": "Lệnh",
   "dienvo.gm.n": "Số",
   "dienvo.gm.id": "Mã",

@@ -116,7 +116,7 @@ interface Flags {
   dotpha: number | null;
   /**
    * Đang ở TRANG QUẢN TRỊ Diễn Võ Trường (`/dienvo`, entry riêng `apps/client/dienvo.html`; ngầm bật `idleMock`). Chỉ bản dev và chỉ theo đường dẫn trang:
-   * trang game (`/`) luôn false, kể cả có `?dienvo=1` (bản dev chuyển hướng URL cũ sang `/dienvo` ở vite.config.ts). Bản build không có trang này.
+   * trang game (`/`) luôn false, kể cả có `?dienvo=1` (bản dev chuyển hướng URL cũ sang `/dienvo`, `apps/client/dienvoPage.ts`). Bản build không có trang này.
    */
   dienvo: boolean;
   /**

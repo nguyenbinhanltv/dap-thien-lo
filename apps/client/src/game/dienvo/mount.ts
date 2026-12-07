@@ -1,5 +1,6 @@
-// Điểm vào duy nhất của phòng tập Diễn Võ Trường. Chỉ được gọi sau cổng `import.meta.env.DEV && FLAGS.dienvo` (frameLoop.ts),
-// nên toàn bộ thư mục này và ui/dienvo bị loại khỏi bundle production. Không ghi gì lên server hay nhân vật thật.
+// Điểm vào duy nhất của phòng tập Diễn Võ Trường. Chỉ trang quản trị `/dienvo` (entry dev `src/dienvo/boot.tsx`) gọi, qua móc sân khấu
+// `game/engine/stageHooks.ts`; game không import thư mục này, `vite build` không có entry đó nên thư mục này và ui/dienvo không vào bundle
+// production. Không ghi gì lên server hay nhân vật thật.
 // Hai sân khấu: phát lại (`mountDienVo`, `IdleStage`) và Chơi tay (`mountDienVoAction`, `ActionStage`, Đ3); cùng một vỏ "Xưởng" (DV2-0a, ui/dienvo/shell).
 // Chế độ sân (DV2-0c, field.ts): Soi + Phát lại chạy trên `IdleStage` (đổi tại chỗ), Chơi tay + Biển Quái trên `ActionStage`.
 import { createRoot, type Root } from 'react-dom/client';

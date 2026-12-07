@@ -35,5 +35,3 @@ if (q.get('viewer') === 'asset' || q.has('show')) {
   createRoot(root).render(<App />);
   startHires();
 }
-
-// Diễn Võ Trường V3 (chỉ bản dev): nạp lại dữ liệu tức thì + chế độ chỉnh phòng (F4). Bản build bỏ hẳn nhánh này.

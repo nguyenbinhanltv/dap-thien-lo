@@ -88,7 +88,7 @@ Cùng hai tin, cùng token, cùng transaction + sổ cái; chỉ khác ở chỗ
 - Mặc định (`http://localhost:<cổng>/?mute=1&auto=<tên>`) là chơi tay với server; `?play=idle` về phát lại. Không cần server: `?idle=mock`.
 - Tham số: `&path=kiem_tu|tuyet_thuc`, `&level=<cấp>` (mặc định 8, Ải Chủ 12), `&stage=<Ải>`, `&tier=<Tầng>`, `&boss=1` (Ải Chủ Tầng 10), `&seed=<n>`.
 - `?idle=mock` kèm một trong các tham số trên: kế hoạch dựng cục bộ bằng build tham chiếu, không thưởng (công cụ đo/ảnh).
-- Diễn Võ Trường (`?dienvo=1`, `?lab=`), trận thử `?pvp=1` / `?tower=` và trang xem UI `?ui=` luôn phát lại.
+- Diễn Võ Trường (trang `/dienvo`; Chơi tay ở `/dienvo?play=action`), phòng thử `?lab=`, trận thử `?pvp=1` / `?tower=` và trang xem UI `?ui=` luôn phát lại.
 - `?play=horde`: Biển Quái (bầy quái lính + kiếm bay tự bắn) chạy trên cùng sân khấu này; từ H5 đi cùng vòng server (`idle.action.start` với `horde: true`, thưởng như chơi tay), xem mục "Nhánh Biển Quái" bên dưới và `docs/handbook/horde.md` (trang sống, có mục "Chơi thử G2"). `&zoom=<0.5–3>` nhân khoảng cách camera Biển Quái.
 - Console (chỉ bản dev): `__action.autopilot(true|false)` bật tự lái (né vạch, áp sát), `__action.state()`, `__action.cast(<ô>)`, `__action.setAuto(<bool>)`, `__action.report()` (tóm tắt trận: có token server không, giây, hạ/tổng, quái lính sống/đỉnh, máu thấp nhất, thắng, thưởng; `apps/client/src/game/action/runReport.ts`).
 - Ảnh và số đo: `pnpm shots idlestage --query "idle=mock&play=action&style=thuymac" [--renderer webgl2] [--view 390] [--every 4]`. Lệnh tự lái, chụp định kỳ và ghi `perf-action.json` (draw call, tam giác, CPU `Game.frame()`). Thêm `&touch=1` để ép chế độ cảm ứng.
