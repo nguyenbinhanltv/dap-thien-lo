@@ -1,0 +1,644 @@
+{
+  "_doc": "Tấm khung khóa động tác (concept Codex) cho từng clip Tripo của Kiếm tu nam/nữ. Plan, nhịp, prompt Tripo: docs/prompts/kiem-tu-anim.md. Sinh: node tools/codex-assets/gen.mjs motion <id…> --jobs 2 (ảnh ra <DTL_ASSET_SOURCE>/2d/motion/, không commit). who: nam | nu; sword: hand | back | draw | sheathe; prio P1/P2/P3; optional = mục 'nên có thêm' / làm lại tùy chọn.",
+  "kt_idle_combat": {
+    "who": "nam",
+    "clip": "kt_idle_combat",
+    "prio": "P2",
+    "loop": true,
+    "sword": "hand",
+    "title": "Combat idle, the shared ready stance breathing loop",
+    "action": "Light alert breathing in the ready stance that every combat clip starts and ends in; weight shifts slightly between the feet, the sword tip drifts a few centimetres, chest and face stay toward the target, the sword never covers the face.",
+    "keys": [
+      "ready stance: feet shoulder-width, left foot half a step forward, knees soft, sword held low in front with the tip angled down-forward, left hand in sword-fingers near the chest",
+      "inhale: chest rises, shoulders settle back, sword tip lifts slightly",
+      "weight drifts onto the back foot, knees sink a little, sword tip circles slightly to the left",
+      "exhale back into the centred ready stance, identical to pose 1"
+    ]
+  },
+  "kt_atk_1": {
+    "who": "nam",
+    "clip": "kt_atk_1",
+    "skill": "skl_phi_kiem",
+    "prio": "P1",
+    "sword": "hand",
+    "title": "Basic sword chain, strike 1: quick rising diagonal slash",
+    "action": "A fast compact one-handed slash from low right to high left in front of the body with a small step in; the strike lands very early, short follow-through, then back to the ready stance.",
+    "keys": [
+      "ready stance, sword low in front, left hand sword-fingers near the chest",
+      "anticipation: sword dropped back beside the right knee, torso coiled slightly right, weight on the back foot",
+      "STRIKE peak: half-step forward with the left foot, sword swept up diagonally to the upper left, arm extended, blade crossing in front of the chest",
+      "follow-through: sword above the left shoulder, wrist turned over, torso square to the target",
+      "recover to the ready stance"
+    ],
+    "fx": "a faint pale crescent along the strike arc"
+  },
+  "kt_atk_2": {
+    "who": "nam",
+    "clip": "kt_atk_2",
+    "skill": "skl_phi_kiem",
+    "prio": "P1",
+    "sword": "hand",
+    "title": "Basic sword chain, strike 2: returning flat horizontal slash",
+    "action": "A quick flat horizontal slash from left to right at waist height with a step of the right foot, balanced by the left hand.",
+    "keys": [
+      "ready stance",
+      "anticipation: sword pulled across the body to the left hip, palm down, shoulders turned left",
+      "STRIKE peak: flat horizontal slash from left to right at waist height, right foot steps in, blade fully extended to the right-front",
+      "follow-through: sword out to the right side, left hand sword-fingers pointing at the target for balance",
+      "recover to the ready stance"
+    ],
+    "fx": "a faint pale flat arc at waist height"
+  },
+  "kt_atk_3": {
+    "who": "nam",
+    "clip": "kt_atk_3",
+    "skill": "skl_phi_kiem",
+    "prio": "P1",
+    "sword": "hand",
+    "title": "Basic sword chain, strike 3: heavy finishing lunge thrust that knocks the enemy back",
+    "action": "Sink low and explode into a long straight lunge thrust at chest height, hold it for an instant, pull back up.",
+    "keys": [
+      "ready stance",
+      "anticipation: sink low, sword drawn back beside the right hip with the tip forward, left hand sword-fingers resting on the flat of the blade",
+      "STRIKE peak: long forward lunge, front knee bent, back leg straight, sword arm fully extended in a straight thrust at chest height, left arm stretched back",
+      "hold the lunge for an instant, robe panels swinging forward",
+      "pull back up into the ready stance"
+    ],
+    "fx": "a faint straight pale streak ahead of the sword tip at the strike"
+  },
+  "kt_kiem_khi_tram": {
+    "who": "nam",
+    "clip": "kt_kiem_khi_tram",
+    "skill": "skl_kiem_khi_tram",
+    "prio": "P1",
+    "sword": "hand",
+    "title": "Kiem Khi Tram (sword-qi cleave): one big diagonal cut that launches a crescent of sword energy forward",
+    "action": "Charge the blade with the left sword-fingers, step in and cut one big diagonal slash from upper right to lower left toward the target.",
+    "keys": [
+      "ready stance",
+      "wind-up: torso coiled right, sword raised behind the right shoulder, left hand sword-fingers sliding along the blade to charge it",
+      "STRIKE peak: step in, one big diagonal downward slash from upper right to lower left, sword arm fully extended toward the target",
+      "follow-through: sword low at the left, body leaning forward, left arm extended back for balance, eyes on the target",
+      "recover to the ready stance"
+    ],
+    "fx": "one faint pale-blue crescent of sword-qi leaving the blade toward the left edge at the strike"
+  },
+  "kt_thien_kiem_vu": {
+    "who": "nam",
+    "clip": "kt_thien_kiem_vu",
+    "skill": "skl_thien_kiem_vu",
+    "prio": "P1",
+    "sword": "hand",
+    "title": "Thien Kiem Vu (heaven sword rain): call a rain of swords onto an area ahead",
+    "action": "Point the sword to the sky to summon, then sweep sword and sword-fingers down together to aim the rain at the ground several metres ahead.",
+    "keys": [
+      "ready stance",
+      "sword thrust straight up to the sky with the right arm, left hand sword-fingers raised at the forehead, looking up, rising on the toes",
+      "hold the sword high, slight back arch, robe settling",
+      "CAST peak: sword and sword-fingers sweep down together pointing at the ground several metres ahead, knees bend",
+      "recover to the ready stance"
+    ],
+    "fx": "very subtle faint thin vertical ink streaks falling far ahead in the background, suggesting a rain of small swords"
+  },
+  "kt_phi_kiem_truy_hon": {
+    "who": "nam",
+    "clip": "kt_phi_kiem_truy_hon",
+    "skill": "skl_phi_kiem_truy_hon",
+    "prio": "P1",
+    "sword": "hand",
+    "title": "Phi Kiem Truy Hon (soul-chasing flying swords): the left hand commands flying swords at the target",
+    "action": "The left hand sword-fingers draw a quick circle and jab forward to send flying swords; the right hand keeps the sword held back for balance.",
+    "keys": [
+      "ready stance",
+      "sword held back horizontally behind the right hip, left hand sword-fingers drawn to the right shoulder",
+      "left hand draws a fast small circle in front of the chest",
+      "CAST peak: left arm thrusts forward, sword-fingers pointing straight at the target, body square to the target, sword still held back",
+      "recover to the ready stance"
+    ],
+    "fx": "two or three small faint pale flying-sword silhouettes shooting toward the left edge from the sword-fingers at the peak"
+  },
+  "kt_hoanh_kiem": {
+    "who": "nam",
+    "clip": "kt_hoanh_kiem",
+    "skill": "skl_hoanh_kiem_pha_mach",
+    "prio": "P1",
+    "sword": "hand",
+    "title": "Hoanh Kiem Pha Mach (meridian-breaking sweep): a wide horizontal cleave across the whole front",
+    "action": "Twist far to the left, then uncoil into one powerful flat sweep from far left to far right at waist height covering a wide fan in front.",
+    "keys": [
+      "ready stance",
+      "wind-up: wide stance, torso twisted far left, sword low at the left behind the hip, both feet planted",
+      "STRIKE peak: powerful flat horizontal sweep across the whole front at waist height, torso uncoiled, weight on the front foot",
+      "follow-through: sword out wide to the right, body turned slightly past the target, robe panels flaring",
+      "recover to the ready stance"
+    ],
+    "fx": "a wide faint pale fan-shaped arc in front at the strike"
+  },
+  "kt_loi_dinh": {
+    "who": "nam",
+    "clip": "kt_loi_dinh",
+    "skill": "skl_loi_dinh_nhat_kiem",
+    "prio": "P1",
+    "sword": "hand",
+    "title": "Loi Dinh Nhat Kiem (thunderclap single sword): a long charge with the sword overhead, then one explosive vertical cut",
+    "action": "Hold a tense charging pose with the sword high above the head, then leap-step forward into one vertical downward cut that ends close to the ground.",
+    "keys": [
+      "ready stance",
+      "charge: deep stance, right hand holds the sword high above the head with the blade level, left hand sword-fingers touching the blade",
+      "charge hold: same pose, body tense and coiled, knees deeper",
+      "STRIKE peak: explosive leap-step forward, one vertical downward cut, sword ends near the ground in front, low crouch",
+      "recover to the ready stance"
+    ],
+    "fx": "a few faint thin pale-blue zigzag ink lines around the raised blade during the charge, no glow"
+  },
+  "kt_ho_the": {
+    "who": "nam",
+    "clip": "kt_ho_the",
+    "skill": "skl_linh_khi_ho_the",
+    "prio": "P2",
+    "sword": "hand",
+    "title": "Linh Khi Ho The (spirit-qi body guard): plant the feet and push protective qi outward",
+    "action": "Root the stance, raise the sword vertical in front of the face, gather breath and push the qi out into a shield.",
+    "keys": [
+      "ready stance",
+      "feet planted wide, sword held vertical in front of the face with the blade up, left hand sword-fingers at the chest",
+      "inhale: arms draw slightly in, head bowed, qi gathering",
+      "CAST peak: chest opens, arms push a little outward, sword still vertical",
+      "recover to the ready stance"
+    ],
+    "fx": "a very faint pale circular ink outline of a dome around the body at the peak"
+  },
+  "kt_hoi_nguyen": {
+    "who": "nam",
+    "clip": "kt_hoi_nguyen",
+    "skill": "skl_hoi_nguyen_thuat",
+    "prio": "P2",
+    "sword": "hand",
+    "title": "Hoi Nguyen Thuat (restoring origin): a calm healing breath",
+    "action": "Lower the sword, place the left palm on the lower belly and draw the breath up to the chest, calm and upright.",
+    "keys": [
+      "ready stance",
+      "sword lowered and pointing down at the right side, left palm on the lower belly, eyes half closed",
+      "deep inhale: left palm rises slowly to the chest, chest lifts, shoulders relax",
+      "CAST peak: left palm turns outward at chest height, body upright and calm",
+      "recover to the ready stance"
+    ],
+    "fx": "faint soft jade-teal ink wisps rising around the body at the peak"
+  },
+  "kt_tam_diep": {
+    "who": "nam",
+    "clip": "kt_tam_diep",
+    "skill": "skl_kiem_vu_tam_diep",
+    "prio": "P2",
+    "sword": "hand",
+    "title": "Kiem Vu Tam Diep (three-layer sword dance): three fast cuts in one flowing sequence",
+    "action": "A diagonal cut, a spinning horizontal back-slash and a rising vertical finisher, evenly spaced, flowing without a stop.",
+    "keys": [
+      "ready stance",
+      "CUT 1: quick diagonal slash down-left with a step in",
+      "CUT 2: full spin on the front foot into a horizontal back-slash, robe flaring",
+      "CUT 3: rising vertical upward cut finishing high, body stretched up",
+      "recover to the ready stance"
+    ],
+    "fx": "three faint pale arcs, one per cut"
+  },
+  "kt_kiem_dan": {
+    "who": "nam",
+    "clip": "kt_kiem_dan",
+    "skill": "skl_kiem_dan_ban_menh",
+    "prio": "P2",
+    "sword": "hand",
+    "title": "Kiem Dan Ban Menh (natal sword core): summon a hovering spirit sword",
+    "action": "Focus with the sword-fingers at the forehead, draw them to the chest and flick them up and out to release a spirit sword that hovers beside the shoulder.",
+    "keys": [
+      "ready stance",
+      "left hand sword-fingers raised to the forehead, sword held vertical at the right side, eyes closed, focusing",
+      "left hand moves down to the chest, then flicks upward and out",
+      "CAST peak: left arm extended up-forward, palm open, a small spirit sword appears above the right shoulder",
+      "recover to the ready stance with the spirit sword hovering behind"
+    ],
+    "fx": "a faint pale spirit-sword silhouette hovering above the right shoulder in the last two poses"
+  },
+  "kt_phan_anh": {
+    "who": "nam",
+    "clip": "kt_phan_anh",
+    "skill": "skl_phan_anh_kiem_anh",
+    "prio": "P3",
+    "sword": "hand",
+    "title": "Phan Anh Kiem Anh (split-shadow sword image): create sword afterimages",
+    "action": "Sweep the sword flat across the chest, flick a quick side-step and return to centre leaving translucent afterimages.",
+    "keys": [
+      "ready stance",
+      "sword swept flat across in front of the chest, left hand sword-fingers touching the flat of the blade",
+      "quick side-step to the right, body blurred",
+      "CAST peak: back at the centre in a low stance, sword pointing forward",
+      "recover to the ready stance"
+    ],
+    "fx": "two faint translucent ink-wash outline afterimages of the same pose on both sides in poses 3 and 4, clearly ghost-like, not solid characters"
+  },
+  "kt_thuan_di": {
+    "who": "nam",
+    "clip": "kt_thuan_di",
+    "skill": "skl_thuan_di_tram",
+    "prio": "P2",
+    "sword": "hand",
+    "title": "Thuan Di Tram (blink slash): crouch, vanish, reappear with a lunging cut",
+    "action": "Coil low, blink forward (the game teleports the body), reappear in a deep lunge with a horizontal slash.",
+    "keys": [
+      "ready stance",
+      "crouch low, sword held back, left foot forward, body coiled to spring",
+      "mid-blink: body stretched forward and dissolving into faint ink streaks",
+      "STRIKE peak: reappears in a deep forward lunge with a flat horizontal slash",
+      "recover to the ready stance"
+    ],
+    "fx": "faint horizontal ink speed streaks in pose 3"
+  },
+  "kt_hoa_hinh": {
+    "who": "nam",
+    "clip": "kt_hoa_hinh",
+    "skill": "skl_thien_kiem_hoa_hinh",
+    "prio": "P2",
+    "sword": "hand",
+    "title": "Thien Kiem Hoa Hinh (heaven sword incarnation): raise the sword to the sky, a giant sword descends, slam down",
+    "action": "A small hop with the sword raised straight overhead, land heavily and drive the sword down to point at the ground ahead. Must read clearly from behind (the cut-in camera sits behind the back).",
+    "keys": [
+      "ready stance",
+      "small jump-step, sword lifted straight up overhead with the right arm, left hand sword-fingers at the chest, looking up",
+      "top of the hop: body fully stretched upward, sword vertical",
+      "STRIKE peak: land heavily into a deep stance and drive the sword down to point at the ground ahead",
+      "recover to the ready stance"
+    ],
+    "fx": "a faint huge pale sword outline behind and above the character in poses 3 and 4"
+  },
+  "kt_ngu_kiem_tran": {
+    "who": "nam",
+    "clip": "kt_ngu_kiem_tran",
+    "skill": "skl_ngu_kiem_tran",
+    "prio": "P2",
+    "sword": "hand",
+    "title": "Ngu Kiem Tran (sword-control formation): enter a ten-second command stance with a ring of swords",
+    "action": "Hold the sword level, trace a wide circle with the sword-fingers to raise a ring of swords, then settle into an upright command stance.",
+    "keys": [
+      "ready stance",
+      "sword held horizontally in front of the chest, blade level, left hand sword-fingers resting on the flat",
+      "left sword-fingers trace a wide horizontal circle around the body while the sword stays level",
+      "CAST peak: arms open wide, sword pointing to the side",
+      "settle into a calm upright command stance: sword low at the right side, left hand sword-fingers near the chest"
+    ],
+    "fx": "a faint ring of small pale sword silhouettes circling the waist in the last two poses"
+  },
+  "kt_tran_kiem": {
+    "who": "nam",
+    "clip": "kt_tran_kiem",
+    "skill": "skl_tran_kiem",
+    "prio": "P2",
+    "sword": "hand",
+    "title": "Tran Kiem (formation strike, the basic attack inside the sword formation): a short commanding jab that sends one array sword",
+    "action": "From the command stance the left sword-fingers pull back and jab forward at the target; the sword stays low.",
+    "keys": [
+      "command stance: sword low at the right side, left hand sword-fingers near the chest",
+      "left hand pulls back to the right shoulder",
+      "CAST peak: left sword-fingers jab forward at the target with a small step, sword stays low",
+      "recover to the command stance"
+    ],
+    "fx": "one small pale flying sword leaving from beside the body toward the left edge at the peak"
+  },
+  "kt_kiem_anh_bo": {
+    "who": "nam",
+    "clip": "kt_kiem_anh_bo",
+    "skill": "skl_kiem_anh_bo",
+    "prio": "P2",
+    "sword": "hand",
+    "title": "Kiem Anh Bo (sword-shadow step): a low gliding qinggong dash toward the target",
+    "action": "Push off low and glide forward close to the ground with the sword trailing, then brake into a stance. No roll.",
+    "keys": [
+      "ready stance",
+      "lean far forward, back foot pushing off, sword trailing low behind",
+      "mid-dash: body low and stretched forward, both feet just off the ground, robe and hair streaming back",
+      "arrival: front foot plants in a braking stance, sword brought forward",
+      "recover to the ready stance"
+    ],
+    "fx": "faint horizontal ink speed streaks behind the body in pose 3"
+  },
+  "kt_nghich_kiem": {
+    "who": "nam",
+    "clip": "kt_nghich_kiem",
+    "skill": "skl_nghich_kiem_chuyen_phong",
+    "prio": "P2",
+    "sword": "hand",
+    "title": "Nghich Kiem Chuyen Phong (reverse sword wind turn): a piercing forward dash with the sword extended",
+    "action": "Crouch, launch forward with the sword arm extended like a spear, skid to a stop and spin the sword in a short reverse arc.",
+    "keys": [
+      "ready stance",
+      "sword pulled back beside the right hip, point forward, deep crouch",
+      "dash: whole body launched forward, sword arm fully extended ahead, back leg trailing",
+      "arrival: skid stop, sword spun in a short reverse arc",
+      "recover to the ready stance"
+    ],
+    "fx": "a faint straight pale streak along the dash line in pose 3"
+  },
+  "kt_ult_van_kiem": {
+    "who": "nam",
+    "clip": "kt_ult_van_kiem",
+    "skill": "skl_van_kiem_quy_tong",
+    "prio": "P1",
+    "sword": "hand",
+    "title": "Van Kiem Quy Tong (ten thousand swords return), the ultimate: raise the sword to summon a sky of swords, then point down so they all converge ahead",
+    "action": "Big readable silhouette, also from behind (the cut-in camera sits behind the back): sword straight up to the sky, a short spin with the sword still raised, then sword swung down to point at the ground far ahead in a deep stance, hold.",
+    "keys": [
+      "ready stance",
+      "sword raised straight to the sky with the right arm, left sword-fingers at the forehead, rising on the toes, head up",
+      "short spin on one foot with the sword still raised, robe flaring",
+      "STRIKE peak: sword swung down to point at the ground far ahead, deep forward stance, left sword-fingers pointing the same way",
+      "hold, then recover to the ready stance"
+    ],
+    "fx": "a very subtle wide fan of many small pale sword silhouettes high in the sky above in poses 2 to 4"
+  },
+  "kt_hit_l": {
+    "who": "nam",
+    "clip": "kt_hit_l",
+    "prio": "P2",
+    "sword": "hand",
+    "title": "Light hit reaction: a small flinch",
+    "action": "A short sharp flinch from a blow to the chest, one step back, recover quickly; the sword stays in the hand.",
+    "keys": [
+      "ready stance",
+      "impact: torso snaps back, head turns slightly away, sword arm thrown out to the side",
+      "recoil: one step back, weight on the back foot, shoulders hunched",
+      "recover to the ready stance"
+    ]
+  },
+  "kt_death": {
+    "who": "nam",
+    "clip": "kt_death",
+    "prio": "P2",
+    "sword": "hand",
+    "title": "Death: struck fatally, the sword falls, collapse",
+    "action": "A heavy blow, the sword slips from the hand, the knees buckle and the body falls onto its side and back, then lies still.",
+    "keys": [
+      "ready stance",
+      "big impact: body jerks back, arms fly up, the sword slipping from the hand",
+      "knees buckle, body twists, falling to one side",
+      "lying still on the ground on the side and back, the sword on the ground nearby"
+    ]
+  },
+  "kt_enter": {
+    "who": "nam",
+    "clip": "kt_enter",
+    "prio": "P2",
+    "sword": "draw",
+    "title": "Arena entrance: walk in, draw the sword, take the ready stance",
+    "action": "Two calm steps in with the sword on the back, stop, reach over the right shoulder, draw the sword in a wide forward arc and settle into the ready stance.",
+    "keys": [
+      "walking in calmly, sword on the back, arms relaxed",
+      "stop and plant the feet, right hand reaching over the right shoulder to the hilt",
+      "draw the sword in a wide arc forward and down",
+      "settle into the ready stance, sword low in front, left hand sword-fingers near the chest"
+    ]
+  },
+  "kt_win": {
+    "who": "nam",
+    "clip": "kt_win",
+    "prio": "P2",
+    "sword": "sheathe",
+    "title": "Victory: a sword flourish, sheathe, calm salute",
+    "action": "A slow elegant flourish with the sword circling once overhead, return the sword onto the back over the right shoulder, stand tall in a calm salute.",
+    "keys": [
+      "ready stance",
+      "slow elegant flourish: the sword circles once overhead",
+      "the sword is returned onto the back over the right shoulder",
+      "stand tall, left hand sword-fingers raised at the chest in a calm salute, eyes forward"
+    ]
+  },
+  "kt_idle_nu": {
+    "who": "nu",
+    "clip": "kt_idle",
+    "prio": "P3",
+    "optional": true,
+    "loop": true,
+    "sword": "back",
+    "title": "Relaxed idle (female): calm standing breath",
+    "action": "Upright elegant posture, feet close together, gentle breathing and a small weight shift; the braid sways slightly.",
+    "keys": [
+      "standing relaxed, heels a fist apart, hands loosely together in front at the waist",
+      "inhale: chest lifts, chin level, braid swaying slightly",
+      "weight on the right leg, hip settles, left hand drifting to the sash tassel",
+      "back to pose 1"
+    ]
+  },
+  "walk_nu": {
+    "who": "nu",
+    "clip": "walk",
+    "prio": "P3",
+    "optional": true,
+    "loop": true,
+    "sword": "back",
+    "title": "Walk cycle (female), in place",
+    "action": "A calm upright walk with moderate steps, light arm swing, level shoulders, robe panels swinging.",
+    "keys": [
+      "left heel contact, right arm forward",
+      "passing pose on the left leg",
+      "right heel contact, left arm forward",
+      "passing pose on the right leg"
+    ]
+  },
+  "kt_idle_combat_nu": {
+    "who": "nu",
+    "clip": "kt_idle_combat",
+    "prio": "P3",
+    "optional": true,
+    "loop": true,
+    "sword": "hand",
+    "title": "Combat idle (female), the ready stance breathing loop",
+    "action": "The same ready stance as the male (so combat clips blend) with a slightly narrower base and a more upright torso; gentle breathing, the sword never covers the face.",
+    "keys": [
+      "ready stance: feet a little under shoulder-width, left foot half a step forward, sword held low in front with the tip angled down-forward, left hand sword-fingers near the chest",
+      "inhale: chest rises, shoulders settle back, sword tip lifts slightly",
+      "weight drifts onto the back foot, sword tip circles slightly to the left",
+      "back to pose 1"
+    ]
+  },
+  "kt_hit_l_nu": {
+    "who": "nu",
+    "clip": "kt_hit_l",
+    "prio": "P3",
+    "optional": true,
+    "sword": "hand",
+    "title": "Light hit reaction (female): a small flinch",
+    "action": "A short sharp flinch from a blow to the chest, half a step back, the braid whipping, recover quickly.",
+    "keys": [
+      "ready stance",
+      "impact: torso snaps back, head turns slightly away, sword arm thrown out to the side, braid whipping",
+      "recoil: half a step back, weight on the back foot",
+      "recover to the ready stance"
+    ]
+  },
+  "kt_death_nu": {
+    "who": "nu",
+    "clip": "kt_death",
+    "prio": "P3",
+    "optional": true,
+    "sword": "hand",
+    "title": "Death (female): struck fatally, the sword falls, collapse",
+    "action": "A heavy blow, the sword slips away, she sinks to her knees and falls onto her side, then lies still.",
+    "keys": [
+      "ready stance",
+      "impact: body jerks back, the sword slipping from the hand",
+      "sinking to the knees, one hand reaching to the ground",
+      "lying still on her side, the sword on the ground nearby"
+    ]
+  },
+  "kt_enter_nu": {
+    "who": "nu",
+    "clip": "kt_enter",
+    "prio": "P3",
+    "optional": true,
+    "sword": "draw",
+    "title": "Arena entrance (female): walk in, draw the sword, take the ready stance",
+    "action": "Two light steps in, reach over the right shoulder, draw the sword in a smooth forward arc and settle into the ready stance.",
+    "keys": [
+      "walking in lightly, sword on the back",
+      "stop, right hand reaching over the right shoulder to the hilt",
+      "draw the sword in a smooth arc forward and down",
+      "settle into the ready stance"
+    ]
+  },
+  "kt_win_nu": {
+    "who": "nu",
+    "clip": "kt_win",
+    "prio": "P3",
+    "optional": true,
+    "sword": "sheathe",
+    "title": "Victory (female): a graceful flourish, sheathe, calm salute",
+    "action": "A graceful flourish with the sword circling at shoulder height, return it onto the back, stand upright in a calm salute.",
+    "keys": [
+      "ready stance",
+      "graceful flourish: the sword circles at shoulder height",
+      "the sword is returned onto the back over the right shoulder",
+      "stand upright, left hand sword-fingers raised at the chest in a calm salute"
+    ]
+  },
+  "kt_knockdown": {
+    "who": "nam",
+    "clip": "kt_knockdown",
+    "prio": "P3",
+    "optional": true,
+    "sword": "hand",
+    "title": "Knockdown: thrown backward by a heavy boss blow",
+    "action": "A heavy blow lifts the body off its feet backward; land on the back and lie flat, ready for the get-up clip.",
+    "keys": [
+      "ready stance",
+      "impact: body lifted backward, arms flung forward, feet leaving the ground",
+      "landing on the back, the sword still in the right hand",
+      "lying flat on the back"
+    ]
+  },
+  "kt_get_up": {
+    "who": "nam",
+    "clip": "kt_get_up",
+    "prio": "P3",
+    "optional": true,
+    "sword": "hand",
+    "title": "Get up: from lying on the back to the ready stance (starts from the last knockdown pose)",
+    "action": "Roll to one side, push up to one knee with the sword planted, rise into the ready stance.",
+    "keys": [
+      "lying flat on the back",
+      "roll onto the left side, left hand pushing on the ground",
+      "kneeling on one knee, sword point planted on the ground",
+      "rising into the ready stance"
+    ]
+  },
+  "kt_run_back": {
+    "who": "nam",
+    "clip": "kt_run_back",
+    "prio": "P3",
+    "optional": true,
+    "loop": true,
+    "sword": "hand",
+    "title": "Run backward while facing the target (kiting), in place",
+    "action": "Light backward running steps, torso upright and square to the target, sword low in front.",
+    "keys": [
+      "left foot reaching back, torso square to the target",
+      "passing pose, sword steady in front",
+      "right foot reaching back",
+      "passing pose"
+    ]
+  },
+  "kt_strafe_l": {
+    "who": "nam",
+    "clip": "kt_strafe_l",
+    "prio": "P3",
+    "optional": true,
+    "loop": true,
+    "sword": "hand",
+    "title": "Strafe left while facing the target, in place",
+    "action": "Side-stepping run to the character's left, hips and chest stay toward the target, sword low in front.",
+    "keys": [
+      "left foot reaching sideways, chest to the target",
+      "feet together passing pose",
+      "right foot crossing behind",
+      "feet apart, back to pose 1"
+    ]
+  },
+  "kt_strafe_r": {
+    "who": "nam",
+    "clip": "kt_strafe_r",
+    "prio": "P3",
+    "optional": true,
+    "loop": true,
+    "sword": "hand",
+    "title": "Strafe right while facing the target, in place",
+    "action": "Side-stepping run to the character's right, hips and chest stay toward the target, sword low in front.",
+    "keys": [
+      "right foot reaching sideways, chest to the target",
+      "feet together passing pose",
+      "left foot crossing behind",
+      "feet apart, back to pose 1"
+    ]
+  },
+  "kt_turn_l": {
+    "who": "nam",
+    "clip": "kt_turn_l",
+    "prio": "P3",
+    "optional": true,
+    "sword": "hand",
+    "title": "Turn in place 90 degrees to the left in the ready stance",
+    "action": "Two small stepping pivots that rotate the whole ready stance 90 degrees to the left, head leading.",
+    "keys": [
+      "ready stance",
+      "head and chest turn left, left foot pivots",
+      "right foot steps around",
+      "ready stance facing 90 degrees to the left"
+    ]
+  },
+  "kt_turn_r": {
+    "who": "nam",
+    "clip": "kt_turn_r",
+    "prio": "P3",
+    "optional": true,
+    "sword": "hand",
+    "title": "Turn in place 90 degrees to the right in the ready stance",
+    "action": "Two small stepping pivots that rotate the whole ready stance 90 degrees to the right, head leading.",
+    "keys": [
+      "ready stance",
+      "head and chest turn right, right foot pivots",
+      "left foot steps around",
+      "ready stance facing 90 degrees to the right"
+    ]
+  },
+  "kt_idle_rare": {
+    "who": "nam",
+    "clip": "kt_idle_rare",
+    "prio": "P3",
+    "optional": true,
+    "sword": "back",
+    "title": "Rare idle: inspect the sword",
+    "action": "From the relaxed idle, draw the sword halfway into view, glance along the blade, return it to the back.",
+    "keys": [
+      "relaxed standing, sword on the back",
+      "right hand brings the sword over the shoulder to the front",
+      "holding the blade level at eye height, the left fingers sliding along the flat, inspecting it",
+      "sword returned onto the back, relaxed standing"
+    ]
+  }
+}
