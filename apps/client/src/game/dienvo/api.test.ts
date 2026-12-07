@@ -99,7 +99,7 @@ function setup(over: Partial<Record<keyof ApiCtx, unknown>> = {}) {
     shot,
     check: () => ({ started: true, total: 40 }),
     checkResult: () => null,
-    scenarioUrl: () => '/?dienvo=1',
+    scenarioUrl: () => '/dienvo',
     wait: async () => undefined,
     log: vi.fn(),
   } as unknown as ApiDeps;
@@ -199,7 +199,7 @@ describe('mặt API agent __dienvo (DV2-6b)', () => {
     expect(await api.knob.preset.apply('p1')).toBe(true);
     expect((await errOf(() => api.knob.preset.use('A'))).code).toBe('not_found');
     expect((await errOf(() => api.knob.preset.capture('C' as never))).code).toBe('bad_arg');
-    expect(api.knob.preset.url()).toBe('/?dienvo=1');
+    expect(api.knob.preset.url()).toBe('/dienvo');
   });
 
   it('run: việc thiếu sân khấu báo unavailable rõ ràng', async () => {

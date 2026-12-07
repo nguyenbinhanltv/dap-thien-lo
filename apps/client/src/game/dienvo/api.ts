@@ -130,12 +130,12 @@ export function makeDvApi(ctx: ApiCtx, d: ApiDeps): DvApi {
   const fail = (code: DvApiErrCode, cmd: string, msg: string): never => {
     throw new DvApiError(code, cmd, msg);
   };
-  const tune = (cmd: string) => ctx.tune ?? fail('unavailable', cmd, 'sổ núm chỉ có trong phòng tập bản dev (?dienvo=1)');
+  const tune = (cmd: string) => ctx.tune ?? fail('unavailable', cmd, 'sổ núm chỉ có trong phòng tập bản dev (/dienvo)');
   const hasGroup = (cmd: string, g: string): void => {
     if (!tune(cmd).groups().includes(g)) fail('not_found', cmd, `không có nhóm núm '${g}' (có: ${tune(cmd).groups().join(', ')})`);
   };
-  const fx = (cmd: string) => ctx.fx ?? fail('unavailable', cmd, 'bàn thử FX chỉ có ở sân khấu phát lại (Soi), không có ở Chơi tay / Biển Quái / ?dienvo=gm');
-  const loco = (cmd: string) => ctx.loco ?? fail('unavailable', cmd, 'Phòng di chuyển chỉ có ở Chơi tay / Biển Quái (?dienvo=1&play=action|horde)');
+  const fx = (cmd: string) => ctx.fx ?? fail('unavailable', cmd, 'bàn thử FX chỉ có ở sân khấu phát lại (Soi), không có ở Chơi tay / Biển Quái / /dienvo?gm=1');
+  const loco = (cmd: string) => ctx.loco ?? fail('unavailable', cmd, 'Phòng di chuyển chỉ có ở Chơi tay / Biển Quái (/dienvo?play=action|horde)');
   const lib = (): DvLibrary => ctx.lib;
   const labModel = (cmd: string, g: unknown): LabModel => {
     if (g === undefined) return 'm';
@@ -338,7 +338,7 @@ export function makeDvApi(ctx: ApiCtx, d: ApiDeps): DvApi {
       clipTour: (model, o = {}) =>
         guard('run.clipTour', async () => {
           const g = labModel('run.clipTour', model);
-          if (!ctx.viewer) fail('unavailable', 'run.clipTour', 'hàng soi clip chỉ có ở sân khấu phát lại (Soi), không có ở Chơi tay / Biển Quái / ?dienvo=gm');
+          if (!ctx.viewer) fail('unavailable', 'run.clipTour', 'hàng soi clip chỉ có ở sân khấu phát lại (Soi), không có ở Chơi tay / Biển Quái / /dienvo?gm=1');
           const lab = ctx.anim.lab;
           const all = liveCatalog(g, lab.clipsOf(g)).map((e) => e.name);
           const names = o.names ? o.names.filter((n) => all.includes(n)) : all;

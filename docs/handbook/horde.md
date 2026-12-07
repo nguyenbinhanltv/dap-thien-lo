@@ -13,7 +13,7 @@ Mục này dành cho người dùng chơi thử trước cổng G3. Mọi URL đ
 - `http://localhost:5173/?mute=1&auto=<đạo hiệu>&play=horde` (màn ngang). Điện thoại / màn dọc: mở cùng URL trên máy thật hoặc cửa sổ 390×844 có cảm ứng (`&touch=1`).
 - Nhân vật mới là cấp 1 ở Ải đầu, đúng dòng "người mới" của bảng cân bằng. Muốn thử cấp / Ải khác trên server thật: chạy server với `IDLE_DEV_GM=1`, mở thêm `&gm=1`, rồi trong console `__idleGm('level', 22)`, `__idleGm('stage', 10, 'ai_kd_1')` và chọn Ải ở nút **Chọn Ải** (đồ vẫn là đồ người mới, nên Ải cao sẽ khó hơn bảng cân bằng).
 
-**2. Ải trung / cao với build tham chiếu (cục bộ, không thưởng):** Diễn Võ Trường `http://localhost:5173/?mute=1&dienvo=1&play=horde`, thẻ **Chơi tay** → **Mốc thử**: `Người mới · Ải 1` (ai_nk_1 Tầng 1 cấp 1), `Ải trung · Tầng 10` (ai_kd_1 cấp 22), `Ải cao · Tầng 20` (ai_ds_2 cấp 50). Đây là đúng các dòng của `pnpm idle:balance --horde`. Dòng phụ hiện giây, quái lính sống / đỉnh, máu thấp nhất.
+**2. Ải trung / cao với build tham chiếu (cục bộ, không thưởng):** Diễn Võ Trường `http://localhost:5173/dienvo?mute=1&play=horde`, thẻ **Chơi tay** → **Mốc thử**: `Người mới · Ải 1` (ai_nk_1 Tầng 1 cấp 1), `Ải trung · Tầng 10` (ai_kd_1 cấp 22), `Ải cao · Tầng 20` (ai_ds_2 cấp 50). Đây là đúng các dòng của `pnpm idle:balance --horde`. Dòng phụ hiện giây, quái lính sống / đỉnh, máu thấp nhất.
 
 **Nhìn gì:**
 
@@ -36,14 +36,14 @@ Mục này dành cho người dùng chơi thử trước cổng G3. Mọi URL đ
 | --- | --- |
 | `/?mute=1&auto=<tên>&play=horde` | trận thật qua server (token, thưởng) |
 | `/?mute=1&idle=mock&play=horde[&path=kiem_tu\|tuyet_thuc&level=&stage=&tier=&boss=1&seed=]` | trận thử cục bộ, build tham chiếu, không thưởng (HUD hiện "Chơi thử") |
-| `/?mute=1&dienvo=1&play=horde` | Diễn Võ Trường, núm Biển Quái + Mốc thử (`docs/handbook/dien-vo-truong.md`) |
+| `/dienvo?mute=1&play=horde` | Diễn Võ Trường, núm Biển Quái + Mốc thử (`docs/handbook/dien-vo-truong.md`) |
 | `&zoom=<0.5–3>` | nhân khoảng cách camera Biển Quái (26 m) |
 | `&hordeFill=<1–480>` | công cụ đo: giữ sân luôn đủ n quái lính (lịch thủy triều × 12) |
 | `&style=goc` | hình gốc (mặc định Thủy Mặc) |
 | `&touch=1` | ép bố cục màn chạm |
-| `/?mute=1&dienvo=1&play=action&crowd=<0–1000>` | spike H0: bầy quái GIẢ vẽ bằng VAT (chỉ dev) |
+| `/dienvo?mute=1&play=action&crowd=<0–1000>` | spike H0: bầy quái GIẢ vẽ bằng VAT (chỉ dev) |
 
-Cờ khai ở `apps/client/src/base/flags.ts` (`FLAGS.horde`, `FLAGS.zoom`, `FLAGS.hordeFill`). `?play=horde` bị bỏ qua khi có `lab`, `pvp=1`, `tower`, `ui` hoặc `dienvo=gm`.
+Cờ khai ở `apps/client/src/base/flags.ts` (`FLAGS.horde`, `FLAGS.zoom`, `FLAGS.hordeFill`). `?play=horde` bị bỏ qua khi có `lab`, `pvp=1`, `tower`, `ui` hoặc trên trang `/dienvo?gm=1`.
 
 Console (bản dev): `__action.report()` tóm tắt trận (server/thử, giây, hạ/tổng, quái lính sống/đỉnh, máu thấp nhất, thắng, thưởng); `__action.horde()` số đo lớp vẽ bầy; `__action.hordeLayer()` đấu trường + dấu; `__action.feel()` lớp nhịp (loạt, khựng, tiếng); `__action.state()`; `__action.autopilot(true)` tự lái (`hordeAutopilot`).
 

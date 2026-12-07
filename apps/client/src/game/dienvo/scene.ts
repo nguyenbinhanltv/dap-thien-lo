@@ -151,12 +151,26 @@ export function scenarioToQuery(s: Scenario): URLSearchParams {
 /** Khóa URL của chế độ Soi (DV2-0c, game/dienvo/field.ts): `field=soi|replay`, `sel=<loại>:<id>`, `owner=<hướng tu>`. URL kịch bản phát lại bỏ chúng. */
 export const SOI_KEYS = ['field', 'sel', 'owner'] as const;
 
-/** URL chia sẻ kịch bản: giữ tham số không thuộc kịch bản của `href` (renderer, model, đăng nhập thử…), luôn có `dienvo=1` và `mute=1`. */
-export function shareUrl(href: string, s: Scenario): string {
-  const u = new URL(href);
-  for (const k of [...SCENARIO_KEYS, ...SOI_KEYS]) u.searchParams.delete(k);
-  if (!u.searchParams.has('dienvo')) u.searchParams.set('dienvo', '1');
+/** Đường dẫn trang quản trị Diễn Võ (entry riêng, chỉ bản dev; khớp `DIENVO_PATH` của base/flags.ts). */
+export const DV_PAGE = '/dienvo';
+
+/**
+ * Đưa URL về trang `/dienvo`: bỏ tham số cũ của phòng tập trên trang game (`dienvo`, `lab=dienvo`; `dienvo=gm` thành `gm=1`), luôn `mute=1`.
+ * Giữ các tham số còn lại.
+ */
+export function onDvPage(u: URL): URL {
+  u.pathname = DV_PAGE;
+  if (u.searchParams.get('dienvo') === 'gm') u.searchParams.set('gm', '1');
+  u.searchParams.delete('dienvo');
+  if (u.searchParams.get('lab') === 'dienvo') u.searchParams.delete('lab');
   u.searchParams.set('mute', '1');
+  return u;
+}
+
+/** URL chia sẻ kịch bản: trang `/dienvo`, giữ tham số không thuộc kịch bản của `href` (renderer, model, đăng nhập thử…), luôn có `mute=1`. */
+export function shareUrl(href: string, s: Scenario): string {
+  const u = onDvPage(new URL(href));
+  for (const k of [...SCENARIO_KEYS, ...SOI_KEYS]) u.searchParams.delete(k);
   for (const [k, v] of scenarioToQuery(s)) u.searchParams.set(k, v);
   u.hash = '';
   return u.toString();

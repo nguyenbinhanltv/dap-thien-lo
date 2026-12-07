@@ -1,8 +1,8 @@
-import { describe, expect, it, vi } from 'vitest';
+import { describe, expect, it } from 'vitest';
+import { enableTuneRegistry, tunables } from '../../base/tune';
 
-vi.mock('../../base/flags', () => ({ FLAGS: { dienvo: true } }));
-
-const { tunables, tuneRegistry } = await import('../../base/tune');
+// entry trang `/dienvo` bật sổ trước khi nạp mã game
+const tuneRegistry = enableTuneRegistry();
 const { dvTune } = await import('./tune');
 
 describe('__dienvo.tune', () => {

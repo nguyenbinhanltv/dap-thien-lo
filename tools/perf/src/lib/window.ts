@@ -264,7 +264,7 @@ export interface ActionDebug {
   cast(slot: number): void;
 }
 
-/** `window.__dienvo`: phòng tập Diễn Võ Trường (`?dienvo=1`, apps/client/src/game/dienvo/mount.ts). */
+/** `window.__dienvo`: phòng tập Diễn Võ Trường (trang `/dienvo`, apps/client/src/game/dienvo/mount.ts). */
 /** Một dòng "Chạy hết" của bàn thử FX (giữ khớp FxRunRow của game/dienvo/fxbench.ts). */
 export interface DienVoFxRow {
   id: string;
@@ -358,7 +358,7 @@ export interface DienVoDebug {
   eng: { devHoldRender: boolean };
   /** Chế độ sân (DV2-0c, game/dienvo/field.ts). */
   field: { mode: 'soi' | 'replay' | 'action' | 'horde' };
-  /** Soi (game/dienvo/viewer.ts); null ở Chơi tay / `?dienvo=gm`. */
+  /** Soi (game/dienvo/viewer.ts); null ở Chơi tay / `/dienvo?gm=1`. */
   viewer: {
     active: boolean;
     busy: boolean;
@@ -392,7 +392,7 @@ export interface DienVoDebug {
   };
   /** Lớp vẽ kiểm tra (DV2-2b, game/dienvo/debugDraw.ts). */
   debugDraw: { set(kind: string, on: boolean): void; stats(): { segs: number; draws: number }; cost(): number };
-  /** Bàn thử FX (DV2-3a, game/dienvo/fxbench.ts): phát lẻ timeline lên bia, biến trạng thái xem, Chạy hết; null ở Chơi tay / `?dienvo=gm`. */
+  /** Bàn thử FX (DV2-3a, game/dienvo/fxbench.ts): phát lẻ timeline lên bia, biến trạng thái xem, Chạy hết; null ở Chơi tay / `/dienvo?gm=1`. */
   fx: {
     mode: 'fx' | 'sim';
     active: boolean;
@@ -427,7 +427,7 @@ export interface DienVoDebug {
     readMs: number;
     read(o?: { scale?: number; region?: 'cell' | 'full' }): Promise<{ l235: number; l250: number; mean: number; n: number; w: number; h: number; path: string } | null>;
   };
-  /** Bộ chỉnh sự kiện FX (DV2-3b, game/dienvo/fxEdit.ts): track = sự kiện thật của timeline ở Phát FX; null ở Chơi tay / `?dienvo=gm`. */
+  /** Bộ chỉnh sự kiện FX (DV2-3b, game/dienvo/fxEdit.ts): track = sự kiện thật của timeline ở Phát FX; null ở Chơi tay / `/dienvo?gm=1`. */
   fxEdit: {
     tlId: string;
     sel: number;

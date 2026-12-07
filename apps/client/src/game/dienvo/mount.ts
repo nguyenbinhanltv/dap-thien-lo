@@ -1,5 +1,6 @@
-// Điểm vào duy nhất của phòng tập Diễn Võ Trường. Chỉ được gọi sau cổng `import.meta.env.DEV && FLAGS.dienvo` (frameLoop.ts),
-// nên toàn bộ thư mục này và ui/dienvo bị loại khỏi bundle production. Không ghi gì lên server hay nhân vật thật.
+// Điểm vào duy nhất của phòng tập Diễn Võ Trường. Chỉ trang quản trị `/dienvo` (entry dev `src/dienvo/boot.tsx`) gọi, qua móc sân khấu
+// `game/engine/stageHooks.ts`; game không import thư mục này, `vite build` không có entry đó nên thư mục này và ui/dienvo không vào bundle
+// production. Không ghi gì lên server hay nhân vật thật.
 // Hai sân khấu: phát lại (`mountDienVo`, `IdleStage`) và Chơi tay (`mountDienVoAction`, `ActionStage`, Đ3); cùng một vỏ "Xưởng" (DV2-0a, ui/dienvo/shell).
 // Chế độ sân (DV2-0c, field.ts): Soi + Phát lại chạy trên `IdleStage` (đổi tại chỗ), Chơi tay + Biển Quái trên `ActionStage`.
 import { createRoot, type Root } from 'react-dom/client';
@@ -74,7 +75,7 @@ export interface DienVoCtx {
   crowd: DvCrowd;
   /** Chế độ sân (DV2-0c): Soi · Phát lại · Chơi tay · Biển Quái. */
   field: DvFieldCtl;
-  /** Chế độ Soi (null ở sân khấu Chơi tay/Biển Quái và `?dienvo=gm`). */
+  /** Chế độ Soi (null ở sân khấu Chơi tay/Biển Quái và `/dienvo?gm=1`). */
   viewer: DvViewer | null;
   /** Căn tâm camera vào ô sân (`camera.setViewOffset`). */
   view: DvViewOffset;
@@ -112,7 +113,7 @@ export interface DienVoCtx {
    */
   mon: DvMonApi;
   /**
-   * Bàn thử FX (DV2-3a, fxbench.ts; null ở Chơi tay/Biển Quái và `?dienvo=gm`): `play(id)`, `setView(k, v)` (trạng thái xem), `setOpts({count, layout, dist})`,
+   * Bàn thử FX (DV2-3a, fxbench.ts; null ở Chơi tay/Biển Quái và `/dienvo?gm=1`): `play(id)`, `setView(k, v)` (trạng thái xem), `setOpts({count, layout, dist})`,
    * `runAll(lib, {quick})` (Chạy hết), `report`, `lastWarm`. Agent: `__dienvo.fx`. DV2-3c: `measure(id?, {everyMs, thumb})` (một lần phát → mẫu theo thời gian:
    * % luma ≥ 235/≥ 250, pool KF, draw/tam giác, ảnh chói nhất, cờ), `sweep({quick})` (= Chạy hết qua Thư viện, mỗi dòng có cột đo + ảnh), `measureStrike(kind?)`
    * (đòn quái đang soi: vạch báo + vùng thật + đo), `lastMeasure`.
@@ -470,7 +471,7 @@ export function mountDienVo(eng: Game, stage: IdleStage): void {
     // bảng bắt đầu từ đúng kịch bản của trận đầu (frameLoop dựng theo cùng tham số URL)
     const scene = new Scene(stage, scenarioFromQuery(location.search));
     const anim = new AnimBench(eng);
-    // Soi (DV2-0c): mặc định khi mở `?dienvo=1` không có tham số cảnh; `?dienvo=gm` luôn Phát lại (trận của server)
+    // Soi (DV2-0c): mặc định khi mở `/dienvo` không có tham số cảnh; `/dienvo?gm=1` luôn Phát lại (trận của server)
     const viewer = FLAGS.dienvoGm ? null : new DvViewer(eng, stage, cam, anim, time);
     // Bàn thử FX (DV2-3a): Soi chiêu ở chế độ Phát FX; mở chiêu = chọn như Thư viện (sân sang Soi) rồi chờ Soi dựng xong
     const fx: DvFxBench | null = viewer
@@ -531,7 +532,7 @@ export function mountDienVo(eng: Game, stage: IdleStage): void {
     // URL chia sẻ (`?arena=` khác Hình nộm): dựng lại ngay để trận đầu đúng kịch bản (frameLoop chỉ dựng được Hình nộm/Ải Chủ kiểu cũ)
     else if (!FLAGS.dienvoGm) void scene.init().then(() => (needsApplyOnMount(location.search, scene.s) ? scene.apply() : undefined));
     const hud = new DvHud(eng, stage, () => (FLAGS.dienvoGm ? (stage.myPath?.() ?? 'kiem_tu') : scene.s.path));
-    // nối server thật (`?dienvo=gm`): sân khấu phát trận của server, phòng tập không dựng trận mock
+    // nối server thật (`/dienvo?gm=1`): sân khấu phát trận của server, phòng tập không dựng trận mock
     if (FLAGS.dienvoGm) time.restartable = false;
     else time.onRestart = () => (field.mode === 'soi' && viewer ? viewer.restart() : scene.apply());
     const live = (): DvLive => {
@@ -580,7 +581,7 @@ export function mountDienVo(eng: Game, stage: IdleStage): void {
   });
 }
 
-/** Đấu trường Chơi tay (Đ3, `?dienvo=1&play=action`): `ActionStage` thật + núm dev (`DvAction`); kế hoạch cục bộ, không server, không thưởng. */
+/** Đấu trường Chơi tay (Đ3, `/dienvo?play=action`): `ActionStage` thật + núm dev (`DvAction`); kế hoạch cục bộ, không server, không thưởng. */
 export function mountDienVoAction(eng: Game, stage: ActionStage): void {
   mountPanel(eng, (fps) => {
     const act = new DvAction(stage);

@@ -26,7 +26,7 @@ type Query = Record<string, string | number | boolean | undefined | null>;
  * URL game/viewer ở client dev, luôn có `mute=1`. `renderer: 'webgl2'` thêm `renderer=webgl2` (webgpu là mặc định).
  * `extra`: chuỗi query thô của người dùng (`a=b&c=d`, có hay không có `&` đầu đều được).
  */
-export function gameUrl(clientPort: number, query: Query = {}, o: { renderer?: string; extra?: string } = {}): string {
+export function gameUrl(clientPort: number, query: Query = {}, o: { renderer?: string; extra?: string; path?: string } = {}): string {
   const q = new URLSearchParams({ mute: '1' });
   // Từ 29/11 game mặc định style thuymac; công cụ đo không được dựa vào mặc định: không đặt `style` thì dùng `goc` (hình gốc, như baseline cũ).
   const extraRaw = (o.extra ?? '').replace(/^[&?]+/, '');
@@ -34,7 +34,12 @@ export function gameUrl(clientPort: number, query: Query = {}, o: { renderer?: s
   for (const [k, v] of Object.entries(query)) if (v !== undefined && v !== null && v !== false) q.set(k, v === true ? '1' : String(v));
   if (o.renderer === 'webgl2') q.set('renderer', 'webgl2');
   const extra = extraRaw;
-  return `http://localhost:${clientPort}/?${q.toString()}${extra ? '&' + extra : ''}`;
+  return `http://localhost:${clientPort}${o.path ?? '/'}?${q.toString()}${extra ? '&' + extra : ''}`;
+}
+
+/** URL trang quản trị Diễn Võ Trường (`/dienvo`, entry riêng chỉ có ở `pnpm dev`; thay `/?dienvo=1` cũ). Tham số như `gameUrl`. */
+export function dienvoUrl(clientPort: number, query: Query = {}, o: { renderer?: string; extra?: string } = {}): string {
+  return gameUrl(clientPort, query, { ...o, path: '/dienvo' });
 }
 
 /** Gom lỗi trang và lỗi console (kèm cảnh báo khớp `warnings`) vào một mảng để in cuối lần chạy. */

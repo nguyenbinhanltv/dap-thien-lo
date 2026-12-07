@@ -39,7 +39,7 @@ export interface CamFit extends FrameFit {
 }
 
 export interface CamRoomState {
-  /** Có sân Soi (sân khấu phát lại, không phải `?dienvo=gm`). */
+  /** Có sân Soi (sân khấu phát lại, không phải `/dienvo?gm=1`). */
   available: boolean;
   field: DvField;
   /** Khung camera game đang bật + camera đang xem. */
@@ -131,7 +131,7 @@ export class DvCamRoom {
 
   private need(): CamViewer {
     const v = this.d.viewer();
-    if (!v) throw new Error('phòng camera: chỉ có ở sân khấu phát lại (Soi), không có ở Chơi tay / Biển Quái / ?dienvo=gm');
+    if (!v) throw new Error('phòng camera: chỉ có ở sân khấu phát lại (Soi), không có ở Chơi tay / Biển Quái / /dienvo?gm=1');
     return v;
   }
 

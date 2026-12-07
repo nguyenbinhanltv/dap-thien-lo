@@ -55,7 +55,7 @@ function springDef(bone: string, T: Readonly<Record<string, number>>, p: string)
   const kA = `${p}Accel`;
   const kM = `${p}Max`;
   const kD = `${p}Drag`;
-  if (!tuneRegistry) return { bone, k: T[kK]!, c: T[kC]!, gain: T[kG]!, accel: T[kA]!, max: T[kM]!, drag: T[kD]! };
+  if (!import.meta.env.DEV || !tuneRegistry) return { bone, k: T[kK]!, c: T[kC]!, gain: T[kG]!, accel: T[kA]!, max: T[kM]!, drag: T[kD]! };
   return {
     bone,
     get k() {

@@ -1,4 +1,4 @@
-// Biển Quái H0 (spike vẽ bầy, cổng G1): `?dienvo=1&crowd=<n>&crowdMon=<id quái>&crowdLod=<0|1|2>` hoặc núm ở thẻ Chơi tay sinh n con quái GIẢ quanh mục tiêu
+// Biển Quái H0 (spike vẽ bầy, cổng G1): `/dienvo?crowd=<n>&crowdMon=<id quái>&crowdLod=<0|1|2>` hoặc núm ở thẻ Chơi tay sinh n con quái GIẢ quanh mục tiêu
 // (người chơi ở đấu trường Chơi tay, điểm nhìn của camera ở sân khấu phát lại). Chỉ để đo: KHÔNG phải thực thể của `ActionSim`, không va chạm, không sát thương,
 // không đổi packages/shared hay server. Quái vẽ bằng `render/crowd` (VAT + một draw call), lái bằng `crowdSteer.ts`, trúng đòn/chết giả theo nhịp cố định
 // để chạy cả đường chớp mực và tan mực. Toàn bộ chi phí (lái + ghi bộ đệm + tải lên GPU) nằm trong `Game.frame()` qua móc `eng.devTick`, nên công cụ đo thấy hết.

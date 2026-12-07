@@ -16,7 +16,7 @@ export class DvHud {
     private readonly eng: Game,
     /** Sân khấu đang chạy: phát lại (`IdleStage`) hoặc chơi tay (`ActionStage`, Đ3: không có cut-in thật/Tới hết trận). */
     private readonly stage: StageDriver,
-    /** Hướng tu đang chọn ở phòng tập (nhóm Cảnh; `?dienvo=gm` = hướng của nhân vật thật). */
+    /** Hướng tu đang chọn ở phòng tập (nhóm Cảnh; `/dienvo?gm=1` = hướng của nhân vật thật). */
     private readonly path: () => string = () => 'kiem_tu',
   ) {}
 

@@ -1,10 +1,11 @@
-import { describe, expect, it, vi } from 'vitest';
+import { describe, expect, it } from 'vitest';
+import * as tune from './tune';
 
-// sổ chỉ sống trong phòng tập (`?dienvo=1`, bản dev): giả cờ để kiểm đường dev
-vi.mock('./flags', () => ({ FLAGS: { dienvo: true } }));
-
-const { knobKind, tunables, tuneRegistry } = await import('./tune');
-const reg = tuneRegistry!;
+// sổ chỉ sống trong phòng tập (trang `/dienvo`, bản dev): entry trang bật sổ trước khi nạp mã game
+const { enableTuneRegistry, knobKind, tunables } = tune;
+expect(tune.tuneRegistry).toBeNull();
+const reg = enableTuneRegistry()!;
+expect(tune.tuneRegistry).toBe(reg);
 
 describe('sổ núm tunables()', () => {
   const T = tunables('test.a', {

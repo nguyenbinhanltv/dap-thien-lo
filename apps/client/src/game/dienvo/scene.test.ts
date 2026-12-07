@@ -31,7 +31,7 @@ describe('kịch bản phòng tập dựng được trận cho mọi đấu trư
     const went: string[] = [];
     const g = globalThis as { location?: unknown };
     const had = 'location' in g;
-    g.location ??= { href: 'http://h/?dienvo=1' };
+    g.location ??= { href: 'http://h/dienvo' };
     try {
       const sc = new Scene(null, DEFAULT_SCENARIO, { navigate: (u) => void went.push(u) });
       await sc.set({ arena: 'action', level: 20 });
@@ -95,10 +95,10 @@ function fakeStage() {
 
 describe('kịch bản theo URL (bảng khớp trận đầu của frameLoop)', () => {
   it('mặc định = Hình nộm, Kiếm tu, cấp 60', () => {
-    expect(scenarioFromQuery('?mute=1&dienvo=1')).toEqual(DEFAULT_SCENARIO);
+    expect(scenarioFromQuery('?mute=1')).toEqual(DEFAULT_SCENARIO);
   });
   it('path/level/lab=<chiêu>/dummies/seed', () => {
-    const s = scenarioFromQuery('?dienvo=1&path=tuyet_thuc&level=30&lab=skl_x&dummies=3&seed=7');
+    const s = scenarioFromQuery('?path=tuyet_thuc&level=30&lab=skl_x&dummies=3&seed=7');
     expect(s).toMatchObject({ arena: 'dummy', path: 'tuyet_thuc', level: 30, skill: 'skl_x', dummies: 3, seed: 7 });
   });
   it('lab=boss → Ải Chủ với Ải/Tầng; lab=dienvo không phải chiêu; số ngoài khoảng bị kẹp', () => {
@@ -194,7 +194,7 @@ describe('Chia sẻ kịch bản: URL đi về đúng kịch bản (Đ2)', () =>
     it(JSON.stringify(c), () => {
       const s: Scenario = { ...DEFAULT_SCENARIO, ...c };
       expect(scenarioFromQuery('?' + scenarioToQuery(s).toString())).toEqual(s);
-      expect(scenarioFromQuery(new URL(shareUrl('http://localhost:5191/?mute=1&dienvo=1', s)).search)).toEqual(s);
+      expect(scenarioFromQuery(new URL(shareUrl('http://localhost:5191/dienvo?mute=1', s)).search)).toEqual(s);
     });
   }
   it('trận đầu frameLoop khớp: Hình nộm có chiêu ghi lab=<chiêu>, Ải Chủ ghi lab=boss', () => {
@@ -202,24 +202,28 @@ describe('Chia sẻ kịch bản: URL đi về đúng kịch bản (Đ2)', () =>
     expect(scenarioToQuery({ ...DEFAULT_SCENARIO, arena: 'boss' }).get('lab')).toBe('boss');
     expect(scenarioToQuery({ ...DEFAULT_SCENARIO, arena: 'stage' }).has('lab')).toBe(false);
   });
-  it('shareUrl giữ tham số hiển thị, bỏ tham số kịch bản cũ, luôn có dienvo=1 và mute=1', () => {
-    const u = new URL(shareUrl('http://localhost:5191/?renderer=webgl2&chr=hi&lab=boss&tier=20&arena=boss#x', { ...DEFAULT_SCENARIO, arena: 'tower' }));
+  it('shareUrl ở trang /dienvo, giữ tham số hiển thị, bỏ tham số kịch bản cũ, luôn có mute=1', () => {
+    const u = new URL(shareUrl('http://localhost:5191/dienvo?renderer=webgl2&chr=hi&lab=boss&tier=20&arena=boss#x', { ...DEFAULT_SCENARIO, arena: 'tower' }));
+    expect(u.pathname).toBe('/dienvo');
     expect(u.searchParams.get('renderer')).toBe('webgl2');
     expect(u.searchParams.get('chr')).toBe('hi');
-    expect(u.searchParams.get('dienvo')).toBe('1');
+    expect(u.searchParams.has('dienvo')).toBe(false);
     expect(u.searchParams.get('mute')).toBe('1');
     expect(u.searchParams.get('arena')).toBe('tower');
     expect(u.searchParams.has('lab')).toBe(false);
     expect(u.searchParams.has('tier')).toBe(false);
     expect(u.hash).toBe('');
+    // URL cũ trên trang game (`/?dienvo=gm`) về trang /dienvo, giữ GM thành `gm=1`
+    const g = new URL(shareUrl('http://localhost:5191/?dienvo=gm&auto=dv', DEFAULT_SCENARIO));
+    expect([g.pathname, g.searchParams.get('gm'), g.searchParams.has('dienvo'), g.searchParams.get('auto')]).toEqual(['/dienvo', '1', false, 'dv']);
   });
   it('Chơi tay ghi play=action (cờ chọn sân khấu ActionStage); play=action không kèm arena cũng là Chơi tay', () => {
     expect(scenarioToQuery({ ...DEFAULT_SCENARIO, arena: 'action' }).get('play')).toBe('action');
-    expect(scenarioFromQuery('?dienvo=1&play=action').arena).toBe('action');
+    expect(scenarioFromQuery('?play=action').arena).toBe('action');
     expect(new URL(shareUrl('http://h/?play=action&arena=action', { ...DEFAULT_SCENARIO, arena: 'tower' })).searchParams.has('play')).toBe(false);
   });
   it('dựng lại khi gắn chỉ với URL chia sẻ ở đấu trường khác Hình nộm', () => {
-    expect(needsApplyOnMount('?dienvo=1', { ...DEFAULT_SCENARIO, arena: 'boss' })).toBe(false);
+    expect(needsApplyOnMount('', { ...DEFAULT_SCENARIO, arena: 'boss' })).toBe(false);
     expect(needsApplyOnMount('?arena=dummy', DEFAULT_SCENARIO)).toBe(false);
     expect(needsApplyOnMount('?arena=tower', { ...DEFAULT_SCENARIO, arena: 'tower' })).toBe(true);
   });

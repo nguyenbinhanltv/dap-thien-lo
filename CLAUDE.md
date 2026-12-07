@@ -40,7 +40,7 @@ CLAUDE.md giữ phần lõi; chi tiết nằm ở `docs/handbook/<chủ đề>.m
 | `idle-ui.md`, `idle-replay.md` | UI idle (vỏ 5 tab, HUD trận), trình phát trận (nhật ký → sân khấu) |
 | `action-mode.md` | **Chế độ chơi tay**: mô phỏng từng bước `ActionSim` dùng chung, giao thức `idle.action.*`, ngoại lệ kết quả trận do client quyết (thưởng server tính, có giới hạn) |
 | `horde.md` | **Biển Quái** (`?play=horde`): bầy 300 quái lính, bộ chiêu vùng, nhánh `horde` của `idle.action.*`, số đo/cân bằng, mục "Chơi thử G2" |
-| `dien-vo-truong.md` | **Diễn Võ Trường**: phòng tập client-only `?dienvo=1` (cảnh, quái/boss, chiêu/VFX, animation, camera, HUD, GM `?dienvo=gm`) + phòng thử `?idle=mock&lab=…` |
+| `dien-vo-truong.md` | **Diễn Võ Trường**: trang quản trị riêng `/dienvo` (chỉ `pnpm dev`, không vào bản build; cảnh, quái/boss, chiêu/VFX, animation, camera, HUD, GM `/dienvo?gm=1`) + phòng thử `?idle=mock&lab=…` |
 | `commands.md`, `release.md`, `status.md` | lệnh/cổng/tham số URL, phát hành + sao lưu/khôi phục, hiện trạng |
 | `client-ui.md` | camera, UI phóng theo màn hình, lùi WebGL2, hiệu năng client (nhiều mục là lịch sử) |
 | `vfx-forge.md`, `vfx-animation.md`, `monsters.md`, `chr-v4.md`, `skill-design.md` | VFX/animation/quái/nhân vật v4/thiết kế chiêu |

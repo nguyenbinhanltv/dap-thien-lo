@@ -39,7 +39,7 @@ export function FieldBar({ ctx }: { ctx: DienVoCtx }) {
   const cur = ctx.field.mode;
   const v = cur === 'soi' ? ctx.viewer : null;
   const pick = (f: DvField): void => ctx.field.set(f, ctx.viewer?.sel ?? null);
-  // `?dienvo=gm`: sân khấu phát trận của server, chỉ có Phát lại
+  // `/dienvo?gm=1`: sân khấu phát trận của server, chỉ có Phát lại
   const fields = FLAGS.dienvoGm ? (['replay'] as const) : DV_FIELDS;
   // chiêu: Phát FX (bàn thử, 1/3/5/30 bia) hoặc Trận mô phỏng (hình nộm 1–3) — DV2-3a
   const fx = v?.shown.kind === 'skill' ? ctx.fx : null;

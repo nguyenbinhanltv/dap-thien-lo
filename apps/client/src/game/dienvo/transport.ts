@@ -20,7 +20,7 @@ export interface LoopCtl {
 export class Transport {
   rate: DvRate = 1;
   paused = false;
-  /** false = không có trận cục bộ để dựng lại (chế độ `?dienvo=gm`: sân khấu phát trận của server): ẩn/vô hiệu Phát lại. */
+  /** false = không có trận cục bộ để dựng lại (chế độ `/dienvo?gm=1`: sân khấu phát trận của server): ẩn/vô hiệu Phát lại. */
   restartable = true;
   /** Phòng tập gán: dựng lại kịch bản hiện tại (mặc định: `stage.next`). */
   onRestart: (() => Promise<void>) | null = null;

@@ -6,26 +6,29 @@ import react from '@vitejs/plugin-react';
 import { loadEnv, type Plugin } from 'vite';
 import { defineConfig } from 'vitest/config';
 import { dtlHotData } from './dtlHotData';
+import { dienvoPage } from './dienvoPage';
 
 const here = path.dirname(fileURLToPath(import.meta.url));
 const serverDir = path.resolve(here, '..', 'server');
 const calliManifest = path.resolve(here, 'src/base/calliManifest.json');
 const uiStrings = path.resolve(here, '../../packages/content/data/i18n/vi.ui.json');
 
-/** Khung hình đầu trong index.html hiện trước khi JS chạy: chèn tiêu đề từ i18n (`ui.title`) lúc build. */
+/** Khung hình đầu trong index.html hiện trước khi JS chạy: chèn tiêu đề từ i18n (`ui.title`) lúc build; trang dev `dienvo.html` lấy `dienvo.title`. */
 function titleFromI18n(assetBase: string): Plugin {
   const esc = (s: string) => s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
   return {
     name: 'dtl-title-i18n',
     transformIndexHtml(html) {
-      const title = (JSON.parse(fs.readFileSync(uiStrings, 'utf8')) as Record<string, string>)['ui.title'];
+      const strings = JSON.parse(fs.readFileSync(uiStrings, 'utf8')) as Record<string, string>;
+      const title = strings['ui.title'] ?? '';
       // Ảnh thư pháp tên có hash (server cache immutable cho /assets/*): lấy tên + cỡ từ manifest của tools/calli.
-      const calli = (JSON.parse(fs.readFileSync(calliManifest, 'utf8')) as Record<string, { file: string; w: number; h: number }>)['title'];
+      const calli = (JSON.parse(fs.readFileSync(calliManifest, 'utf8')) as Record<string, { file: string; w: number; h: number }>)['title']!;
       return html
         .replaceAll('%DTL_ASSET_BASE%', assetBase)
         .replaceAll('%DTL_CALLI_TITLE_W%', String(calli.w))
         .replaceAll('%DTL_CALLI_TITLE_H%', String(calli.h))
         .replaceAll('%DTL_CALLI_TITLE%', calli.file)
+        .replaceAll('%DTL_DV_TITLE%', esc(strings['dienvo.title'] ?? title))
         .replaceAll('%DTL_TITLE%', esc(title));
     },
   };
@@ -69,7 +72,7 @@ function assetCache(): Plugin {
     if (!fs.existsSync(root) || (req.method !== 'GET' && req.method !== 'HEAD') || !req.url) return next();
     let rel: string;
     try {
-      rel = decodeURIComponent(req.url.split('?')[0]);
+      rel = decodeURIComponent(req.url.split('?')[0] ?? '');
     } catch {
       return next();
     }
@@ -106,7 +109,7 @@ export default defineConfig(({ command, mode }) => {
   // VITE_ASSET_BASE (CDN/R2): process.env hoặc apps/client/.env*; trống = asset cùng origin (.asset-cache/ rồi public/).
   const assetBase = (process.env.VITE_ASSET_BASE ?? loadEnv(mode, here, 'VITE_').VITE_ASSET_BASE ?? '').trim().replace(/\/+$/, '');
   return {
-    plugins: [react(), titleFromI18n(assetBase ? `${assetBase}/` : '/'), assetCache(), lazyColliders(), dtlHotData(path.resolve(here, '../..'))],
+    plugins: [react(), titleFromI18n(assetBase ? `${assetBase}/` : '/'), assetCache(), lazyColliders(), dtlHotData(path.resolve(here, '../..')), dienvoPage()],
     worker: { plugins: () => [lazyColliders()] },
     define: command === 'serve' ? { 'import.meta.env.VITE_DEV_SERVER_PORT': JSON.stringify(String(Number(env.PORT || 2567))) } : {},
     // strictPort: cổng bận thì báo lỗi thay vì âm thầm nhảy sang cổng khác (có thể là của worktree khác).
@@ -121,6 +124,7 @@ export default defineConfig(({ command, mode }) => {
       minWorkers: 1,
       maxWorkers: Math.max(2, Math.min(4, Math.floor(os.availableParallelism() / 2))),
     },
-    build: { target: 'es2022', chunkSizeWarningLimit: 3000 },
+    // Chỉ trang game: trang quản trị Diễn Võ (`dienvo.html`, plugin `dienvoPage`) chỉ có ở `vite serve`, không bao giờ vào dist (src/dienvoGate.test.ts).
+    build: { target: 'es2022', chunkSizeWarningLimit: 3000, rollupOptions: { input: path.resolve(here, 'index.html') } },
   };
 });

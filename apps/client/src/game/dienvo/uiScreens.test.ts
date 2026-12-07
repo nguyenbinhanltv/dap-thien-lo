@@ -5,7 +5,8 @@ describe('lối tắt màn UI (trang xem ?ui=idle)', () => {
   it('mọi màn có nhãn i18n và URL trang xem tắt tiếng', () => {
     for (const k of DV_UI_SCREENS) {
       expect(uiScreenLabel(k)).not.toMatch(/^dienvo\./);
-      const u = new URL(uiScreenUrl('http://localhost:5191/?mute=1&dienvo=1&auto=x&lab=boss', k, 60));
+      const u = new URL(uiScreenUrl('http://localhost:5191/dienvo?mute=1&auto=x&lab=boss', k, 60));
+      expect(u.pathname).toBe('/');
       expect(u.searchParams.get('ui')).toBe('idle');
       expect(u.searchParams.get('mute')).toBe('1');
       expect(u.searchParams.has('dienvo')).toBe(false);

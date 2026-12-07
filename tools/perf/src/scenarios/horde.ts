@@ -7,7 +7,7 @@
 // Ngưỡng G1: desktop 300 con < 150 draw và CPU p95 < 8 ms; phone (preset) 150 con CPU p95 < 12 ms; số bóp CPU là dòng tham khảo. Thoát khác 0 khi có lỗi console,
 // khung đen, backend thật khác backend yêu cầu, hoặc trượt ngưỡng. Số ms cần perf.lock (không ai chạy Chromium đo khác cùng lúc); `--lock 0` bỏ qua.
 // Luôn tắt tiếng (?mute=1, Chrome --mute-audio). Kết quả ghi ở docs/handbook/horde.md.
-// H2 `--mode sim`: đo TRẬN BIỂN QUÁI THẬT (`?dienvo=1&play=horde&hordeFill=<n>`: `HordeSim` + lớp vẽ `HordeView`, tự lái + bất tử, sân luôn đủ n quái lính,
+// H2 `--mode sim`: đo TRẬN BIỂN QUÁI THẬT (`/dienvo?play=horde&hordeFill=<n>`: `HordeSim` + lớp vẽ `HordeView`, tự lái + bất tử, sân luôn đủ n quái lính,
 // camera Biển Quái của H3, `--zoom` nhân thêm khoảng cách); CPU gồm cả mô phỏng 30 Hz. Mỗi cỡ là một lần tải trang; khung phone chỉ đo cỡ ≤ 150 (trần của preset thấp). Cùng ngưỡng G1.
 //   pnpm shots horde --mode sim --out <thư mục> [--sizes 150,300] [--zoom 1] [--stage ai_ab_1] (các tham số còn lại như trên)
 // H4 `--mode skills`: đo + chụp bộ chiêu vùng trong trận thật (scenarios/hordeSkills.ts): CPU/draw tách riêng lúc cự kiếm và mưa kiếm đang trên màn, sáu ảnh mỗi chiêu.
@@ -16,7 +16,7 @@ import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import type { Page } from 'playwright';
-import { gameUrl, watchErrors } from '../lib/browser';
+import { dienvoUrl, watchErrors } from '../lib/browser';
 import { blackVerdict, frameStats } from '../lib/blackcheck';
 import { list, num, opt } from '../lib/env';
 import type { Scenario } from '../lib/scenario';
@@ -152,7 +152,7 @@ export default {
               if (v.touch && n > G1.phone.crowd) continue;
               const pg = await ctx.newPage();
               const errs = watchErrors(pg, { tag: `${renderer}/${v.name}/${n}`, into: r.errors });
-              const url = gameUrl(r.clientPort, { dienvo: 1, play: 'horde', hordeFill: n, zoom, auto: `horde${Date.now() % 10000}`, style, level: 20, ...(stage ? { stage } : {}), ...(v.touch ? { touch: 1 } : {}) }, { renderer });
+              const url = dienvoUrl(r.clientPort, { play: 'horde', hordeFill: n, zoom, auto: `horde${Date.now() % 10000}`, style, level: 20, ...(stage ? { stage } : {}), ...(v.touch ? { touch: 1 } : {}) }, { renderer });
               await pg.goto(url, { waitUntil: 'load' });
               await pg.waitForFunction(() => !!window.__dienvo?.act && !!window.__action?.horde()?.ready, undefined, { timeout: 180_000, polling: 250 });
               await pg.evaluate(() => window.__dienvo!.act!.set({ autopilot: true, immortal: true }));
@@ -227,9 +227,9 @@ export default {
           }
           const pg = await ctx.newPage();
           const errs = watchErrors(pg, { tag: `${renderer}/${v.name}`, into: r.errors });
-          const url = gameUrl(
+          const url = dienvoUrl(
             r.clientPort,
-            { dienvo: 1, play: 'action', auto: `horde${Date.now() % 10000}`, style, level: 20, crowdMon: mon, crowdLod: v.lod, ...(v.touch ? { touch: 1 } : {}) },
+            { play: 'action', auto: `horde${Date.now() % 10000}`, style, level: 20, crowdMon: mon, crowdLod: v.lod, ...(v.touch ? { touch: 1 } : {}) },
             { renderer },
           );
           await pg.goto(url, { waitUntil: 'load' });
