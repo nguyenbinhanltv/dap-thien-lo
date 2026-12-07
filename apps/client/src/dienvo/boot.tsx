@@ -1,11 +1,11 @@
 // Khởi động trang quản trị Diễn Võ Trường (`/dienvo`, chỉ bản dev; nạp động từ `main.tsx` sau khi sổ núm đã bật).
 // Không màn tiêu đề, không khung đăng nhập, không vỏ idle 5 tab: tự đăng nhập tài khoản thử, dựng ĐÚNG engine/renderer/sân khấu của game
-// (cùng mã nên hình giống hệt), chỉ thêm HUD sân khấu (`IdleRoot hudOnly`) và vỏ "Xưởng" (gắn qua móc sân khấu `game/engine/stageHooks.ts`).
+// (cùng mã nên hình giống hệt), chỉ thêm HUD sân khấu (`StageHud`) và vỏ "Xưởng" (gắn qua móc sân khấu `game/engine/stageHooks.ts`).
 // Dữ liệu idle giả cục bộ (`FLAGS.idleMock`, mặc định của trang); `?gm=1` nối server thật + lệnh GM idle (server cần `IDLE_DEV_GM=1`).
-import { useEffect } from 'react';
+import { useEffect, useState } from 'react';
 import { createRoot } from 'react-dom/client';
 import { APPEARANCE, t } from '@dtl/content';
-import { type Appearance, defaultAppearance, parseAppearance, validName } from '@dtl/shared';
+import { type Appearance, ROOM_IDLE, defaultAppearance, parseAppearance, validName } from '@dtl/shared';
 import '../styles.css';
 import '../styles.kit.css';
 import '../ui/u2/tm/tm.css';
@@ -19,7 +19,14 @@ import { unlockAudio } from '../game/audio/audio';
 import { mountDienVo, mountDienVoAction } from '../game/dienvo/mount';
 import { installTouchMode } from '../input/touchMode';
 import { applyUiArt } from '../ui/Art';
-import { IdleRoot } from '../ui/idle/IdleRoot';
+import { type IdleApi, idleApi, setIdleApi } from '../ui/idle/api';
+import { BattleHud } from '../ui/idle/BattleHud';
+import { PlayHud } from '../ui/idle/action/ActionHud';
+import { LinkBanner } from '../ui/idle/LinkBanner';
+import { I } from '../ui/idle/common';
+import { connectRemoteIdle } from '../ui/idle/remote';
+import '../ui/idle/idle.css';
+import '../ui/idle/shell.css';
 import { set, useUI } from '../ui/store';
 import { BrushButton } from '../ui/u2/tm';
 import { installMotion } from '../ui/u2/shell/motion';
@@ -67,11 +74,67 @@ function connect(): void {
   void Game.connect({ dev: dvLoginName(FLAGS.auto, storage()), ap: look() });
 }
 
+/**
+ * API idle của trang: mặc định API cục bộ (`FLAGS.idleMock`); `?gm=1` vào hub idle của server thật (cùng đường với `IdleRoot` của game,
+ * để lệnh GM `window.__idleGm` có kênh). Không dùng `IdleRoot` vì trang không có vỏ idle.
+ */
+function useDvIdleApi(): { api: IdleApi | null; failed: boolean } {
+  const [api, setApi] = useState<IdleApi | null>(() => (FLAGS.idleMock ? idleApi() : null));
+  const [failed, setFailed] = useState(false);
+  useEffect(() => {
+    if (FLAGS.idleMock) return;
+    let closed = false;
+    let close: (() => void) | null = null;
+    void (async () => {
+      try {
+        const conn = await connectRemoteIdle(await Game.join(ROOM_IDLE, {}), undefined, async (old) => {
+          try {
+            if (old.reconnectionToken && Game.client) return await Game.client.reconnect(old.reconnectionToken);
+          } catch {
+            /* vào mới */
+          }
+          return Game.join(ROOM_IDLE, {});
+        });
+        if (closed) return conn.close();
+        close = conn.close;
+        setIdleApi(conn.api);
+        setApi(conn.api);
+      } catch {
+        if (!closed) setFailed(true);
+      }
+    })();
+    return () => {
+      closed = true;
+      close?.();
+    };
+  }, []);
+  return { api, failed };
+}
+
+/** Chỉ HUD sân khấu của game (HUD phát lại / HUD chơi tay), không thanh trên, không dock 5 tab, không trang tab. */
+function StageHud() {
+  const { api, failed } = useDvIdleApi();
+  if (!api)
+    return (
+      <div className="idle-ui idle-wait" data-testid="idle-connecting">
+        <p className="idle-note" role={failed ? 'alert' : 'status'}>
+          {I(failed ? 'remote.error' : 'remote.connecting')}
+        </p>
+      </div>
+    );
+  return (
+    <div className="idle-ui idle-app" data-testid="idle-stage-hud">
+      <LinkBanner api={api} />
+      {FLAGS.play === 'action' ? <PlayHud api={api} /> : <BattleHud api={api} variant="home" />}
+    </div>
+  );
+}
+
 function DienVoPage() {
   const phase = useUI((s) => s.phase);
   const error = useUI((s) => s.error);
   useEffect(() => void applyUiArt(), []);
-  if (phase === 'game') return <IdleRoot hudOnly />;
+  if (phase === 'game') return <StageHud />;
   return (
     <div className="dvp-boot" role="status" aria-live="polite" data-testid="dienvo-boot" data-phase={phase}>
       <p className="dvp-title">{t('dienvo.title')}</p>
@@ -92,7 +155,7 @@ function DienVoPage() {
           </BrushButton>
         </>
       ) : (
-        <p className="dvp-line">{t(phase === 'loading' ? 'dienvo.page.loading' : 'dienvo.page.connecting')}</p>
+        <p className="dvp-line">{I('remote.connecting')}</p>
       )}
     </div>
   );
