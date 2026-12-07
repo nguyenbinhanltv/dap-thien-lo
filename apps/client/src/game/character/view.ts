@@ -63,11 +63,11 @@ export interface CharacterView {
   /** Ra đòn (một lần). */
   attack(o?: AttackOpts): void;
   /**
-   * Phát động tác của một chiêu (pose id, M3-4). Trả false nếu model không có động tác này (gọi `attack()` thay);
+   * Phát động tác có mốc thời gian chiêu (id động tác `skillClips.ts#BASIC_MOVES`, M3-4). Trả false nếu model không có động tác này (gọi `attack()` thay);
    * true nếu đã nhận, kể cả khi bỏ qua vì đang bay/trên không/chết (server không cho ra chiêu). Muốn biết động tác
-   * có thật sự phát không thì hỏi `performing(pose)`.
+   * có thật sự phát không thì hỏi `performing(id)`.
    */
-  perform?(pose: string, o?: PerformOpts): boolean;
+  perform?(move: string, o?: PerformOpts): boolean;
   /**
    * Vặn thân trên (rad, quanh trục đứng, + = cùng chiều tăng yaw) so với hông/chân (vòng #C60): ra chiêu lúc đang chạy thì gốc model giữ hướng chạy,
    * cột sống vặn về hướng ngắm. Model không có rig người thì bỏ qua. `aimW` (0..1, #C75): trọng số chỉnh NGỰC đúng về hướng ngắm lúc giữ hướng ngắm
@@ -76,8 +76,6 @@ export interface CharacterView {
   setTwist?(rad: number, aimW?: number): void;
   /** Bậc phát sáng của vũ khí theo cường hóa (0, 1 từ +7, 2 từ +10); model không hỗ trợ thì bỏ qua. */
   setWeaponGlow?(stage: number): void;
-  /** Thân Pháp (TP-3): hướng tu của nhân vật (khóa `PATH_TP`, undefined = chưa bật riêng) để chạy lớp riêng của hướng đó (idle, lướt thấp, nét kéo); model không hỗ trợ thì bỏ qua. */
-  setTpPath?(path: string | undefined): void;
   /** Bỏ động tác đang chờ (`delay`) và tắt nhanh động tác chưa tới lúc ra đòn (vd. niệm chú bị phá). */
   cancelPerform?(): void;
   /** Di chuyển/lướt hủy phần thu về của động tác chiêu đang phát, nếu đã qua mốc hủy trong dữ liệu chiêu (K-4). */
@@ -97,8 +95,8 @@ export interface CharacterView {
   performClock?(): { t: number; skill: string } | null;
   /** Nghe sự kiện chiêu (K-4). */
   onSkillEvent?: ((e: SkillEvent) => void) | null;
-  /** Đang phát (hoặc đang chờ phát) động tác `pose`. */
-  performing?(pose: string): boolean;
+  /** Đang phát (hoặc đang chờ phát) động tác `move`. */
+  performing?(move: string): boolean;
   hitReact(o: HitOpts): void;
   update(dt: number, a: AnimState): void;
   /**
@@ -155,12 +153,6 @@ export interface LabAnimPort {
   pose?(out: LabPose): LabPose;
   /** Dáng đi mỗi khung cho phòng di chuyển (DV2-2c): chân, chậu, đầu, ghim, độ duỗi, hướng ngực/vai/hông/lưỡi kiếm. Chỉ đọc, không cấp phát. */
   gait?(out: GaitRead): GaitRead;
-  /**
-   * Thư viện pose nướng LƯỜI pose có khung trúng (chỉ nướng khi game cần) nên `clips` chưa có chúng: `poseClips` liệt kê mọi clip `pose_<id>` (cả pose
-   * chưa nướng, không nướng gì), `bakePose` nướng và trả clip của một tên `pose_<id>` (danh mục clip của Diễn Võ Trường soi được mọi pose).
-   */
-  poseClips?(): { name: string; dur: number }[];
-  bakePose?(name: string): THREE.AnimationClip | undefined;
 }
 
 /** Sự kiện từ máy trạng thái chiêu (K-4), phát đúng khung hình: VFX, âm thanh, rung camera đăng ký ở đây (K-6, K-7). */
@@ -180,7 +172,7 @@ export interface SkillEvent {
   hitIn?: number;
 }
 
-/** Đòn dự phòng (clip của asset, không có pose chiêu): thông tin để phát sự kiện `windup`/`hit` đúng khung (NV3-A3). */
+/** Đòn dự phòng (clip của asset, không có động tác `perform`): thông tin để phát sự kiện `windup`/`hit` đúng khung (NV3-A3). */
 export interface AttackOpts {
   skill?: string;
   combo?: number;
@@ -205,9 +197,7 @@ export interface PerformOpts {
    * khựng hình và số sát thương rơi sau nhát chém. Model không hỗ trợ thì bỏ qua.
    */
   lag?: number;
-  /** Động tác nền không phải đòn đánh (idle đặc trưng): không tính vào `attacks`, không vào thế đấu/rút kiếm (`combatT`). */
-  ambient?: boolean;
-  /** `false`: không lao thân tới vào đòn (lớp thân `lungeBody` của bộ kt) — vung khi đang chạy, thân đã đi theo mô phỏng (#C53). */
+  /** `false`: không lao thân tới vào đòn (lớp thân `lungeBody` của Kiếm tu) — vung khi đang chạy, thân đã đi theo mô phỏng (#C53). */
   lunge?: boolean;
 }
 

@@ -1,5 +1,4 @@
 import * as THREE from 'three/webgpu';
-import { POSE_SWORD_DRAW, POSE_SWORD_SHEATHE, POSE_SWORD_SWAP } from '@dtl/shared';
 import { buildFlySword } from '../core/models';
 import { boneKey } from './ikpose';
 import { proportionBones } from './hero';
@@ -63,8 +62,6 @@ export class SkinnedPlayer extends SkinnedCharacter {
   /** Kiếm Long Uyên của Kiếm tu (null với Lâm Thồn / kiếm jian): hào quang theo rút/tra, `setCharge` cho PR9. */
   private lu: LongUyenSword | null = null;
   protected bladeHolder = new THREE.Group();
-  /** Ngự kiếm (S3): ma trận (hệ `inner`) đè lên chỗ kiếm theo xương; null = kiếm theo xương như thường. */
-  protected swordOverride: THREE.Matrix4 | null = null;
   /** Vỏ kiếm thủ tục: luôn ở lưng (theo xương lưng), kể cả khi kiếm đang trong tay. */
   protected scabbardHolder = new THREE.Group();
   protected hasScabbard = false;
@@ -72,8 +69,6 @@ export class SkinnedPlayer extends SkinnedCharacter {
   private glowDims: { start: number; len: number } | undefined;
   /** Màu hào quang riêng của kiếm đang cầm; '' = mặc định. */
   private swordTint = '';
-  /** Động tác rút/tra đang phát: đổi chỗ kiếm khi tới `at` (giây trong clip) hoặc khi động tác bị thay/hủy. */
-  private swap: { id: string; at: number; drawn: boolean } | null = null;
 
   constructor(
     o: SkinnedOpts,
@@ -109,26 +104,6 @@ export class SkinnedPlayer extends SkinnedCharacter {
         this.syncScabbard();
       }
     }
-  }
-
-  /**
-   * Ngự kiếm (S3): chỗ chuôi kiếm hiện theo xương (tay hoặc lưng) và chỗ tra vỏ, hệ `inner` (đơn vị model), cùng `offset` = bladeLocal bỏ phần khung chuôi:
-   * ma trận đè = (khung chuôi mong muốn) × offset. Null nếu model không có kiếm riêng.
-   */
-  protected swordFrames(): { grip: THREE.Vector3; sheath: THREE.Vector3; offset: THREE.Matrix4 } | null {
-    if (!this.sword || !this.blade) return null;
-    const g = this.sword.glowLocal;
-    const grip = new THREE.Vector3().setFromMatrixPosition(new THREE.Matrix4().copy(this.sword.boneWorld).multiply(g));
-    const sheath = new THREE.Vector3().setFromMatrixPosition(new THREE.Matrix4().copy(this.sword.backWorld).multiply(this.sword.backLocal).multiply(g));
-    const offset = new THREE.Matrix4().copy(g).invert().multiply(this.bladeLocal);
-    return { grip, sheath, offset };
-  }
-
-  /** Đặt kiếm vào tay / tra vỏ ngay, không động tác (ngự kiếm xong: kiếm đã bay về vỏ). */
-  protected setSwordDrawn(on: boolean): void {
-    this.swap = null;
-    this.sword?.set(on);
-    this.calm = on ? 0 : Infinity;
   }
 
   /** Vỏ bám xương lưng ở chỗ kiếm nằm khi tra (cùng khung với kiếm). */
@@ -189,13 +164,13 @@ export class SkinnedPlayer extends SkinnedCharacter {
   /** Ra chiêu: kiếm vào tay nếu động tác thật sự phát (bay, trên không, chết thì server không cho ra chiêu). */
   override perform(id: string, o?: PerformOpts): boolean {
     const ok = super.perform(id, o);
-    if (this.performing(id)) this.engage(true);
+    if (this.performing(id)) this.engage();
     return ok;
   }
 
   override hitReact(o: HitOpts): void {
     super.hitReact(o);
-    this.engage(false);
+    this.engage();
   }
 
   /** LOD xa: bỏ hào quang phi kiếm (một draw call trong suốt), giữ thân kiếm. */
@@ -211,56 +186,36 @@ export class SkinnedPlayer extends SkinnedCharacter {
 
   /** Đòn không có động tác riêng (clip `attack` của asset); động tác chiêu tự đếm trong `perform`. */
   override attack(): void {
-    this.engage(true);
+    this.engage();
     super.attack();
     this.attacks++;
   }
 
   /**
-   * Vào giao chiến: ra chiêu thì kiếm vào tay ngay (động tác chiêu bắt đầu ngay khi bấm phím, M3-4, nên không chen
-   * động tác rút); trúng đòn thì rút bằng động tác ngắn của tay phải (`rut_kiem`), không phát được thì cầm ngay.
+   * Vào giao chiến (ra chiêu hoặc trúng đòn): kiếm vào tay ngay. Động tác rút/tra kiếm bằng pose IK cánh tay phải đã gỡ cùng pose IK (07/12):
+   * kiếm đổi chỗ tức thì, chưa có clip Tripo rút/tra.
    */
-  protected engage(skill: boolean): void {
+  protected engage(): void {
     this.calm = 0;
-    const s = this.sword;
-    if (!s) return;
-    if (this.swap?.drawn) {
-      if (skill) {
-        this.swap = null;
-        s.set(true);
-      }
-      return;
-    }
-    this.swap = null;
-    if (s.drawn) return;
-    if (!skill && this.gesture(POSE_SWORD_DRAW)) this.swap = { id: POSE_SWORD_DRAW, at: POSE_SWORD_SWAP[POSE_SWORD_DRAW]!, drawn: true };
-    else s.set(true);
+    this.sword?.set(true);
   }
 
-  /** Đổi chỗ kiếm theo động tác đang phát; rảnh đủ lâu thì tra kiếm (ngự kiếm, thiền: tra ngay, không động tác). */
+  /** Rảnh đủ lâu thì tra kiếm (ngự kiếm, thiền: tra ngay); kiếm đổi chỗ tức thì. */
   private updateSword(dt: number, a: AnimState): void {
     const s = this.sword;
     if (!s) return;
-    if (this.swap) {
-      const t = this.performTime(this.swap.id);
-      if (t === null || t >= this.swap.at) {
-        s.set(this.swap.drawn);
-        this.swap = null;
-      }
-    }
     if (a.dead) {
       this.calm = Infinity;
       return;
     }
     this.calm = a.casting ? 0 : this.calm + dt;
-    if (!s.drawn || this.swap) return;
+    if (!s.drawn) return;
     if (a.flying || a.meditating) {
       s.set(false);
       return;
     }
     if (this.calm < SHEATHE_AFTER || a.airborne) return;
-    if (this.gesture(POSE_SWORD_SHEATHE)) this.swap = { id: POSE_SWORD_SHEATHE, at: POSE_SWORD_SWAP[POSE_SWORD_SHEATHE]!, drawn: false };
-    else if (!this.performing(POSE_SWORD_SHEATHE)) s.set(false);
+    s.set(false);
   }
 
   override update(dt: number, a: AnimState): void {
@@ -271,10 +226,9 @@ export class SkinnedPlayer extends SkinnedCharacter {
     if (this.blade && this.sword) {
       this.bladeHolder.matrix.copy(this.sword.boneWorld).multiply(this.bladeLocal);
       if (this.hasScabbard) this.syncScabbard();
-      if (this.swordOverride) this.bladeHolder.matrix.copy(this.swordOverride);
       this.bladeHolder.matrixWorldNeedsUpdate = true;
       if (this.lu) {
-        this.lu.setDrawn(this.sword.drawn || !!this.swordOverride);
+        this.lu.setDrawn(this.sword.drawn);
         this.lu.update(dt);
       }
     }

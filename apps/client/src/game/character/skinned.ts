@@ -9,7 +9,7 @@ import { ANIM_FX } from './animFx';
 import { ANIM_LAYERS, type GaitFoot, type GaitPt, type GaitRead, type LabPose, type LayerRead, putLayer } from './animLayers';
 import { backRunOf, FOOT_PIN, FootPin, IkRig, maskedPair, type PinFoot, slantOf } from './ikpose';
 import { RagRig } from './ragdollRig';
-import { type PoseClips, type PoseLibrary, libraryClips, libraryPoseList } from './poseLib';
+import type { MoveClips, MoveLibrary } from './moveLib';
 import { type SpringDef, type SpringParams, SpringBones } from './spring';
 import { baseState, type CharState, type ClipMap, clipFor, LOCO_STATES, locomotionScale, MOVE_MIN } from './states';
 import { releaseRenderObjects } from '../../render/renderObjectRelease';
@@ -47,8 +47,8 @@ export interface SkinnedOpts {
   crispLoco?: boolean;
   /** Xác chìm xuống đất sau khi chết (quái: có; người chơi nằm chờ hồi sinh: không). Mặc định true. */
   sink?: boolean;
-  /** Pose đã nướng cho asset này (người Mixamo): động tác chiêu, và clip nền bay/niệm chú qua `clipMap`. */
-  poses?: PoseLibrary;
+  /** Động tác `perform` (đòn thường người chơi v4: clip Tripo cắt nhịp, `moveLib.ts`); có thư viện này thì model chồng clip theo phần thân (#C58). */
+  performs?: MoveLibrary;
   /** Xương lò xo (vạt áo, M3-10): mô phỏng ở LOD0 khi trong khung nhìn. */
   springs?: readonly SpringDef[];
   /** Tự lấy mọi xương `dtl_o_*` của cây xương làm lò xo (quái có cánh/vạt dựng bằng chr_v3.py; không cần khai `springs`). */
@@ -163,12 +163,9 @@ export function overlayWeight(b: number): number {
 
 interface Perform {
   id: string;
-  clips: PoseClips;
+  clips: MoveClips;
   upper: THREE.AnimationAction;
-  /** Null với động tác phụ chỉ dùng cánh tay (`gesture`). */
-  lower: THREE.AnimationAction | null;
-  /** Động tác phụ (rút/tra kiếm): không tính là ra đòn. */
-  gesture: boolean;
+  lower: THREE.AnimationAction;
   /** Thời điểm trong clip (giây). */
   t: number;
   from: number;
@@ -357,8 +354,6 @@ export class SkinnedCharacter implements CharacterView {
       layers: (out) => this.readLayers(out),
       pose: (out) => this.readPose(out),
       gait: (out) => this.readGait(out),
-      poseClips: () => (this.poses ? libraryPoseList(this.poses) : []),
-      bakePose: (name) => (name.startsWith('pose_') ? this.poses?.get(name.slice(5))?.full : undefined),
     };
   }
 
@@ -519,9 +514,9 @@ export class SkinnedCharacter implements CharacterView {
   private rates: Partial<Record<CharState, number>>;
   private maxLoco: number;
   private sink: boolean;
-  private poses: PoseLibrary | null;
+  private performLib: MoveLibrary | null;
   private perf: Perform | null = null;
-  /** Clip một lần chồng theo phần thân (#C58, chỉ model có thư viện pose + rig người), và trọng số thân trên/dưới của nó ở khung này. */
+  /** Clip một lần chồng theo phần thân (#C58, chỉ model có thư viện động tác + rig người), và trọng số thân trên/dưới của nó ở khung này. */
   private layer: Layer | null = null;
   private layerWU = 0;
   private layerWL = 0;
@@ -598,8 +593,7 @@ export class SkinnedCharacter implements CharacterView {
     this.crispLoco = o.crispLoco ?? false;
     this.sink = o.sink ?? true;
     for (const c of o.clips) this.clips.set(c.name, c);
-    this.poses = o.poses ?? null;
-    if (this.poses) for (const c of libraryClips(this.poses)) if (!this.clips.has(c.name)) this.clips.set(c.name, c);
+    this.performLib = o.performs ?? null;
     const meshes: THREE.Mesh[] = [];
     o.scene.traverse((obj) => {
       const m = obj as THREE.Mesh;
@@ -637,7 +631,7 @@ export class SkinnedCharacter implements CharacterView {
     if (springDefs?.length) this.springs = new SpringBones(this.rig, springDefs, o.springParams);
     // Phải dựng rig IK khi xương còn ở tư thế gốc (trước mixer).
     if (o.ground === 'biped') this.feet = IkRig.from(this.rig);
-    if (this.feet && this.poses) this.footPin = new FootPin();
+    if (this.feet && this.performLib) this.footPin = new FootPin();
     this.mixer = new THREE.AnimationMixer(this.rig);
     this.hit = new HitReact(meshes);
     this.enterBase('idle', 0);
@@ -673,7 +667,7 @@ export class SkinnedCharacter implements CharacterView {
   }
 
   perform(id: string, o: PerformOpts = {}): boolean {
-    const clips = this.poses?.get(id);
+    const clips = this.performLib?.get(id);
     if (!clips) return false;
     if (!this.canPerform()) return true;
     const from = Math.min(Math.max(0, o.from ?? 0), clips.def.duration);
@@ -681,7 +675,7 @@ export class SkinnedCharacter implements CharacterView {
       this.pendingPerform = { id, from, left: o.delay, o };
       return true;
     }
-    this.startPerform(id, clips, from, false, o);
+    this.startPerform(id, clips, from, o);
     return true;
   }
 
@@ -731,7 +725,7 @@ export class SkinnedCharacter implements CharacterView {
    */
   cancelRecovery(kind: 'move' | 'dash'): boolean {
     const p = this.perf;
-    if (!p || p.gesture || !p.timing || p.cancel < 1 || !canCancel(p.timing, p.t, kind)) return false;
+    if (!p || !p.timing || p.cancel < 1 || !canCancel(p.timing, p.t, kind)) return false;
     p.cancel = 0.999;
     this.emit(p, 'cancel', p.fired);
     return true;
@@ -827,7 +821,7 @@ export class SkinnedCharacter implements CharacterView {
   private updateOffsets(realDt: number): void {
     let fwd = 0;
     const p = this.perf;
-    if (p?.timing && p.reach > 0 && !p.gesture) fwd = Math.min(LUNGE_MAX, lungeOffset(p.timing, p.t, p.reach)) * Math.min(1, p.cancel);
+    if (p?.timing && p.reach > 0) fwd = Math.min(LUNGE_MAX, lungeOffset(p.timing, p.t, p.reach)) * Math.min(1, p.cancel);
     this.lunge = fwd;
     let lx = 0;
     let lz = fwd;
@@ -1227,25 +1221,8 @@ export class SkinnedCharacter implements CharacterView {
     return !this.dead && !(a && (a.dead || a.flying || a.airborne));
   }
 
-  /**
-   * Động tác phụ chỉ dùng cánh tay phải (pose có clip `arm`, vd. rút/tra kiếm), chồng lên mọi trạng thái nền kể cả
-   * chạy. Không tính là ra đòn. Bỏ qua (trả false) nếu không có pose, không ra chiêu được, hoặc đang có động tác khác.
-   */
-  protected gesture(id: string): boolean {
-    const clips = this.poses?.get(id);
-    if (!clips?.arm || !this.canPerform() || this.perf || this.pendingPerform) return false;
-    this.startPerform(id, clips, 0, true);
-    return true;
-  }
-
-  /** Thời điểm (giây trong clip) của động tác `id` đang phát; null nếu không phát (đã hết hoặc bị thay). */
-  protected performTime(id: string): number | null {
-    const p = this.perf;
-    return p && p.id === id && p.cancel >= 1 ? p.t : null;
-  }
-
-  private startPerform(id: string, clips: PoseClips, from: number, gesture = false, o: PerformOpts = {}): void {
-    const lead = this.perf && !this.perf.gesture && this.perf.cancel >= 1 && !gesture ? this.lastEnv : 0;
+  private startPerform(id: string, clips: MoveClips, from: number, o: PerformOpts = {}): void {
+    const lead = this.perf && this.perf.cancel >= 1 ? this.lastEnv : 0;
     this.stopPerform();
     const act = (clip: THREE.AnimationClip) => {
       const x = this.mixer.clipAction(clip);
@@ -1258,33 +1235,12 @@ export class SkinnedCharacter implements CharacterView {
       return x;
     };
     const moving = (this.last?.speed ?? 0) > MOVE_MIN;
-    if (gesture) {
-      this.perf = {
-        id,
-        clips,
-        upper: act(clips.arm!),
-        lower: null,
-        gesture,
-        t: from,
-        from,
-        still: 0,
-        cancel: 1,
-        skill: '',
-        combo: -1,
-        reach: 0,
-        fired: 0,
-        recovered: false,
-        lead: 0,
-      };
-      return;
-    }
     const tm = o.timing;
     this.perf = {
       id,
       clips,
       upper: act(clips.upper),
       lower: act(clips.lower),
-      gesture,
       t: from,
       from,
       still: moving ? 0 : 1,
@@ -1308,7 +1264,7 @@ export class SkinnedCharacter implements CharacterView {
     const p = this.perf;
     if (!p) return;
     p.upper.stop();
-    p.lower?.stop();
+    p.lower.stop();
     this.perf = null;
   }
 
@@ -1324,8 +1280,8 @@ export class SkinnedCharacter implements CharacterView {
       q.left -= dt;
       if (q.left <= 0) {
         this.pendingPerform = null;
-        const clips = this.poses?.get(q.id);
-        if (clips && this.canPerform(a)) this.startPerform(q.id, clips, q.from, false, q.o);
+        const clips = this.performLib?.get(q.id);
+        if (clips && this.canPerform(a)) this.startPerform(q.id, clips, q.from, q.o);
       }
     }
     const p = this.perf;
@@ -1358,12 +1314,12 @@ export class SkinnedCharacter implements CharacterView {
     this.lastEnv = Math.max(0, env);
     // Có clip chồng theo phần thân (#C58): nhân thêm (1 + trọng số của nó) để động tác chiêu vẫn trội như khi clip đó phát toàn thân thay nền.
     p.upper.setEffectiveWeight(overlayWeight(env) * (1 + this.layerWU));
-    p.lower?.setEffectiveWeight(overlayWeight(env * p.still) * (1 + this.layerWL));
+    p.lower.setEffectiveWeight(overlayWeight(env * p.still) * (1 + this.layerWL));
   }
 
-  /** Model dùng được clip chồng theo phần thân: có thư viện pose (người chơi) và rig người để lọc xương. */
+  /** Model dùng được clip chồng theo phần thân: có thư viện động tác (người chơi) và rig người để lọc xương. */
   private get layered(): boolean {
-    return !!this.poses && !!this.feet;
+    return !!this.performLib && !!this.feet;
   }
 
   /** Bắt đầu clip chồng theo phần thân (thay lớp cũ, vào từ độ mạnh của lớp cũ để không tụt về nền giữa hai clip). */
@@ -1435,7 +1391,7 @@ export class SkinnedCharacter implements CharacterView {
   private onHit(): void {
     this.pendingHit = -1;
     // Đang cắn thì không cắt ngang (đọc được đòn quan trọng hơn); chết rồi thì thôi.
-    if (this.dead || this.shot?.state === 'attack' || (this.perf && !this.perf.gesture) || (this.base && this.holdStates.has(this.base)))
+    if (this.dead || this.shot?.state === 'attack' || this.perf || (this.base && this.holdStates.has(this.base)))
       return;
     // Đang ngã/đứng dậy thì không giật thêm.
     if (this.shot?.lie !== undefined || this.shot?.next) return;

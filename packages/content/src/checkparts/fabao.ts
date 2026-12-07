@@ -12,7 +12,6 @@ import {
   ITEMS,
   LEVELS,
   MONSTERS,
-  POSES,
   RECIPES,
   METHODS,
   t,
@@ -142,5 +141,5 @@ console.log(`Tổng tu vi Ngưng Khí 1 → viên mãn tầng 15: ${total}`);
   console.log(`Tu vi Trúc Cơ 16–19: ${span(16, 19)}, Kết Đan 20–23: ${span(20, 23)}, Nguyên Anh 24–27: ${span(24, 27)}`);
 }
 console.log(
-  `${ITEMS.length} vật phẩm, ${MONSTERS.length} quái, ${ALL_SKILLS.length} skill (${METHODS.length} công pháp), ${RECIPES.length} công thức, ${POSES.length} pose`,
+  `${ITEMS.length} vật phẩm, ${MONSTERS.length} quái, ${ALL_SKILLS.length} skill (${METHODS.length} công pháp), ${RECIPES.length} công thức`,
 );

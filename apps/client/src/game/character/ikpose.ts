@@ -1,12 +1,11 @@
 import * as THREE from 'three/webgpu';
-import { POSE_REF, type PoseDef, type PoseEase, type PoseKey, type PoseVec } from '@dtl/shared';
 import { tunables } from '../../base/tune';
 import { ANIM_LAYERS } from './animLayers';
 
 /**
- * Công cụ tư thế IK hai đốt (M3-3). Key pose viết bằng dữ liệu (`packages/content/data/poses/*.json`): vị trí cổ tay,
- * cổ chân, hướng kiếm, xoay hông/cột sống trong không gian nhân vật; ở đây giải IK cho từng khung rồi nướng thành
- * `AnimationClip` quaternion để trộn bằng `AnimationMixer` như clip thường (crossfade, mask thân trên, additive).
+ * Rig IK người (M3-3): tìm xương Mixamo/Tripo, giải IK hai đốt (chân bám đất `FootPin`, ngực ngắm `aimChest`, chỗ cầm kiếm), lọc clip theo phần thân
+ * (`maskClip`/`maskedPair`) để chồng clip chiêu lên chân đang chạy. 07/12: đã gỡ phần nướng key pose dữ liệu thành clip (`pose_*`, dữ liệu
+ * `packages/content/data/poses`): mọi động tác là clip Tripo. `apply`/`probe` (đặt tư thế tổng hợp, đo tay/chân/kiếm) còn cho test IK.
  *
  * Không gian nhân vật = hệ cục bộ của `root` (thường là `gltf.scene`): +Y lên, +Z trước mặt, tay phải ở -X.
  * Bộ giải làm việc trong không gian thế giới nên không phụ thuộc trục cục bộ của xương hay scale của Armature
@@ -83,14 +82,12 @@ export function boneKey(name: string): string {
   return name.replace(/^mixamorig\d*[:_]?/i, '').toLowerCase();
 }
 
-const DEFAULT_POLE = {
-  elbowR: [-0.5, -0.7, -0.4] as PoseVec,
-  elbowL: [0.5, -0.7, -0.4] as PoseVec,
-  kneeR: [-0.1, 0, 1] as PoseVec,
-  kneeL: [0.1, 0, 1] as PoseVec,
-};
+/** Vector 3 thành phần trong không gian nhân vật (đơn vị tham chiếu: hông người chuẩn cao `REF_HIP_HEIGHT`). */
+export type PoseVec = [number, number, number];
+/** Chiều cao hông của người tham chiếu (m): `IkRig.scale` = hông rig / số này. */
+const REF_HIP_HEIGHT = 0.95;
 
-/** Giá trị của một khung sau khi đã nội suy (đơn vị tham chiếu, không gian nhân vật). */
+/** Một tư thế tổng hợp cho `IkRig.apply` (đơn vị tham chiếu, không gian nhân vật). */
 export interface PoseSample {
   hipsPos: PoseVec;
   hipsRot: PoseVec;
@@ -108,8 +105,8 @@ export interface PoseSample {
   kneeL: PoseVec;
 }
 
-/** Kết quả đầu dò: đơn vị m thật (vai) hoặc đơn vị tham chiếu như JSON (hông, chân) để so trực tiếp với dữ liệu. */
-interface PoseProbe {
+/** Kết quả đầu dò: đơn vị m thật (vai) hoặc đơn vị tham chiếu như `PoseSample` (hông, chân). */
+export interface PoseProbe {
   /** Cổ tay so với khớp vai cùng bên (m, không gian nhân vật). z > 0: tay trước vai. */
   handRFromShoulder: PoseVec;
   handLFromShoulder: PoseVec;
@@ -218,7 +215,7 @@ export class IkRig {
     this.tracked = (Object.keys(MIXAMO) as Joint[]).map((j) => bones[j]).filter((b): b is THREE.Bone => !!b);
     root.updateMatrixWorld(true);
     this.hipsRest = this.charPos(bones.hips!);
-    this.scale = this.hipsRest.y / POSE_REF.hipHeight;
+    this.scale = this.hipsRest.y / REF_HIP_HEIGHT;
     this.ankleRestY = { R: this.charPos(bones.footR!).y, L: this.charPos(bones.footL!).y };
     this.footRestQ = { R: this.charQuat(bones.footR!), L: this.charQuat(bones.footL!) };
     // Lúc T-pose: nắm kiếm thì mũi chỉ về trước (+Z), lưỡi theo hướng các ngón (ra ngoài, -X với tay phải).
@@ -1095,190 +1092,6 @@ export class FootPin {
   }
 }
 
-// ---- Nội suy key pose ----
-
-function ease(kind: PoseEase, u: number): number {
-  switch (kind) {
-    case 'linear':
-      return u;
-    case 'in':
-      return u * u;
-    case 'out':
-      return 1 - (1 - u) * (1 - u);
-    case 'quartOut':
-      return 1 - (1 - u) ** 4;
-    case 'step':
-      return u >= 1 ? 1 : 0;
-    default:
-      return u * u * (3 - 2 * u);
-  }
-}
-
-type Field = Exclude<keyof PoseSample, never>;
-type Resolved = PoseSample & { t: number; ease: PoseEase };
-
-/** Điền trường thiếu của từng key: giữ giá trị key trước; trước lần xuất hiện đầu thì lấy lần xuất hiện đầu. */
-export function resolveKeys(def: PoseDef): Resolved[] {
-  const pick = (k: PoseKey): Partial<Record<Field, PoseVec>> => ({
-    hipsPos: k.hips?.pos,
-    hipsRot: k.hips?.rot,
-    spine: k.spine,
-    head: k.head,
-    handR: k.handR,
-    handL: k.handL,
-    elbowR: k.elbowR,
-    elbowL: k.elbowL,
-    sword: k.sword,
-    edge: k.edge,
-    footR: k.footR,
-    footL: k.footL,
-    kneeR: k.kneeR,
-    kneeL: k.kneeL,
-  });
-  const raw = def.keys.map(pick);
-  const fields = Object.keys(raw[0]!) as Field[];
-  const first: Partial<Record<Field, PoseVec>> = {};
-  for (const r of raw) for (const f of fields) first[f] ??= r[f];
-  const defaults: Partial<Record<Field, PoseVec>> = {
-    hipsPos: [0, 0, 0],
-    hipsRot: [0, 0, 0],
-    spine: [0, 0, 0],
-    head: [0, 0, 0],
-    ...DEFAULT_POLE,
-  };
-  const cur: Partial<Record<Field, PoseVec>> = {};
-  for (const f of fields) cur[f] = first[f] ?? defaults[f];
-  return def.keys.map((k, i) => {
-    for (const f of fields) if (raw[i]![f]) cur[f] = raw[i]![f];
-    return { ...(cur as PoseSample), t: k.t, ease: k.ease ?? 'inOut' };
-  });
-}
-
-const lerp = (a: PoseVec, b: PoseVec, u: number): PoseVec => [a[0] + (b[0] - a[0]) * u, a[1] + (b[1] - a[1]) * u, a[2] + (b[2] - a[2]) * u];
-
-/**
- * Nội suy hướng theo cung (vector đơn vị). Hai hướng gần ngược nhau thì trục quay không xác định: quay quanh
- * `axisHint` (chiếu cho vuông góc với `a`), không có thì quanh một trục vuông góc bất kỳ, để vẫn quét đủ nửa vòng
- * thay vì đi qua vector 0.
- */
-export function slerpDir(a: PoseVec, b: PoseVec, u: number, axisHint?: THREE.Vector3): PoseVec {
-  const va = vec(a).normalize();
-  const vb = vec(b).normalize();
-  if (u <= 0) return arr(va);
-  if (u >= 1) return arr(vb);
-  const d = va.dot(vb);
-  if (d > -0.999) {
-    const q = new THREE.Quaternion().setFromUnitVectors(va, vb);
-    return arr(va.applyQuaternion(new THREE.Quaternion().slerp(q, u)));
-  }
-  const axis = axisHint ? axisHint.clone().addScaledVector(va, -axisHint.dot(va)) : new THREE.Vector3();
-  if (axis.lengthSq() < 1e-8) axis.set(va.y, -va.x, 0);
-  if (axis.lengthSq() < 1e-8) axis.set(0, va.z, -va.y);
-  axis.normalize();
-  return arr(va.applyAxisAngle(axis, Math.acos(Math.max(-1, d)) * u));
-}
-
-/** Cổ tay đi theo cung quanh vai (hướng slerp, khoảng cách lerp) để đòn chém có đường vòng thay vì đường thẳng. */
-function arcHand(a: PoseVec, b: PoseVec, u: number, side: 1 | -1): PoseVec {
-  const s = vec([POSE_REF.shoulder[0] * side, POSE_REF.shoulder[1], POSE_REF.shoulder[2]]);
-  const ra = vec(a).sub(s);
-  const rb = vec(b).sub(s);
-  const la = ra.length();
-  const lb = rb.length();
-  if (la < 1e-4 || lb < 1e-4) return lerp(a, b, u);
-  const d = slerpDir(arr(ra), arr(rb), u);
-  return arr(
-    vec(d)
-      .multiplyScalar(la + (lb - la) * u)
-      .add(s),
-  );
-}
-
-/** Giá trị nội suy ở thời điểm t (giây). */
-export function samplePose(def: PoseDef, keys: Resolved[], t: number): PoseSample {
-  let i = 0;
-  while (i + 1 < keys.length && keys[i + 1]!.t <= t) i++;
-  const a = keys[i]!;
-  let b: Resolved | undefined = keys[i + 1];
-  let span = b ? b.t - a.t : 0;
-  // Clip lặp: đoạn cuối nối về key đầu ở t = duration.
-  if (!b && def.loop && def.duration > a.t + 1e-6) {
-    b = { ...keys[0]!, t: def.duration, ease: 'inOut' };
-    span = def.duration - a.t;
-  }
-  if (!b || span <= 0) return a;
-  const u = ease(b.ease, THREE.MathUtils.clamp((t - a.t) / span, 0, 1));
-  const opt = (f: 'sword' | 'edge' | 'footR' | 'footL', fn: (x: PoseVec, y: PoseVec, u: number) => PoseVec) =>
-    a[f] && b[f] ? fn(a[f], b[f], u) : (a[f] ?? b[f]);
-  const swingAxis = a.sword && a.edge ? new THREE.Vector3().crossVectors(vec(a.sword), vec(a.edge)) : undefined;
-  return {
-    hipsPos: lerp(a.hipsPos, b.hipsPos, u),
-    hipsRot: lerp(a.hipsRot, b.hipsRot, u),
-    spine: lerp(a.spine, b.spine, u),
-    head: lerp(a.head, b.head, u),
-    handR: a.handR && b.handR ? arcHand(a.handR, b.handR, u, -1) : (a.handR ?? b.handR),
-    handL: a.handL && b.handL ? arcHand(a.handL, b.handL, u, 1) : (a.handL ?? b.handL),
-    elbowR: lerp(a.elbowR, b.elbowR, u),
-    elbowL: lerp(a.elbowL, b.elbowL, u),
-    // Mũi và lưỡi quay quanh cùng một trục (mũi × lưỡi của key trước = trục chém, lưỡi đi trước) khi hướng đảo 180°.
-    sword: opt('sword', (x, y, w) => slerpDir(x, y, w, swingAxis)),
-    edge: opt('edge', (x, y, w) => slerpDir(x, y, w, swingAxis)),
-    footR: opt('footR', lerp),
-    footL: opt('footL', lerp),
-    kneeR: lerp(a.kneeR, b.kneeR, u),
-    kneeL: lerp(a.kneeL, b.kneeL, u),
-  };
-}
-
-// ---- Nướng clip ----
-
-interface BakeOpts {
-  /** Số khung lấy mẫu mỗi giây (mặc định 30). Thời điểm của key luôn được lấy mẫu chính xác. */
-  fps?: number;
-  /** Tên clip (mặc định `pose_<id>`). */
-  name?: string;
-}
-
-/** Tên clip nướng từ pose. */
-export const poseClipName = (id: string) => `pose_${id}`;
-
-/**
- * Nướng pose thành `AnimationClip`: quaternion cho mọi xương người + vị trí hông. Clip dùng tên xương nên áp được
- * lên mọi bản sao của cùng asset (vd. nhiều `SkinnedCharacter`). Rig được trả về tư thế nghỉ sau khi nướng.
- */
-export function bakePose(def: PoseDef, rig: IkRig, o: BakeOpts = {}): THREE.AnimationClip {
-  const fps = o.fps ?? 30;
-  const keys = resolveKeys(def);
-  const times: number[] = [];
-  const n = Math.max(1, Math.ceil(def.duration * fps));
-  for (let i = 0; i <= n; i++) times.push(Math.min(def.duration, i / fps));
-  for (const k of keys) times.push(k.t);
-  times.sort((x, y) => x - y);
-  const uniq = times.filter((t, i) => i === 0 || t - times[i - 1]! > 1e-4);
-
-  const bones = rig.tracked;
-  const quats = bones.map(() => [] as number[]);
-  const hipsPos: number[] = [];
-  for (const t of uniq) {
-    rig.apply(samplePose(def, keys, t));
-    bones.forEach((b, j) => {
-      const q = b.quaternion;
-      const out = quats[j]!;
-      // Giữ dấu liên tục để nội suy và phép additive không đi đường vòng.
-      const L = out.length;
-      const flip = L >= 4 && out[L - 4]! * q.x + out[L - 3]! * q.y + out[L - 2]! * q.z + out[L - 1]! * q.w < 0 ? -1 : 1;
-      out.push(q.x * flip, q.y * flip, q.z * flip, q.w * flip);
-    });
-    const hp = rig.bones.hips!.position;
-    hipsPos.push(hp.x, hp.y, hp.z);
-  }
-  rig.reset();
-
-  const tracks: THREE.KeyframeTrack[] = bones.map((b, j) => new THREE.QuaternionKeyframeTrack(`${b.name}.quaternion`, uniq, quats[j]!));
-  tracks.push(new THREE.VectorKeyframeTrack(`${rig.bones.hips!.name}.position`, uniq, hipsPos));
-  return new THREE.AnimationClip(o.name ?? poseClipName(def.id), def.duration, tracks);
-}
-
 // ---- Trộn với clip khác ----
 
 /**
@@ -1289,7 +1102,7 @@ type BodyPart = 'upper' | 'lower' | 'armR';
 
 /**
  * Lọc track theo phần thân. Dùng để đè thân trên: phát clip nền (vd. chạy của Tripo) đã lọc `lower` cùng clip
- * pose đã lọc `upper`; hai action không chung xương nên không bị trung bình trọng số.
+ * chiêu đã lọc `upper`; hai action không chung xương nên không bị trung bình trọng số.
  */
 export function maskClip(clip: THREE.AnimationClip, rig: IkRig, part: BodyPart, name = `${clip.name}_${part}`): THREE.AnimationClip {
   const top = part === 'armR' ? rig.bones.armR! : rig.bones.spine!;
@@ -1319,26 +1132,6 @@ export function maskedPair(clip: THREE.AnimationClip, rig: IkRig): { upper: THRE
   return p;
 }
 
-/**
- * Bản additive của clip so với tư thế nghỉ: phát chồng (`blendMode` additive) lên clip nền để cộng độ lệch của
- * pose (vd. thêm đà vai/cổ tay lên clip đi của Tripo). Clip gốc không bị sửa.
- */
-export function makeAdditive(clip: THREE.AnimationClip, rig: IkRig, name = `${clip.name}_add`): THREE.AnimationClip {
-  rig.reset();
-  const ref: THREE.KeyframeTrack[] = [];
-  for (const t of clip.tracks) {
-    const { nodeName, propertyName } = THREE.PropertyBinding.parseTrackName(t.name);
-    const node = rig.mixerRoot.getObjectByName(nodeName);
-    if (!node) continue;
-    if (propertyName === 'quaternion') ref.push(new THREE.QuaternionKeyframeTrack(t.name, [0], node.quaternion.toArray()));
-    else if (propertyName === 'position') ref.push(new THREE.VectorKeyframeTrack(t.name, [0], node.position.toArray()));
-    else if (propertyName === 'scale') ref.push(new THREE.VectorKeyframeTrack(t.name, [0], node.scale.toArray()));
-  }
-  const out = clip.clone();
-  out.name = name;
-  return THREE.AnimationUtils.makeClipAdditive(out, 0, new THREE.AnimationClip('rest', 0, ref));
-}
-
 // ---- Đầu dò cho test và gỡ lỗi ----
 
 /** Đặt rig theo clip ở thời điểm t (qua `AnimationMixer`), đọc đầu dò rồi trả rig về tư thế nghỉ. */
@@ -1354,18 +1147,4 @@ export function probeClip(rig: IkRig, clip: THREE.AnimationClip, t: number): Pos
   mixer.uncacheRoot(rig.mixerRoot);
   rig.reset();
   return p;
-}
-
-const f2 = (v: PoseVec) => v.map((x) => (x >= 0 ? '+' : '') + x.toFixed(3)).join(' ');
-
-/** In đầu dò dễ đọc (một dòng mỗi chi). */
-export function formatProbe(p: PoseProbe): string {
-  const before = (v: PoseVec) => (v[2] > 0 ? 'trước vai' : 'sau vai');
-  return [
-    `tay phải − vai: ${f2(p.handRFromShoulder)} (${before(p.handRFromShoulder)} ${Math.abs(p.handRFromShoulder[2]).toFixed(2)}m)`,
-    `tay trái − vai: ${f2(p.handLFromShoulder)} (${before(p.handLFromShoulder)} ${Math.abs(p.handLFromShoulder[2]).toFixed(2)}m)`,
-    `chân phải [x nhấc z]: ${f2(p.footR)}${Math.abs(p.footR[1]) < 0.01 ? ' (chạm đất)' : ''}`,
-    `chân trái [x nhấc z]: ${f2(p.footL)}${Math.abs(p.footL[1]) < 0.01 ? ' (chạm đất)' : ''}`,
-    `mũi kiếm: ${f2(p.sword)}  lưỡi: ${f2(p.edge)}`,
-  ].join('\n');
 }

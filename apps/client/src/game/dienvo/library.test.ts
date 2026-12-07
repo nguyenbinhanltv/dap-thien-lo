@@ -92,7 +92,7 @@ describe('Thư viện: dữ liệu thật', () => {
     expect(withFx.length).toBeGreaterThan(5);
     for (const { item } of withFx) for (const id of item.fx!) expect(FX_TIMELINE.has(id), id).toBe(true);
   });
-  it('Nhân vật: hai nhân vật v4, rồi MỌI clip của ba model theo nhóm danh mục (đủ clip Tripo đang hiển thị + mọi pose)', () => {
+  it('Nhân vật: hai nhân vật v4, rồi MỌI clip của ba model theo nhóm danh mục (đủ clip Tripo đang hiển thị)', () => {
     expect(lib.char[0]!.items.map((i) => `${i.kind}:${i.id}`)).toEqual(['char:kiem_tu', 'char:tuyet_thuc']);
     for (const g of LAB_MODELS) {
       const owner = CLIP_OWNER[g];

@@ -4,8 +4,6 @@ import { DRACOLoader } from 'three/addons/loaders/DRACOLoader.js';
 import type { GLTF, GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import dracoJsUrl from 'three/addons/libs/draco/draco_wasm_wrapper.js?url';
 import dracoWasmUrl from 'three/addons/libs/draco/draco_decoder.wasm?url';
-import { POSES } from '@dtl/content';
-import { POSE_FLY, POSE_SWORD_DRAW, POSE_SWORD_SHEATHE, POSE_SWORD_SWAP } from '@dtl/shared';
 import {
   type HiresApplied,
   type Manifest,
@@ -19,13 +17,10 @@ import {
 } from '../game/core/assets';
 import { mergeClips, retargetClips } from '../game/character/animLib';
 import { pelvisScaledClips } from '../game/character/mannequinMonster';
-import { bakePose, formatProbe, IkRig, poseClipName } from '../game/character/ikpose';
-import { isSkillViewer } from '../game/core/testParams';
-import { buildFixtureSword, buildMixamoFixture } from '../game/character/mixamoFixture';
-import { partExtras, stripPartTracks, SwordSocket, swordSocketDef } from '../game/character/sword';
+import { stripPartTracks } from '../game/character/sword';
 import { BoneLines, makeGrid } from './helpers';
 import { collectStats, type ModelStats } from './stats';
-import { currentSearch, urlParams } from '../base/flags';
+import { urlParams } from '../base/flags';
 
 /** Chiều cao người chuẩn để so tỉ lệ (m). */
 export const HUMAN_HEIGHT = 1.7;
@@ -46,9 +41,6 @@ export interface FrameInfo {
   fps: number;
   backend: string;
 }
-
-/** Clip pose có kiếm trong tay (viewer): mọi pose trừ ngự kiếm và tĩnh tọa (rút/tra xét riêng theo thời điểm). */
-const SWORD_IN_HAND = new Set(POSES.filter((p) => p.id !== POSE_FLY && p.id !== 'tam_thien').map((p) => poseClipName(p.id)));
 
 /**
  * Cảnh xem asset: sân lát đá, người chuẩn 1,7m, ánh sáng trung tính, OrbitControls.
@@ -75,13 +67,6 @@ export class ViewerScene {
   private fpsFrames = 0;
   private fps = 0;
   private wireframe = false;
-  /** Kiếm tách sang xương riêng (M3-2) của asset đang xem: đổi lưng ↔ tay theo clip đang phát. */
-  private sword: SwordSocket | null = null;
-  /** Socket của model đang nạp (tạo lúc nướng pose, gán sau khi `show` dọn model cũ). */
-  private nextSword: SwordSocket | null = null;
-  /** Rig IK của model đang xem (chỉ ở chế độ pose), dùng cho đầu dò số. */
-  private ikRig: IkRig | null = null;
-  private nextRig: IkRig | null = null;
   speed = 1;
   paused = false;
   /** Tịnh tiến model theo travelDir (mặc định hướng mặt +Z) theo thời gian clip, m/s (K-3: đúng tốc độ nền của clip đi lại thì chân trụ đứng yên so với đất). */
@@ -184,22 +169,8 @@ export class ViewerScene {
       );
     }
     const json = (gltf.parser as unknown as { json: { extensionsUsed?: string[] } }).json;
-    // ?pose=…: nướng thêm các key pose IK nếu model có rig người Mixamo.
-    const own = mergeClips(gltf.animations.map(stripPartTracks), lib);
-    const clips = this.poseMode ? [...this.bakePoses(gltf.scene), ...own] : own;
+    const clips = mergeClips(gltf.animations.map(stripPartTracks), lib);
     return this.show(gltf.scene, clips, { name, fileBytes: buf.byteLength, extensions: json.extensionsUsed ?? [] });
-  }
-
-  /** Rig Mixamo mẫu sinh bằng code + kiếm ở tay phải, chạy các key pose IK (khi chưa có model người có xương). */
-  loadPoseFixture(): LoadedInfo {
-    const root = buildMixamoFixture({ mesh: true });
-    const clips = this.bakePoses(root);
-    return this.show(root, clips, { name: 'mixamo_fixture', fileBytes: 0, extensions: [] });
-  }
-
-  /** Đang ở chế độ xem pose (?pose=…). */
-  get poseMode(): boolean {
-    return urlParams().has('pose') || isSkillViewer(currentSearch());
   }
 
   /** Thời điểm (giây) và độ dài của clip đang phát; 0 nếu không có. */
@@ -245,16 +216,6 @@ export class ViewerScene {
     this.marks.clear();
   }
 
-  /** Đầu dò số ở khung hiện tại (tay, chân, mũi kiếm); rỗng nếu model không có rig IK. */
-  probeText(): string {
-    if (!this.ikRig) return '';
-    try {
-      return formatProbe(this.ikRig.probe());
-    } catch {
-      return '';
-    }
-  }
-
   setAutoRotate(on: boolean): void {
     this.controls.autoRotate = on;
     this.controls.autoRotateSpeed = 2.5;
@@ -289,42 +250,6 @@ export class ViewerScene {
     act.time = Math.min(t, act.getClip().duration - 1e-4);
     this.mixer.update(0);
     this.applyTravel();
-    this.placeSword();
-  }
-
-  /**
-   * Chỗ kiếm theo clip đang phát: rút kiếm thì sang tay sau lúc nắm chuôi, tra kiếm thì về lưng sau lúc tra; pose
-   * đòn, thế thủ, niệm chú: ở tay; còn lại (clip của asset như idle/chạy, ngự kiếm, thiền): trên lưng. Giống luật trong game, nhưng
-   * theo clip thay vì thời gian rảnh.
-   */
-  private placeSword(): void {
-    if (!this.sword || !this.action) return;
-    const name = this.action.getClip().name;
-    const t = this.action.time;
-    if (name === poseClipName(POSE_SWORD_DRAW)) this.sword.set(t >= POSE_SWORD_SWAP[POSE_SWORD_DRAW]!);
-    else if (name === poseClipName(POSE_SWORD_SHEATHE)) this.sword.set(t < POSE_SWORD_SWAP[POSE_SWORD_SHEATHE]!);
-    else this.sword.set(SWORD_IN_HAND.has(name));
-  }
-
-  private bakePoses(root: THREE.Object3D): THREE.AnimationClip[] {
-    const rig = IkRig.from(root);
-    if (!rig) return [];
-    this.nextRig = rig;
-    // Asset có kiếm riêng (extras dtl.sword): dùng kiếm của asset, tính socket ở tư thế nghỉ trước khi nướng.
-    const ex = partExtras(root).sword;
-    const def = ex ? swordSocketDef(root, ex) : null;
-    const clips = POSES.map((p) => bakePose(p, rig));
-    if (def) {
-      this.nextSword = SwordSocket.create(root, def);
-      return clips;
-    }
-    const sword = buildFixtureSword();
-    const mount = rig.swordMount();
-    sword.position.copy(mount.position);
-    sword.quaternion.copy(mount.quaternion);
-    sword.scale.setScalar(1 / (rig.bones.handR!.getWorldScale(new THREE.Vector3()).x || 1));
-    rig.bones.handR!.add(sword);
-    return clips;
   }
 
   private show(
@@ -348,10 +273,6 @@ export class ViewerScene {
     }
     this.model = root;
     this.travelBase.copy(root.position);
-    this.sword = this.nextSword;
-    this.nextSword = null;
-    this.ikRig = this.nextRig;
-    this.nextRig = null;
     this.scene.add(root);
     this.applyWireframe();
 
@@ -373,8 +294,7 @@ export class ViewerScene {
     const all = new THREE.Box3().setFromObject(root, true).union(new THREE.Box3().setFromObject(this.human));
     const span = Math.max(all.max.x - all.min.x, all.max.z - all.min.z);
     this.buildGround(Math.max(12, Math.ceil(span * 1.4)));
-    // Xem pose: khung cận cảnh vào model (nhìn chéo từ trước), không lùi ra cho cả người chuẩn.
-    this.frameBounds(this.poseMode ? new THREE.Box3().setFromObject(root, true) : all);
+    this.frameBounds(all);
 
     return {
       ...meta,
@@ -423,7 +343,6 @@ export class ViewerScene {
     }
     if (this.mixer && !this.paused) this.mixer.update(dt * this.speed);
     this.applyTravel();
-    this.placeSword();
     if (this.skeleton?.visible) {
       this.model?.updateMatrixWorld(true);
       this.skeleton.update();
@@ -459,8 +378,6 @@ export class ViewerScene {
   }
 
   private clear(): void {
-    this.sword = null;
-    this.ikRig = null;
     this.mixer?.stopAllAction();
     this.mixer = null;
     this.action = null;

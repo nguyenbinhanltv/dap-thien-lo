@@ -108,7 +108,7 @@ export function clipNamesOf(p: DvPath): { name: string; dur: number; loop: boole
 
 /**
  * Nhân vật: nhóm đầu là hai nhân vật (Soi trận thử), rồi MỌI clip của từng model v4 (Kiếm tu nam, nữ, Lâm Thồn) theo nhóm của danh mục clip
- * (`clipCatalog.ts`: trạng thái nền / đòn thường / chiêu / tuyệt chiêu / phản ứng / vào sân–thắng / pose IK khác). Chủ mục clip = `CLIP_OWNER`.
+ * (`clipCatalog.ts`: trạng thái nền / đòn thường / chiêu / tuyệt chiêu / phản ứng / vào sân–thắng). Chủ mục clip = `CLIP_OWNER`.
  */
 function charTree(): LibGroup[] {
   const out: LibGroup[] = [{ key: 'char:chars', label: t('dienvo.clipcat.chars'), items: DV_PATHS.map((p) => item('char', p, pathName(p), { sub: t('dienvo.lib.char_sub') })) }];
@@ -123,7 +123,7 @@ function charTree(): LibGroup[] {
         label: `${t(`dienvo.anim.model.${g}`)} · ${t(`dienvo.clipcat.cat.${c}`)}`,
         items: list.map((e) => {
           const uses = e.uses.map(useText).join(' · ');
-          return item('clip', e.name, e.name, { owner, sub: uses ? `${uses} — ${entrySub(e)}` : entrySub(e), hay: [e.of ?? '', uses].join(' ') });
+          return item('clip', e.name, e.name, { owner, sub: uses ? `${uses} — ${entrySub(e)}` : entrySub(e), hay: uses });
         }),
       });
     }

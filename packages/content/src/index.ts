@@ -1,5 +1,5 @@
-import { clampTier, pathOfKey, ROOT_IDS, registerMethodVoices, pickedBranch, skillGate, isEquipSlot, registerTerrain, registerCollision, terrainOf, SANDBOX_LEVEL, dienVoV2Shapes,  type BranchPicks, type JointDef, type MarkDef, type PathBasic, type LabScene, type PathDef,  type TerrainDef } from '@dtl/shared';
-import type { ArtifactDef, PillQualityCfg, AppearanceData, MethodDef, SkillVariant, ItemDef, ForgeRecipe, ItemSysData, SetDef, QualityDef, SlotDef, LevelAssets, LevelDef, MonsterDef, PoseDef, RealmDef, OriginDef, RootDef, RecipeDef, SkillDef } from '@dtl/shared';
+import { clampTier, pathOfKey, ROOT_IDS, pickedBranch, skillGate, isEquipSlot, registerTerrain, registerCollision, terrainOf, SANDBOX_LEVEL, dienVoV2Shapes,  type BranchPicks, type JointDef, type MarkDef, type PathBasic, type LabScene, type PathDef,  type TerrainDef } from '@dtl/shared';
+import type { ArtifactDef, PillQualityCfg, AppearanceData, MethodDef, SkillVariant, ItemDef, ForgeRecipe, ItemSysData, SetDef, QualityDef, SlotDef, LevelAssets, LevelDef, MonsterDef, RealmDef, OriginDef, RootDef, RecipeDef, SkillDef } from '@dtl/shared';
 import './colliders'; // COL-1: đăng ký va chạm 3D theo level khi nạp content (client và server cùng dữ liệu)
 export { COLLIDER_LIB, INST_BY_LEVEL, propShapesOf } from './colliders';
 import itemsJson from '../data/items.json';
@@ -21,74 +21,6 @@ import dienVoV2AssetsJson from '../data/levels/dien_vo_v2.assets.json';
 import glossaryJson from '../data/glossary.json';
 import viJson from '../data/i18n/vi.json';
 import viUiJson from '../data/i18n/vi.ui.json';
-import poseKiemThuJson from '../data/poses/kiem_thu.json';
-import poseChemNgangJson from '../data/poses/chem_ngang.json';
-import posePhiKiemJson from '../data/poses/phi_kiem.json';
-import poseKiemKhiTramJson from '../data/poses/kiem_khi_tram.json';
-// Thân Pháp T4 (pilot TP-1, sinh bằng tools/poses/thanphap.mjs): chỉ được chọn khi bật `?thanphap=1`.
-import poseKiemKhiTramTpJson from '../data/poses/kiem_khi_tram_tp.json';
-import posePhiKiemTpJson from '../data/poses/phi_kiem_tp.json';
-import poseThienKiemVuTpJson from '../data/poses/thien_kiem_vu_tp.json';
-import posePhiKiem2TpJson from '../data/poses/phi_kiem_2_tp.json';
-import posePhiKiem3TpJson from '../data/poses/phi_kiem_3_tp.json';
-import poseTheIdleNenQuyenJson from '../data/poses/the_idle_nen_quyen.json';
-import poseTheIdleVanVaiJson from '../data/poses/the_idle_van_vai.json';
-import poseKiemIdleXoayJson from '../data/poses/kiem_idle_xoay.json';
-import poseKiemIdleChapTayJson from '../data/poses/kiem_idle_chap_tay.json';
-import poseHoTheJson from '../data/poses/ho_the.json';
-import poseThienKiemVuJson from '../data/poses/thien_kiem_vu.json';
-import poseHoiNguyenJson from '../data/poses/hoi_nguyen.json';
-import poseLoiDinhJson from '../data/poses/loi_dinh.json';
-import poseNguKiemJson from '../data/poses/ngu_kiem.json';
-import poseNguKhongJson from '../data/poses/ngu_khong.json';
-import poseNiemChuJson from '../data/poses/niem_chu.json';
-import poseTamThienJson from '../data/poses/tam_thien.json';
-import poseRutKiemJson from '../data/poses/rut_kiem.json';
-import poseTraKiemJson from '../data/poses/tra_kiem.json';
-import poseKiemAnhJson from '../data/poses/kiem_anh.json';
-import poseVanKiemJson from '../data/poses/van_kiem.json';
-import poseXuanPhongJson from '../data/poses/xuan_phong.json';
-import posePhiKiem2Json from '../data/poses/phi_kiem_2.json';
-import posePhiKiem3Json from '../data/poses/phi_kiem_3.json';
-import poseHoanhKiemJson from '../data/poses/hoanh_kiem.json';
-import poseThuanDiTramJson from '../data/poses/thuan_di_tram.json';
-import poseThienKiemHoaHinhJson from '../data/poses/thien_kiem_hoa_hinh.json';
-import poseKiemVuJson from '../data/poses/kiem_vu.json';
-import poseKiemDanJson from '../data/poses/kiem_dan.json';
-import posePhanAnhKiemAnhJson from '../data/poses/phan_anh_kiem_anh.json';
-import poseKtIdleJson from '../data/poses/kt_idle.json';
-import poseKtRunJson from '../data/poses/kt_run.json';
-import poseKtAtk1Json from '../data/poses/kt_atk1.json';
-import poseKtCastPhiKiemJson from '../data/poses/kt_cast_phi_kiem.json';
-import poseKtUltJson from '../data/poses/kt_ult.json';
-import poseKtMeditateJson from '../data/poses/kt_meditate.json';
-import poseKtAtk2Json from '../data/poses/kt_atk2.json';
-import poseKtAtk3Json from '../data/poses/kt_atk3.json';
-import poseKtDodgeJson from '../data/poses/kt_dodge.json';
-import poseKtHitLJson from '../data/poses/kt_hit_l.json';
-import poseKtHitHJson from '../data/poses/kt_hit_h.json';
-import poseKtDeathJson from '../data/poses/kt_death.json';
-import poseKtWinJson from '../data/poses/kt_win.json';
-import poseKtCastKiemKhiJson from '../data/poses/kt_cast_kiem_khi.json';
-import poseKtCastAoeJson from '../data/poses/kt_cast_aoe.json';
-import poseKtBuffHoTheJson from '../data/poses/kt_buff_ho_the.json';
-import poseKtHealJson from '../data/poses/kt_heal.json';
-import poseKtCastLoiJson from '../data/poses/kt_cast_loi.json';
-import poseKtNguTranJson from '../data/poses/kt_ngu_tran.json';
-import poseKtNghichPhongJson from '../data/poses/kt_nghich_phong.json';
-import poseKtKiemAnhBoJson from '../data/poses/kt_kiem_anh_bo.json';
-import poseKtBreakthroughJson from '../data/poses/kt_breakthrough.json';
-import poseKtIdleRareJson from '../data/poses/kt_idle_rare.json';
-import poseKtIdleRare2Json from '../data/poses/kt_idle_rare2.json';
-import poseKtTruyHonJson from '../data/poses/kt_truy_hon.json';
-import poseKtPhanAnhJson from '../data/poses/kt_phan_anh.json';
-import poseKtIdleCombatJson from '../data/poses/kt_idle_combat.json';
-import poseKtEnterJson from '../data/poses/kt_enter.json';
-import poseKtStunJson from '../data/poses/kt_stun.json';
-import poseKtKnockJson from '../data/poses/kt_knock.json';
-import poseKtGetupJson from '../data/poses/kt_getup.json';
-import poseKtUlt2Json from '../data/poses/kt_ult2.json';
-import poseKtBanMenhJson from '../data/poses/kt_ban_menh.json';
 import appearanceJson from '../data/appearance.json';
 import equipSlotsJson from '../data/equipment/slots.json';
 import equipQualitiesJson from '../data/equipment/qualities.json';
@@ -129,8 +61,6 @@ export function pathOf(key: string | undefined): PathDef | undefined {
 export function pathBasicOf(skill: { combo?: unknown }, method: string | undefined): PathBasic | undefined {
   return skill.combo ? pathOf(method)?.basic : undefined;
 }
-// Bộ động tác K-5 theo công pháp: shared giữ bảng, content nạp từ hướng tu.
-registerMethodVoices(Object.fromEntries(PATHS.flatMap((p) => p.methods.map((m) => [m, p.voice] as const))));
 /** Hợp kích tổ đội (VS-2f, data/joints.json). */
 export const JOINTS = jointsJson as JointDef[];
 /** id chiêu → biến thức A/B (cả chiêu chung lẫn chiêu công pháp). */
@@ -158,77 +88,6 @@ export const ORIGINS = originsJson as OriginDef[];
 export const ROOTS: RootDef[] = ORIGINS.filter((o) => (ROOT_IDS as readonly string[]).includes(o.id));
 export const GLOSSARY = glossaryJson;
 
-/** Key pose cho công cụ tư thế IK (client nướng thành AnimationClip). Thêm tệp mới trong data/poses thì khai báo ở đây. */
-export const POSES = [
-  poseKiemKhiTramTpJson,
-  posePhiKiemTpJson,
-  poseThienKiemVuTpJson,
-  posePhiKiem2TpJson,
-  posePhiKiem3TpJson,
-  poseTheIdleNenQuyenJson,
-  poseTheIdleVanVaiJson,
-  poseKiemIdleXoayJson,
-  poseKiemIdleChapTayJson,
-  poseKiemThuJson,
-  poseChemNgangJson,
-  posePhiKiemJson,
-  poseKiemKhiTramJson,
-  poseHoTheJson,
-  poseThienKiemVuJson,
-  poseHoiNguyenJson,
-  poseLoiDinhJson,
-  poseNguKiemJson,
-  poseNguKhongJson,
-  poseNiemChuJson,
-  poseTamThienJson,
-  poseRutKiemJson,
-  poseTraKiemJson,
-  poseKiemAnhJson,
-  poseVanKiemJson,
-  poseXuanPhongJson,
-  posePhiKiem2Json,
-  posePhiKiem3Json,
-  poseHoanhKiemJson,
-  poseThuanDiTramJson,
-  poseThienKiemHoaHinhJson,
-  poseKiemVuJson,
-  poseKiemDanJson,
-  posePhanAnhKiemAnhJson,
-  poseKtIdleJson,
-  poseKtRunJson,
-  poseKtAtk1Json,
-  poseKtCastPhiKiemJson,
-  poseKtUltJson,
-  poseKtMeditateJson,
-  poseKtAtk2Json,
-  poseKtAtk3Json,
-  poseKtDodgeJson,
-  poseKtHitLJson,
-  poseKtHitHJson,
-  poseKtDeathJson,
-  poseKtWinJson,
-  poseKtCastKiemKhiJson,
-  poseKtCastAoeJson,
-  poseKtBuffHoTheJson,
-  poseKtHealJson,
-  poseKtCastLoiJson,
-  poseKtNguTranJson,
-  poseKtNghichPhongJson,
-  poseKtKiemAnhBoJson,
-  poseKtBreakthroughJson,
-  poseKtIdleRareJson,
-  poseKtIdleRare2Json,
-  poseKtTruyHonJson,
-  poseKtPhanAnhJson,
-  poseKtIdleCombatJson,
-  poseKtEnterJson,
-  poseKtStunJson,
-  poseKtKnockJson,
-  poseKtGetupJson,
-  poseKtUlt2Json,
-  poseKtBanMenhJson,
-] as unknown as PoseDef[];
-
 function index<T extends { id: string }>(list: T[]): Map<string, T> {
   const m = new Map<string, T>();
   for (const e of list) m.set(e.id, e);
@@ -254,7 +113,6 @@ export const MONSTER = index(MONSTERS);
 /** Mọi chiêu: chung + công pháp. */
 export const SKILL = index([...SKILLS, ...METHOD_SKILLS]);
 export const METHOD = index(METHODS);
-export const POSE = index(POSES);
 export * from './fxRegistry';
 /** Tra theo id trên CẢ 14 nguồn (nguồn nào được chọn do `isRootId` quyết định, không phải bảng này). */
 export const ROOT = index(ORIGINS);

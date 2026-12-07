@@ -10,16 +10,12 @@ export interface AnimFxFlags {
   exaggerate: boolean;
   /** T1: nảy bước + nghiêng thân mạnh hơn khi rẽ. */
   bounce: boolean;
-  /** T4: dùng bản pose `<id>_tp` (dồn lực sâu, đường chém 2 khung, giữ đỉnh đòn ≥3 khung) khi có. */
-  poses: boolean;
   /** T4: nét kéo lưỡi kiếm ở đường chém. */
   smear: boolean;
   /** T6: lò xo tóc/dải (nhóm `dtl_o_*` ngoài vạt và tay áo) mềm và rộng góc hơn: chạy cùng Thiên Y, không thay thế. Đọc lúc dựng nhân vật. */
   spring: boolean;
   /** T2: lướt thấp khi chạy + nghiêng theo tăng/giảm tốc (bắt đầu/dừng). */
   loco: boolean;
-  /** T3: idle đặc trưng Kiếm tu khi đứng lâu. */
-  idle: boolean;
   /** T7: cut-in chiêu cuối (khựng 0,5 s + tranh Codex quét ngang + tên chiêu); chỉ Kiếm tu trong pilot. */
   cutin: boolean;
   /** T2: xung bắt đầu/dừng/pivot (`LocoImpulse`); tắt riêng để so sánh với phần còn lại của lớp loco. */
@@ -38,11 +34,9 @@ export interface AnimFxFlags {
 export const ANIM_FX: AnimFxFlags = {
   exaggerate: FLAGS.thanPhap,
   bounce: FLAGS.thanPhap,
-  poses: FLAGS.thanPhap,
   smear: FLAGS.thanPhap,
   spring: FLAGS.thanPhap,
   loco: FLAGS.thanPhap,
-  idle: FLAGS.thanPhap,
   cutin: FLAGS.thanPhap,
   impulse: FLAGS.thanPhap,
   pivot: FLAGS.thanPhap,

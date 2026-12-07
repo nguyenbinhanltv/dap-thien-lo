@@ -20,7 +20,7 @@ packages/content/data/
   monsters.json      monsters (NO drops/gold: client bundle)
   items.json  artifacts.json  alchemy.json  recipes.json  equipment/ (templates, sets, setItems, forge, qualities, affixes, slots, outfits)
   idle/              blueprints.json  bosses.json  ores.json  stages.json  tactics.json   (idle game: Ải stages, Ải Chủ, ore, Đồ Phổ, Pháp Lệnh)
-  levels/*.json      stage level (dien_vo_v2) + terrain/colliders still used by the idle stage; fx/ VFX timelines; poses/ IK poses
+  levels/*.json      stage level (dien_vo_v2) + terrain/colliders still used by the idle stage; fx/ VFX timelines (character moves are Tripo clips, no pose data since 2026-12-07)
   i18n/vi.json, vi.ui.json   display strings
 ```
 

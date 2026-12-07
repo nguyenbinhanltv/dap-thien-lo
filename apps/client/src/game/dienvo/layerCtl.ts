@@ -25,7 +25,7 @@ export const LAYER_KNOBS: Readonly<Record<AnimLayerId, readonly KnobFocus[]>> = 
   hipDrop: [{ group: 'anim.footPin', keys: ['reach', 'dropMax', 'dropRate', 'dropOut'] }],
   twist: [],
   spring: [{ group: 'anim.spring' }, { group: 'anim.springKt' }, { group: 'anim.springLt' }],
-  body: [{ group: 'anim.ult' }, { group: 'anim.lunge' }],
+  body: [{ group: 'anim.lunge' }],
   lean: [{ group: 'anim.body' }],
   chest: [{ group: 'anim.chest' }],
 };

@@ -8,7 +8,7 @@
 // 2) `GET/POST /__lab/layout`: đọc / ghi `packages/shared/src/props.dienvo.layout.json` cho chế độ chỉnh phòng. Chỉ nhận từ chính máy
 //    này (loopback), chỉ ghi ĐÚNG một file, nội dung phải qua `checkDienVoLayout` của `@dtl/shared`.
 // 3) `GET/POST /__dienvo/json` (DV2-1c, "Lưu vào JSON" của Thanh tra): đọc / ghi một file JSON nạp-lại-tức-thì trong
-//    `packages/content/data/**` (fx, poses, lab/scenes, i18n — không ghi dữ liệu luật chơi). Chỉ nhận từ loopback (địa chỉ socket, không
+//    `packages/content/data/**` (fx, lab/scenes, i18n — không ghi dữ liệu luật chơi). Chỉ nhận từ loopback (địa chỉ socket, không
 //    tin header), Host localhost, Origin CÙNG origin với Host + `Sec-Fetch-Site` same-origin (middleware `cors` của Vite chạy TRƯỚC và tự
 //    trả preflight cho mọi origin localhost, nên không dựa vào preflight; phản hồi gỡ `Access-Control-Allow-Origin`). POST cần header
 //    riêng + `application/json`; đường dẫn chuẩn hóa + `realpath.native` phải nằm trong thư mục dữ liệu và khớp đúng hoa/thường; thân
@@ -21,8 +21,6 @@ import type { IncomingMessage, ServerResponse } from 'node:http';
 import type { Plugin, ViteDevServer } from 'vite';
 
 const HOT_RE = /^packages\/content\/data\/(fx\/[^/]+|lab\/scenes|i18n\/vi(\.ui)?)\.json$/;
-/** Pose: chỉ pose CHIÊU (có `hit`) nạp nóng được; pose nền đã nối vào bảng clip lúc dựng nhân vật nên để Vite tải lại trang. */
-const POSE_RE = /^packages\/content\/data\/poses\/[^/]+\.json$/;
 const LAYOUT = 'packages/shared/src/props.dienvo.layout.json';
 const MAX_BODY = 64 * 1024;
 
@@ -78,8 +76,8 @@ export function localOrigin(o: string | undefined, required = false, host?: stri
   }
 }
 
-/** File sửa sống được (giữ khớp `hotKind` của packages/content/src/hot.ts, trừ bố cục): timeline FX, pose, cảnh mẫu, i18n. Phân biệt hoa/thường. */
-export const LIVE_FILE_RE = /^packages\/content\/data\/(fx\/[^/]+|poses\/[^/]+|lab\/scenes|i18n\/vi(\.ui)?)\.json$/;
+/** File sửa sống được (giữ khớp `hotKind` của packages/content/src/hot.ts, trừ bố cục): timeline FX, cảnh mẫu, i18n. Phân biệt hoa/thường. */
+export const LIVE_FILE_RE = /^packages\/content\/data\/(fx\/[^/]+|lab\/scenes|i18n\/vi(\.ui)?)\.json$/;
 
 /**
  * Kiểm đường dẫn client gửi (tương đối gốc repo, dấu `/`): chỉ ký tự an toàn (không `%`, `\`, `:`, khoảng trắng → chặn `%2e%2e`, `C:\`,
@@ -93,7 +91,7 @@ export function dataPathOf(repoRoot: string, raw: unknown): { abs: string; rel: 
   const segs = raw.split('/');
   if (raw.startsWith('/') || segs.some((s) => s === '' || s === '.' || s === '..')) return { err: 'đường dẫn không chuẩn' };
   if (!raw.startsWith(LIVE_DATA_DIR + '/') || !/[^/]\.json$/.test(raw)) return { err: `chỉ nhận file .json trong ${LIVE_DATA_DIR}` };
-  if (!LIVE_FILE_RE.test(raw)) return { err: 'chỉ nhận file nạp lại tức thì được (fx, poses, lab/scenes, i18n)' };
+  if (!LIVE_FILE_RE.test(raw)) return { err: 'chỉ nhận file nạp lại tức thì được (fx, lab/scenes, i18n)' };
   const dataAbs = path.resolve(repoRoot, LIVE_DATA_DIR);
   const abs = path.resolve(repoRoot, raw);
   if (!abs.startsWith(dataAbs + path.sep)) return { err: 'ngoài thư mục dữ liệu' };
@@ -117,7 +115,7 @@ export function realInside(repoRoot: string, abs: string, rel?: string): string 
   }
 }
 
-/** Độ sâu lồng tối đa của JSON nhận ghi (timeline/pose thật sâu < 10). */
+/** Độ sâu lồng tối đa của JSON nhận ghi (timeline thật sâu < 10). */
 export const LIVE_MAX_DEPTH = 64;
 /** Độ sâu lồng của giá trị JSON (duyệt bằng ngăn xếp, không đệ quy); dừng sớm khi vượt `cap`. */
 export function jsonDepth(v: unknown, cap = LIVE_MAX_DEPTH + 1): number {
@@ -248,7 +246,7 @@ export function shapeError(orig: unknown, next: unknown): string | null {
   return null;
 }
 
-/** Kiểm thêm theo loại file (fx/pose/lab/i18n: `hotDataError` của `@dtl/content/hot`); null = hợp lệ. */
+/** Kiểm thêm theo loại file (fx/lab/i18n: `hotDataError` của `@dtl/content/hot`); null = hợp lệ. */
 export type LiveCheck = (rel: string, json: unknown) => string | null | Promise<string | null>;
 
 type Res = Pick<ServerResponse, 'setHeader' | 'end' | 'removeHeader'> & { statusCode: number; headersSent?: boolean; writableEnded?: boolean };
@@ -424,12 +422,10 @@ export function dtlHotData(repoRoot: string): Plugin {
     },
     async handleHotUpdate({ file, server, read }) {
       const rel = path.relative(repoRoot, file).replaceAll('\\', '/');
-      const pose = POSE_RE.test(rel);
-      if (rel !== LAYOUT && !pose && !HOT_RE.test(rel)) return;
+      if (rel !== LAYOUT && !HOT_RE.test(rel)) return;
       let data: { path: string; json?: unknown; error?: string };
       try {
         const json: unknown = JSON.parse(await read());
-        if (pose && !(json as { hit?: unknown[] } | null)?.hit?.length) return;
         data = { path: rel, json };
       } catch (e) {
         // File đang ghi dở hoặc JSON hỏng: báo cho trang, giữ dữ liệu cũ, KHÔNG tải lại trang.

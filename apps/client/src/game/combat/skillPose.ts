@@ -1,11 +1,10 @@
-import { comboNext, skillLock, GCD, lungeReach, poseIdFor, skillTiming, usesStrikeTiming, type SkillDef } from '@dtl/shared';
-import { FX_TIMELINE, METHOD_SKILLS, POSE, SKILL, SKILLS } from '@dtl/content';
+import { comboNext, skillLock, GCD, lungeReach, skillTiming, usesStrikeTiming, type SkillDef } from '@dtl/shared';
+import { FX_TIMELINE, METHOD_SKILLS, SKILL, SKILLS } from '@dtl/content';
 import type { CharacterView, PerformOpts } from '../character/view';
-import { ANIM_FX } from '../character/animFx';
-import { PATH_TP, tpPathOf } from '../character/pathTp';
+import { BASIC_HIT, basicMoveOf } from '../character/skillClips';
 
 /** FX của chiêu → chiêu (mỗi chiêu một fx riêng trong skills.json). */
-// Chiêu tư thế (VS-2e) mượn fx + pose của một chiêu thường: tra theo fx luôn ra chiêu thường đó. Chiêu tư thế có fx RIÊNG (Hóa Hình của
+// Chiêu tư thế (VS-2e) mượn fx (và hình) của một chiêu thường: tra theo fx luôn ra chiêu thường đó. Chiêu tư thế có fx RIÊNG (Hóa Hình của
 // Cổ Thần, TN-5) không mượn của ai nên vào bảng như chiêu thường (nếu không thì không có động tác, timeline và tên chiêu).
 const ALL_SKILLS = [...SKILLS, ...METHOD_SKILLS];
 const SKILL_BY_FX = new Map<string, SkillDef>(ALL_SKILLS.filter((s) => s.kind !== 'stance' && !s.stanceOf).map((s) => [s.fx, s]));
@@ -57,21 +56,16 @@ export function performOpts(skill: SkillDef, combo: number | undefined, gap: num
 }
 
 /**
- * Pose của chiêu theo đòn trong chuỗi và công pháp của người ra chiêu (K-5: ba ngôn ngữ động tác). Thiếu pose riêng
- * thì rơi về pose gốc của chiêu (`content:check` bảo đảm đủ bộ cho đòn thường và Kiếm Khí Trảm).
+ * Động tác `perform` của chiêu (id trong `skillClips.ts#BASIC_MOVES`): chỉ đòn thường (chuỗi `combo`) có động tác căn mốc; chiêu khác không có
+ * (07/12: đã gỡ pose IK), sân khấu phát clip Tripo của chiêu qua `clipApi.castClipOf` (bảng mượn tạm `SKILL_CLIP_BORROW`).
  */
-export function poseOf(skill: SkillDef, combo?: number, method?: string): string {
-  const base = skill.pose!;
-  const id = poseIdFor(base, { combo, method });
-  const chosen = POSE.has(id) ? id : base;
-  // Thân Pháp T4 (cờ ?thanphap): bản pose-to-pose `<id>_tp` nếu có; giữ nguyên thời lượng và khung trúng nên không đổi nhịp combat.
-  return ANIM_FX.poses && PATH_TP[tpPathOf(method) ?? '']?.poses && POSE.has(`${chosen}_tp`) ? `${chosen}_tp` : chosen;
+export function moveOf(skill: SkillDef, combo?: number): string | undefined {
+  return skill.combo ? basicMoveOf(combo !== undefined && combo >= 0 ? combo : 0) : undefined;
 }
 
-/** Lúc ra đòn (giây trong clip) của động tác chiêu `skill` (đúng pose `poseId` nếu đã chọn), 0 nếu không có. */
-export function releaseAt(skill: SkillDef | undefined, poseId?: string): number {
-  const id = poseId ?? skill?.pose;
-  return (id && POSE.get(id)?.hit?.[0]) || 0;
+/** Lúc ra đòn (giây trong clip) của động tác chiêu `skill`, 0 nếu chiêu không có động tác. */
+export function releaseAt(skill: SkillDef | undefined): number {
+  return skill && moveOf(skill) ? BASIC_HIT : 0;
 }
 
 /**
@@ -114,8 +108,8 @@ export class SkillPoses {
   netLag = 0;
 
   /** Người chơi vừa gửi chiêu và mọi điều kiện kiểm được ở client đều qua: vào thế ngay. */
-  predict(model: CharacterView | undefined, skill: SkillDef, now: number, gap?: number, method?: string): void {
-    if (!model?.perform || !skill.pose || skill.cast > 0) return;
+  predict(model: CharacterView | undefined, skill: SkillDef, now: number, gap?: number): void {
+    if (!model?.perform || !skill.combo || skill.cast > 0) return;
     // Mỗi đòn dự đoán một lần: server chỉ nhận một chiêu mỗi lần hết khóa của đòn trước (đòn chuỗi: `lock` của đòn đó; chiêu khác: GCD), nên
     // trong lúc còn khóa (trừ dung sai 100 ms của `ready` ở engine) mọi lần gọi thêm chỉ là gửi lặp, không khởi động lại nhát vung,
     // không tăng chỉ số liên hoàn, không phát lại sự kiện windup/hit.
@@ -123,16 +117,16 @@ export class SkillPoses {
     const idx = skill.combo ? comboNext(skill.combo, this.combo.idx, this.combo.at, now) : undefined;
     // Chỉ ghi dự đoán khi động tác thật sự bắt đầu: bị bỏ qua (trên không, bay, chết) thì FX về phải phát ngay,
     // không giữ hiệu ứng chờ một nhát vung không có.
-    const pose = poseOf(skill, idx, method);
+    const move = moveOf(skill, idx)!;
     // Đòn nối chuỗi không bù: lệnh của nó đã được gửi SỚM theo ping (`attackLeadMs`) hoặc nằm trong bộ đệm của server, sát thương về trước
     // khung trúng sẵn rồi (đo: sớm ~60 ms ở cả ping 0 lẫn 150). Chỉ đòn mở đầu chuỗi và chiêu thường mới muộn đúng một vòng mạng.
     const chained = idx !== undefined && now - this.lastPredictAt < this.lastLockMs + CHAIN_GAP_MS;
     const lag = chained ? 0 : this.netLag;
-    if (!model.perform(pose, { ...performOpts(skill, idx, gap), lag }) || !model.performing?.(pose)) return;
+    if (!model.perform(move, { ...performOpts(skill, idx, gap), lag }) || !model.performing?.(move)) return;
     this.lastPredictAt = now;
     this.lastLockMs = skillLock(skill, idx) * 1000;
     if (idx !== undefined) this.combo = { idx, at: now };
-    this.predicted = { fx: skill.fx, at: now, release: now + (releaseAt(skill, pose) + lag) * 1000 };
+    this.predicted = { fx: skill.fx, at: now, release: now + (releaseAt(skill) + lag) * 1000 };
   }
 
   /**
@@ -144,7 +138,7 @@ export class SkillPoses {
     model: CharacterView | undefined,
     mine: boolean,
     now: number,
-    extra: { n?: number; gap?: number; method?: string; skill?: string } = {},
+    extra: { n?: number; gap?: number; skill?: string } = {},
   ): number {
     const skill = skillOfFx(fx, extra.skill);
     if (!skill || !model) return 0;
@@ -159,11 +153,9 @@ export class SkillPoses {
       return hold;
     }
     // Đã xếp lịch từ lúc niệm chú.
-    const pose = skill.pose ? poseOf(skill, extra.n, extra.method) : undefined;
-    if (pose && model.performing?.(pose)) return 0;
-    const done = pose
-      ? model.perform?.(pose, { ...performOpts(skill, extra.n, extra.gap), from: Math.max(0, releaseAt(skill, pose) - FX_LEAD) })
-      : false;
+    const move = moveOf(skill, extra.n);
+    if (move && model.performing?.(move)) return 0;
+    const done = move ? model.perform?.(move, { ...performOpts(skill, extra.n, extra.gap), from: Math.max(0, releaseAt(skill) - FX_LEAD) }) : false;
     if (!done && ATTACK_FX.has(fx)) {
       // Cùng quy ước `perform`: combo chuẩn hóa (-1 nếu không phải chuỗi) và `kb` theo mốc thời gian của đòn.
       const po = performOpts(skill, extra.n, extra.gap);
@@ -177,11 +169,11 @@ export class SkillPoses {
    * đúng lúc niệm xong. Không có id (server cũ) hoặc id lạ thì không xếp lịch: FX chiêu tới sẽ phát động tác như
    * người khác, không đoán chiêu theo thời lượng.
    */
-  onCast(model: CharacterView | undefined, skillId: string | undefined, d: number, method?: string): void {
+  onCast(model: CharacterView | undefined, skillId: string | undefined, d: number): void {
     const skill = skillId ? SKILL.get(skillId) : undefined;
-    if (!model?.perform || !skill?.pose) return;
-    const pose = poseOf(skill, undefined, method);
-    model.perform(pose, { ...performOpts(skill, undefined, undefined), delay: Math.max(0, d - releaseAt(skill, pose)) });
+    const move = skill ? moveOf(skill) : undefined;
+    if (!model?.perform || !skill || !move) return;
+    model.perform(move, { ...performOpts(skill, undefined, undefined), delay: Math.max(0, d - releaseAt(skill)) });
   }
 
   /** Chiêu lướt (K-2) ứng với FX `fx`, nếu có. */

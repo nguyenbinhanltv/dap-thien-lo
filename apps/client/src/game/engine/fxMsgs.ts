@@ -170,7 +170,6 @@ export function handleFx(eng: Game, m: FxMsg, held = false): void {
     const hold = eng.skillPoses.onFx(m.t, pSrc?.model, src === eng.sid, performance.now(), {
       n: m.n,
       gap,
-      method: eng.methodOfPlayer(src),
       skill: m.s,
     });
     if (hold > 0) {

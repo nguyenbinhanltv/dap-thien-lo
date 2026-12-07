@@ -92,7 +92,7 @@ export function sourcesOf(sel: DvSel | null): string[] {
   return [];
 }
 
-/** Đường dẫn sửa sống được: trong `packages/content/data/`, `.json`, loại nạp lại tức thì (fx/pose/cảnh mẫu/i18n). */
+/** Đường dẫn sửa sống được: trong `packages/content/data/`, `.json`, loại nạp lại tức thì (fx/cảnh mẫu/i18n). */
 export const editable = (path: string): boolean => path.startsWith(DATA_DIR) && hotKind(path) !== null && hotKind(path) !== 'layout';
 
 export interface LiveDoc {

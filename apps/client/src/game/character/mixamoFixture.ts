@@ -1,9 +1,11 @@
 import * as THREE from 'three/webgpu';
+import type { IkRig, PoseSample } from './ikpose';
+import { type MoveDef, type MoveLibrary, moveOfClip } from './moveLib';
 
 /**
- * Rig Mixamo tối giản sinh bằng code (dùng cho test IK và viewer pose khi chưa có model người có xương trong manifest).
+ * Rig Mixamo tối giản sinh bằng code (dùng cho test IK / lớp clip khi không cần model thật).
  * Tên xương giống GLB Mixamo sau GLTFLoader (`mixamorig:Hips` → `mixamorigHips`), tư thế T, trục cục bộ +Y dọc theo
- * xương như Mixamo. Số đo khớp `POSE_REF` (cao ~1,75m, hông 0,95m). Mặt nhìn +Z, tay phải ở -X.
+ * xương như Mixamo. Cao ~1,75m, hông 0,95m (người tham chiếu của `IkRig`). Mặt nhìn +Z, tay phải ở -X.
  */
 
 type J = [name: string, parent: string | null, x: number, y: number, z: number];
@@ -199,4 +201,53 @@ export function buildFixtureSword(): THREE.Group {
   box(0.1, 0.025, 0.025, 0.07, gold); // đốc chắn
   box(0.028, 0.028, 0.16, -0.02, dark); // chuôi
   return g;
+}
+
+/** Trường bắt buộc của `PoseSample` khi test chỉ cho vài chi (hông/cột sống/đầu đứng thẳng, khuỷu và gối hướng tự nhiên). */
+const NEUTRAL: PoseSample = {
+  hipsPos: [0, 0, 0],
+  hipsRot: [0, 0, 0],
+  spine: [0, 0, 0],
+  head: [0, 0, 0],
+  elbowR: [-0.5, -0.7, -0.4],
+  elbowL: [0.5, -0.7, -0.4],
+  kneeR: [-0.1, 0, 1],
+  kneeL: [0.1, 0, 1],
+};
+
+/**
+ * Clip tổng hợp cho test (thay `bakePose` đã gỡ 07/12): đặt tư thế `at(t)` bằng IK (`IkRig.apply`) ở mỗi khung `fps`, ghi quaternion mọi xương người
+ * + vị trí hông. Chi không cho thì giữ tư thế nghỉ. Rig trả về tư thế nghỉ sau khi ghi.
+ */
+export function fixtureClip(rig: IkRig, name: string, duration: number, at: (t: number) => Partial<PoseSample>, fps = 30): THREE.AnimationClip {
+  const n = Math.max(1, Math.ceil(duration * fps));
+  const times = Array.from({ length: n + 1 }, (_, i) => Math.min(duration, i / fps));
+  const bones = rig.tracked;
+  const quats = bones.map(() => [] as number[]);
+  const hips: number[] = [];
+  for (const t of times) {
+    rig.apply({ ...NEUTRAL, ...at(t) });
+    bones.forEach((b, j) => {
+      const q = b.quaternion;
+      const out = quats[j]!;
+      const L = out.length;
+      const flip = L >= 4 && out[L - 4]! * q.x + out[L - 3]! * q.y + out[L - 2]! * q.z + out[L - 1]! * q.w < 0 ? -1 : 1;
+      out.push(q.x * flip, q.y * flip, q.z * flip, q.w * flip);
+    });
+    const hp = rig.bones.hips!.position;
+    hips.push(hp.x, hp.y, hp.z);
+  }
+  rig.reset();
+  const tracks: THREE.KeyframeTrack[] = bones.map((b, j) => new THREE.QuaternionKeyframeTrack(`${b.name}.quaternion`, times, quats[j]!));
+  tracks.push(new THREE.VectorKeyframeTrack(`${rig.bones.hips!.name}.position`, times, hips));
+  return new THREE.AnimationClip(name, duration, tracks);
+}
+
+/** Clip giữ nguyên một tư thế suốt `duration` giây. */
+export const holdClip = (rig: IkRig, name: string, duration: number, pose: Partial<PoseSample>): THREE.AnimationClip =>
+  fixtureClip(rig, name, duration, () => pose, 1 / duration);
+
+/** Thư viện động tác `perform` cho test từ các clip đã có (id → clip + mốc trúng). */
+export function fixtureMoves(rig: IkRig, moves: readonly { def: MoveDef; clip: THREE.AnimationClip }[]): MoveLibrary {
+  return new Map(moves.map(({ def, clip }) => [def.id, moveOfClip(def, clip, rig)]));
 }

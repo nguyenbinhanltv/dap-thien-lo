@@ -1,10 +1,7 @@
-// #C58: clip một lần của người chơi (chiêu kt, vào sân, trúng đòn) chồng theo phần thân, chân chạy tiếp khi đang đi.
+// #C58: clip một lần của người chơi (chiêu, vào sân, trúng đòn) chồng theo phần thân, chân chạy tiếp khi đang đi.
 import { describe, expect, it } from 'vitest';
-import { POSES, POSE } from '@dtl/content';
-import type { PoseVec } from '@dtl/shared';
-import { bakePose, IkRig, maskClip, maskedPair, probeClip } from './ikpose';
-import { buildMixamoFixture } from './mixamoFixture';
-import { bakePoseLibrary } from './poseLib';
+import { IkRig, maskClip, maskedPair, type PoseVec, probeClip } from './ikpose';
+import { buildMixamoFixture, fixtureMoves, holdClip } from './mixamoFixture';
 import { SkinnedCharacter } from './skinned';
 import type { AnimState } from './view';
 
@@ -17,33 +14,22 @@ const CAST_FOOT_R: PoseVec = [-0.3, 0, -0.15]; // khác hẳn chân của clip c
 function makeChar(layered = true) {
   const scene = buildMixamoFixture({ mesh: true });
   const rig = IkRig.from(scene)!;
-  const lib = layered ? bakePoseLibrary(scene, POSES) : null;
-  if (lib) for (const p of POSES) lib.get(p.id);
-  const idle = bakePose({ id: 'idle', duration: 1, loop: true, keys: [{ t: 0, handR: [-0.25, -0.05, 0.02], handL: [0.25, -0.05, 0.02] }] }, rig, {
-    name: 'idle',
-  });
-  const run = bakePose(
-    { id: 'run', duration: 1, loop: true, keys: [{ t: 0, footR: RUN_FOOT_R, footL: [0.1, 0, -0.3], handR: [-0.3, -0.1, -0.15], handL: [0.3, -0.1, 0.15] }] },
-    rig,
-    { name: 'run' },
-  );
+  const idle = holdClip(rig, 'idle', 1, { handR: [-0.25, -0.05, 0.02], handL: [0.25, -0.05, 0.02] });
+  const run = holdClip(rig, 'run', 1, { footR: RUN_FOOT_R, footL: [0.1, 0, -0.3], handR: [-0.3, -0.1, -0.15], handL: [0.3, -0.1, 0.15] });
   // clip chiêu toàn thân 1,5 s: tấn bộ rộng, tay phải giơ cao về trước
-  const cast = bakePose(
-    { id: 'kt_test', duration: 1.5, loop: false, keys: [{ t: 0, footR: CAST_FOOT_R, footL: [0.3, 0, 0.2], handR: [-0.1, 0.45, 0.35], handL: [0.3, 0.1, 0.2] }] },
-    rig,
-    { name: 'pose_kt_test' },
-  );
+  const cast = holdClip(rig, 'kt_test', 1.5, { footR: CAST_FOOT_R, footL: [0.3, 0, 0.2], handR: [-0.1, 0.45, 0.35], handL: [0.3, 0.1, 0.2] });
   // trúng đòn dài 2 s như `hit_light` của Tripo
-  const hit = bakePose({ id: 'hit', duration: 2, loop: false, keys: [{ t: 0, footR: [-0.1, 0, -0.2], handR: [-0.3, 0.2, -0.2], handL: [0.3, 0.2, -0.2] }] }, rig, {
-    name: 'hit_light',
-  });
+  const hit = holdClip(rig, 'hit_light', 2, { footR: [-0.1, 0, -0.2], handR: [-0.3, 0.2, -0.2], handL: [0.3, 0.2, -0.2] });
+  // đòn thường (thư viện động tác `perform`): model có thư viện mới chồng clip theo phần thân (`layered` = moves + feet)
+  const atk = holdClip(rig, 'move_phi_kiem', 0.8, { handR: [-0.1, 0.2, 0.4] });
+  const moves = layered ? fixtureMoves(rig, [{ def: { id: 'phi_kiem', duration: 0.8, hit: [0.26, 0.42] }, clip: atk }]) : null;
   const ch = new SkinnedCharacter({
     scene,
     clips: [idle, run, cast, hit],
     clipMap: { idle: 'idle', run: 'run', hit: 'hit_light' },
     height: 1.75,
     refSpeed: 5,
-    ...(lib ? { poses: lib, ground: 'biped' as const } : {}),
+    ...(moves ? { performs: moves, ground: 'biped' as const } : {}),
   });
   return { ch, rig, cast, hit };
 }
@@ -56,7 +42,7 @@ const handR = (rig: IkRig) => rig.probe().handLFromShoulder;
 describe('maskedPair', () => {
   it('chia track thân trên / thân dưới như maskClip, lọc một lần cho mỗi clip', () => {
     const rig = IkRig.from(buildMixamoFixture())!;
-    const clip = bakePose(POSE.get('kiem_khi_tram')!, rig);
+    const clip = holdClip(rig, 'chieu', 1, { footR: CAST_FOOT_R, handR: [-0.1, 0.45, 0.35], hipsPos: [0, -0.05, 0] });
     const p = maskedPair(clip, rig);
     expect(maskedPair(clip, rig)).toBe(p);
     expect(p.upper.tracks.map((t) => t.name)).toEqual(maskClip(clip, rig, 'upper').tracks.map((t) => t.name));
@@ -69,7 +55,7 @@ describe('clip chồng theo phần thân (#C58)', () => {
   it('đứng yên: clip chiêu chạy cả người như trước', () => {
     const { ch, rig, cast } = makeChar();
     step(ch, STILL, 0.3);
-    expect(ch.playClip('pose_kt_test', 1, { cast: true })).toBe(true);
+    expect(ch.playClip('kt_test', 1, { cast: true })).toBe(true);
     step(ch, STILL, 0.5);
     // đọc rig trước: `probeClip` dùng chính rig này rồi trả về tư thế nghỉ
     const got = rig.probe();
@@ -83,7 +69,7 @@ describe('clip chồng theo phần thân (#C58)', () => {
     const { ch, rig, cast } = makeChar();
     step(ch, RUN, 0.4);
     const runFoot = rig.probe().footR;
-    expect(ch.playClip('pose_kt_test', 1, { cast: true })).toBe(true);
+    expect(ch.playClip('kt_test', 1, { cast: true })).toBe(true);
     step(ch, RUN, 0.5);
     expect(ch.state).toBe('run');
     expect(ch.actionOf('run')?.getEffectiveWeight()).toBeGreaterThan(0.9);
@@ -106,9 +92,9 @@ describe('clip chồng theo phần thân (#C58)', () => {
     const { ch, rig, cast } = makeChar();
     step(ch, RUN, 0.3);
     const runFoot = rig.probe().footR;
-    expect(ch.playClip('pose_kt_test')).toBe(false);
+    expect(ch.playClip('kt_test')).toBe(false);
     step(ch, STILL, 0.5);
-    expect(ch.playClip('pose_kt_test')).toBe(true);
+    expect(ch.playClip('kt_test')).toBe(true);
     step(ch, STILL, 0.3);
     const standFoot = rig.probe().footR;
     const castFoot = probeClip(rig, cast, 0.3).footR;
@@ -159,7 +145,7 @@ describe('clip chồng theo phần thân (#C58)', () => {
   it('chiêu đang chồng: trúng đòn không cắt ngang', () => {
     const { ch } = makeChar();
     step(ch, RUN, 0.3);
-    ch.playClip('pose_kt_test', 1, { cast: true });
+    ch.playClip('kt_test', 1, { cast: true });
     step(ch, RUN, 0.1);
     ch.hitReact({});
     step(ch, RUN, 0.1);
@@ -167,10 +153,10 @@ describe('clip chồng theo phần thân (#C58)', () => {
     ch.dispose();
   });
 
-  it('model không có thư viện pose: vẫn đường cũ (clip toàn thân thay nền)', () => {
+  it('model không có thư viện động tác: vẫn đường cũ (clip toàn thân thay nền)', () => {
     const { ch } = makeChar(false);
     step(ch, RUN, 0.3);
-    expect(ch.playClip('pose_kt_test')).toBe(true);
+    expect(ch.playClip('kt_test')).toBe(true);
     expect(ch.state).toBe('attack');
     ch.dispose();
   });

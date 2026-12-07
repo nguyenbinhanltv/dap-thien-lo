@@ -27,7 +27,7 @@ Móc vào engine (nhỏ): `Game.idle`/`idleLoading` (`engine.ts`); `frameLoop.ts
 | Sự kiện | Hiển thị |
 | --- | --- |
 | `spawn` | quái bước vào sân từ ngoài rìa (0,9 s); Ải Chủ: cận cảnh |
-| `cast` (phe ta) | `FxMsg{t: SkillDef.fx, src: mình, dst: mục tiêu}` → pose/VFX/SFX của chiêu |
+| `cast` (phe ta) | `FxMsg{t: SkillDef.fx, src: mình, dst: mục tiêu}` → động tác (đòn thường `perform`, chiêu `clipApi` clip Tripo)/VFX/SFX của chiêu |
 | `hit` đòn thường (không `s`) | `FxMsg` đòn thường theo chuỗi 3 đòn (`n` = 0/1/2) rồi `DmgMsg` |
 | `hit` của quái | `FxMsg{t:'bite'}` (động tác đánh) + `DmgMsg` |
 | `hit` | `DmgMsg{n, crit, hv, tr}`; bậc đòn: 0 thường / 1 nặng (chí mạng hoặc ≥ 12% HP tối đa) / 2 rất nặng (chiêu cuối, ≥ 35%, kết liễu Ải Chủ) → `tr` 1/2/3 |

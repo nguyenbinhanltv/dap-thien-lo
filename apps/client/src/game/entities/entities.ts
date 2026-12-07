@@ -6,7 +6,6 @@ import { locoAngleOf, locoDirOf, inSkyBand, PF_SOUL, MF_CHANT, MF_STUN, MF_WEAK,
 import { groundAt } from '../../base/levelCtx';
 import { gatesOf, type Gate } from '../world/gates';
 import { APPEARANCE, MONSTER, pathOf as PATH_OF_METHOD } from '@dtl/content';
-import { tpPathOf } from '../character/pathTp';
 import { hoverBob, hoverTarget, stepHover } from './hover';
 import { knockdownWanted } from '../character/hitDir';
 import { bodyClassOf, BONDED_ARTIFACT_ID, BONDED_UNLOCK_LEVEL, PLAYER_BODY_RADIUS } from '@dtl/shared';
@@ -330,7 +329,6 @@ export class EntityManager {
         this.group.add(v.lo.root);
       }
       v.lo?.setItem(s.lv >= BONDED_UNLOCK_LEVEL ? BONDED_ARTIFACT_ID : '');
-      v.model.setTpPath?.(tpPathOf(s.mt));
       v.model.setWeaponGlow?.(s.wg ?? 0);
       // Giật lùi là độ lệch hiển thị cộng vào root, không ghi vào v.x/z hay trạng thái server.
       v.model.root.position.set(v.x + v.model.hit.kx, v.y, v.z + v.model.hit.kz);

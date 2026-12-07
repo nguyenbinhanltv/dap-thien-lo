@@ -98,7 +98,7 @@ describe('EntityManager: LOD theo camera (M3-9)', () => {
     for (let i = 0; i < 3; i++) em.update(1 / 60, view, local, '', 1);
     const model = (sid: string) => em.players.get(sid)!.model as SkinnedPlayer;
     expect(model('behind').constructor.name).toBe('TripoV4Player');
-    const idleOf = (m: SkinnedPlayer) => (m.actionOf('kt_idle') ?? m.actionOf('pose_kt_idle') ?? m.actionOf('idle'))!; // Kiếm tu nam: clip nền kt_idle (animx)
+    const idleOf = (m: SkinnedPlayer) => (m.actionOf('kt_idle') ?? m.actionOf('idle'))!; // Kiếm tu nam low-poly: clip nền Tripo kt_idle
     const behind = idleOf(model('behind'));
     const front = idleOf(model('front'));
     const tb = behind.time;

@@ -72,7 +72,7 @@ Cây dựng từ dữ liệu THẬT (`apps/client/src/game/dienvo/library.ts` `b
 | --- | --- | --- |
 | Trận | Đấu trường (Hình nộm, Thí Luyện, Quái, Ải Chủ, Tháp, Luận Đạo, Chơi tay, Biển Quái) · Ải theo cảnh giới | `DV_ARENAS`, `IDLE_STAGES` |
 | Chiêu | mỗi hướng tu một nhóm: chiêu mô phỏng được tới cấp 100 + tuyệt chiêu; dòng phụ Tuyệt chiêu · Biển Quái · số timeline FX | `idleSkillPool`, `HORDE_KITS`, `timelineIdsOf` (layers.ts) |
-| Nhân vật | nhóm **Nhân vật** (Kiếm tu, Lâm Thồn: Soi trận thử) rồi MỌI clip của ba model, mỗi model × nhóm một nhóm (`Kiếm tu nam · Đòn thường`…; dòng phụ: chỗ game dùng — nguồn · giây · lặp · cờ) | `clipCatalog.ts` (`tripoV4Clips.json` + `POSES` + `KT_ALIASES`) |
+| Nhân vật | nhóm **Nhân vật** (Kiếm tu, Lâm Thồn: Soi trận thử) rồi MỌI clip của ba model, mỗi model × nhóm một nhóm (`Kiếm tu nam · Đòn thường`…; dòng phụ: chỗ game dùng — nguồn · giây · lặp · cờ) | `clipCatalog.ts` (`tripoV4Clips.json` + bảng vai trò của game, chỉ clip Tripo) |
 | Quái | Quái thường · Tinh anh · Đầu lĩnh · Ải Chủ (dòng phụ Ải · Tầng) | `MONSTERS`, `IDLE_BOSSES` |
 | Vật phẩm | Đồ Phổ theo ô/cảnh giới · Phẩm chất `q0`–`q5` · Bộ trang bị | `IDLE_BLUEPRINTS`, `ITEM_SYS.qualities`, `SETS` |
 | Kiểm | trống (mô-đun Kiểm chỉ có Thanh tra) | |
@@ -156,11 +156,11 @@ Mục **Bộ chỉnh A/B** (`apps/client/src/game/dienvo/presets.ts`, UI `Preset
 
 ### Dữ liệu sống và ghi JSON
 
-- **JSON sống** (`apps/client/src/game/dienvo/liveData.ts`, `__dienvo.liveJson`): sửa giá trị trong file `packages/content/data/**.json` loại nạp lại tức thì được (timeline FX, pose chiêu, cảnh mẫu, i18n) ngay trên trang: `await __dienvo.liveJson.edit('packages/content/data/fx/<id>.json', '/events/0/t', 0.2)` vá dữ liệu đang chạy bằng `applyHotData` (`packages/content/src/hot.ts`), theo dõi so với đĩa (`patches(path)`, `dirtyPaths()`), `revert(path)`. `setAt` chỉ đi qua thuộc tính riêng (`Object.hasOwn`), không tạo khóa mới (mảng: sửa chỉ số có sẵn hoặc nối cuối).
+- **JSON sống** (`apps/client/src/game/dienvo/liveData.ts`, `__dienvo.liveJson`): sửa giá trị trong file `packages/content/data/**.json` loại nạp lại tức thì được (timeline FX, cảnh mẫu, i18n) ngay trên trang: `await __dienvo.liveJson.edit('packages/content/data/fx/<id>.json', '/events/0/t', 0.2)` vá dữ liệu đang chạy bằng `applyHotData` (`packages/content/src/hot.ts`), theo dõi so với đĩa (`patches(path)`, `dirtyPaths()`), `revert(path)`. `setAt` chỉ đi qua thuộc tính riêng (`Object.hasOwn`), không tạo khóa mới (mảng: sửa chỉ số có sẵn hoặc nối cuối).
 - **Lưu vào JSON**: dòng "JSON sống" đầu Thanh tra chỉ hiện khi đối tượng đến từ file JSON (`sourcesOf`: chiêu → timeline FX `data/fx/<id>.json`): số thay đổi, Lưu (tắt khi không có gì), ↺. Lưu = POST qua cổng dev; plugin gửi `dtl:data`, trang vá lại như sửa file tay (`installLiveHot`).
 - **Cổng dev `GET/POST /__dienvo/json`** (`apps/client/dtlHotData.ts`, plugin Vite `apply: 'serve'`, KHÔNG có ở `vite build`/`vite preview`; đã qua soát `netcode-reviewer`):
   - chỉ nhận socket loopback (không đọc header chuyển tiếp), Host `localhost`/`127.0.0.1`/`[::1]`, Origin (POST bắt buộc) cùng origin với Host, `Sec-Fetch-Site` nếu có phải `same-origin`; POST cần `x-dtl-lab: 1` + `application/json`; phương thức khác 405;
-  - đường dẫn chỉ `[A-Za-z0-9_./-]`, không đoạn rỗng/`.`/`..`, chỉ `fx/*.json`, `poses/*.json`, `lab/scenes.json`, `i18n/vi(.ui).json` (dữ liệu luật chơi như `monsters.json`/`idle/*` không ghi được), sau `realpath.native` vẫn trong thư mục dữ liệu và trùng từng ký tự, file phải có sẵn;
+  - đường dẫn chỉ `[A-Za-z0-9_./-]`, không đoạn rỗng/`.`/`..`, chỉ `fx/*.json`, `lab/scenes.json`, `i18n/vi(.ui).json` (dữ liệu luật chơi như `monsters.json`/`idle/*` không ghi được), sau `realpath.native` vẫn trong thư mục dữ liệu và trùng từng ký tự, file phải có sẵn;
   - thân ≤ 2 MB (vượt thì 413), lồng ≤ 64 tầng, giữ kiểu cấp trên + `id`/`skill`, qua `hotDataError`; file đổi trên đĩa trong lúc chờ → 409; nội dung như cũ thì không ghi; ghi nguyên tử, giữ thụt lề, dòng cuối và số `X.0` (sửa một trường → `git diff` đúng một dòng). `/__lab/layout` dùng cùng cổng. Test `apps/client/dtlHotData.test.ts`.
 
 ## Mô-đun Trận
@@ -191,7 +191,7 @@ Vào bằng đấu trường Chơi tay, "Vào Chơi tay" ở mục Chơi tay ho�
 - **Camera** (sân khấu phát lại): Toàn cảnh / Đạo diễn (`IdleStage.camForce`, không đổi Cài đặt) và **Tự do** (`game/dienvo/freeCam.ts` qua `IdleStage.camOverride`: kéo trái xoay — hoặc dời khi chọn công cụ Dời —, kéo phải/giữa dịch, lăn zoom; chỉ nhận chuột bắt đầu trên canvas); Về gốc = tư thế Director. `__dienvo.cam` là điều khiển này (KHÔNG phải phòng camera).
 - **HUD** (`game/dienvo/hud.ts` + `dmgShot.ts`): bắn số sát thương qua `applyDmgMsg` thật (lên quái/mình; thường/chí mạng/hồi/khắc hệ; cấp đòn 0–3; "Bắn 10 số"), banner (Đợt/Ải Chủ/Thắng/Bại), cut-in thử (đầy đủ/gọn), **Tung tuyệt kỹ thật** (`IdleStage.devCutin`: Kiếm tu camera 3D `CUTIN_3D`, Lâm Thồn tranh 2D; theo nút Cut-in ở Thiết Lập), **Tới hết trận** (`stage.skip()`; chỉ sân khấu phát lại).
 - **Phong cách kiếm** (mục Chiêu/VFX): Thủy Mặc / Ngân Long / Khắc Kim / U Minh (`setLongUyenStyle`, chỉ kiếm của mình), không ghi Thiết Lập (tải lại thì về Cài đặt hoặc `?swordStyle=`).
-- **Animation** (mục Chiêu/VFX, `game/dienvo/anim.ts`, cổng `labAnim()`): chọn Nhân vật hoặc Quái/Boss trên sân, lọc clip, **Diễn** (`playClip` thật), **Giữ + lặp**, tua từng khung 1/30 s, mốc 0–100 %, **Thả**, **Cận cảnh**; A/B bộ clip bằng `?animx=0`. Soi clip ở mô-đun Nhân vật đầy đủ hơn.
+- **Animation** (mục Chiêu/VFX, `game/dienvo/anim.ts`, cổng `labAnim()`): chọn Nhân vật hoặc Quái/Boss trên sân, lọc clip, **Diễn** (`playClip` thật), **Giữ + lặp**, tua từng khung 1/30 s, mốc 0–100 %, **Thả**, **Cận cảnh**. Soi clip ở mô-đun Nhân vật đầy đủ hơn.
 
 ### Màn UI
 
@@ -263,37 +263,36 @@ FX của địch trong game idle hiện chỉ là vạch báo `vfx.hazard` của
 
 Soi một clip (`sel=clip:<tên>&owner=<hướng tu>`, `__dienvo.pick.clip(tên, owner)`) dựng hàng soi (`game/dienvo/clipLab.ts`, `ClipLab`, giữ trong `AnimBench.lab`): **Kiếm tu nam · Kiếm tu nữ · Lâm Thồn** đứng cách 1,2 m (khóa do `v4KeyOf` quyết: low-poly mặc định, `?chr=hi` bản thường), cùng chạy MỘT clip theo MỘT playhead.
 
-- **Dựng**: `TripoV4Players` riêng (cùng đường nạp với người chơi), không qua `EntityManager`; nhân vật của trận ẩn. Mỗi khung gọi `update` của model như game (máy trạng thái + lớp sau mixer chạy nguyên), còn mixer bị ép qua cổng `labAnim` (action A/B `paused` ở đúng mốc, action khác tạm tắt; LOD0). Model không có clip (Lâm Thồn không có `kt_*`) đứng idle, track ghi "không có clip này".
+- **Dựng**: `TripoV4Players` riêng (cùng đường nạp với người chơi), không qua `EntityManager`; nhân vật của trận ẩn. Mỗi khung gọi `update` của model như game (máy trạng thái + lớp sau mixer chạy nguyên), còn mixer bị ép qua cổng `labAnim` (action A/B `paused` ở đúng mốc, action khác tạm tắt; LOD0). Model không có clip (Lâm Thồn không có `kt_*`, nam không có clip riêng của nữ) đứng idle, track ghi "không có clip này".
 - **Transport**: playhead do phòng tập đẩy bằng dt (Dừng/Bước/tốc độ áp đúng cả ba); Lặp quấn trục; lúc Dừng playhead vẫn nhích một dt rất nhỏ (`LAB_PAUSE_SCALE`) vì `PropertyMixer.apply` của three chỉ ghi xương khi giá trị đổi — đứng yên hẳn thì lớp sau mixer cộng dồn lên tư thế khung trước.
 - **Hiện 1 hay 3** (mục Clip nhiều model, `ClipPanel.tsx`): Cả 3 / từng model; trạng thái từng model.
 - **Mốc** (`game/dienvo/clipMarks.ts`): **trúng** = `hitAt` của `tripoV4Clips.json` (sinh bởi `tools/asset-pipeline/src/chr-v4.ts`); **chạm đất** = SUY từ độ cao xương bàn chân, lấy mẫu clip trần 30 Hz (vào vùng thấp ≤ min + 22 % biên độ sau khi đã nhấc > 45 %; biên độ < 6 % độ cao hông = không bước; clip lặp tính vòng kín). Trên Thanh thời gian: trúng = hạt kim đặc, chạm đất = vòng ngọc rỗng (chân trái viền chấm); bấm mốc = tua + Dừng.
 - **Hòa hai clip**: Hòa sang clip B, Thời gian hòa (0–2 s), Bắt đầu hòa (mốc trên A); trọng số B tuyến tính, tua/Bước/ngược trên đoạn hòa đúng từng khung. **Phát ngược**: playhead tự đẩy `t −= dt`.
 - Agent `__dienvo.anim`: `pickClip`, `models('all'|'m'|'f'|'lt')`, `blend({ clip, dur, at } | null)`, `seek(t)`, `reverse(bool)`, `marks()`, `seekMark('hit'|'foot', i?, model?)`, `lineup()`, `lab`, `tour`.
-- **Pose chưa nướng**: thư viện pose chỉ nướng pose có khung trúng khi game cần (`LazyPoseLibrary`), nên bảng clip của model chưa có chúng. Cổng `labAnim` có `poseClips()` (liệt kê mọi `pose_<id>`, không nướng) và `bakePose(tên)` (nướng khi soi); `ClipLab.clipsOf` gộp cả hai, nên mọi pose đều soi được.
+- Mọi clip soi được là clip Tripo trong thư viện của model (`ClipLab.clipsOf` = bảng clip của cổng `labAnim`); pose IK `pose_*` đã gỡ 07/12.
 
 ### Danh mục clip (07/12)
 
-Mục cuối Thanh tra mô-đun Nhân vật (`ui/dienvo/inspect/ClipCatalog.tsx`, hiện cả khi chưa soi clip) và Thư viện Nhân vật liệt kê **MỌI clip còn lại** của Kiếm tu nam (85), Kiếm tu nữ (90), Lâm Thồn (84), số đếm ở bản low-poly mặc định. Danh sách không viết tay. `game/dienvo/clipCatalog.ts` dựng lại tên clip đúng như `templateOf` (thư viện Tripo + mọi pose IK + tên gọi riêng của bộ kt). Test `clipCatalog.test.ts` đối chiếu với `templateOf` trên asset thật; Thanh tra dùng bảng clip thật của model đã nạp.
+Mục cuối Thanh tra mô-đun Nhân vật (`ui/dienvo/inspect/ClipCatalog.tsx`, hiện cả khi chưa soi clip) và Thư viện Nhân vật liệt kê **MỌI clip** của Kiếm tu nam (17), Kiếm tu nữ (22), Lâm Thồn (17), số đếm ở bản low-poly mặc định. Từ 07/12 mọi clip là clip Tripo (đã gỡ pose IK `pose_*` và bộ kt, `docs/handbook/chr-v4.md` mục "Chỉ clip Tripo"). Danh sách không viết tay: `game/dienvo/clipCatalog.ts` lấy đúng thư viện Tripo của model như `templateOf`. Test `clipCatalog.test.ts` đối chiếu với `templateOf` trên asset thật; Thanh tra dùng bảng clip thật của model đã nạp.
 
-- **Nhóm**: Trạng thái nền · Đòn thường · Chiêu (kèm tên chiêu) · Tuyệt chiêu · Phản ứng · Vào sân – Thắng · Pose IK khác.
-- **Mỗi dòng**: tên (bấm = soi trên hàng soi), nguồn, độ dài, lặp hay một lần, cột Nam/Nữ/LT, và chỗ game dùng.
-  - Nguồn có các loại: clip Tripo; clip Tripo riêng model; pose IK bộ Tu Tiên; clip Tripo riêng thay pose kt; tên gọi trỏ sang pose kt; pose đòn thường dựng từ…; pose IK.
+- **Nhóm**: Trạng thái nền · Đòn thường · Chiêu · Tuyệt chiêu · Phản ứng · Vào sân – Thắng (nhóm rỗng thì ẩn; hiện mọi chiêu đều mượn clip đòn nên nhóm Chiêu thường rỗng).
+- **Mỗi dòng**: tên (bấm = soi trên hàng soi), nguồn (clip Tripo / clip Tripo riêng model), độ dài, lặp hay một lần, cột Nam/Nữ/LT, và chỗ game dùng.
   - Cột Nam/Nữ/LT: gạch = không có, viền đứt = có nhưng game không phát.
-  - Dòng mờ = game không phát trên model này. Viền đứt = **chỉ dự phòng `?animx=0`**.
+  - Dòng mờ = game không phát trên model này.
+  - Chiêu chưa có clip riêng ghi **"(mượn tạm)"** ở chỗ dùng (bảng `SKILL_CLIP_BORROW` của `apps/client/src/game/character/skillClips.ts`); clip mượn vẫn nằm ở nhóm của vai chính (vd. `attack` ở Đòn thường).
 - **Vai trò suy từ chính đường phát của sân khấu**, không ghi tay:
-  - **Đòn thường**: FxMsg → `perform('phi_kiem*')`. Pose đó trên v4 là kt_atk1..3 khi có bộ kt, không thì là clip Tripo attack* cắt nhịp.
-  - **Chiêu**: `perform(pose của chiêu)` rồi `clipApi` ghi đè bằng `castClipOf` (chỉ Kiếm tu). Vì vậy Lâm Thồn ra chiêu bằng pose IK của chiêu, còn pose IK chiêu của Kiếm tu chỉ là "tham chiếu".
-  - Các nguồn còn lại: `V4_CLIP_MAP`/`KT_*` (trạng thái nền), `idleClipFor` (vào sân, thắng, choáng), `KT_ALIASES`.
+  - **Đòn thường**: FxMsg → `perform('phi_kiem*')` = clip Tripo attack* cắt nhịp.
+  - **Chiêu / tuyệt chiêu / lướt**: `clipApi` → `playClip(castClipOf(...))` (Kiếm tu và Lâm Thồn; tuyệt chiêu Lâm Thồn chưa phát).
+  - Các nguồn còn lại: `clipMapOf` (trạng thái nền, clip riêng cùng vai), `idleClipFor` (vào sân, thắng, choáng, hất ngã, đứng dậy).
 - **Phát lần lượt** (`game/dienvo/clipTour.ts`): soi lần lượt mọi clip của nhân vật đang chọn, mỗi clip chạy hết một lượt theo playhead của phòng tập (Dừng/tốc độ vẫn áp). Clip model không có thì bỏ qua sau 0,5 s. Hàng soi chỉ hiện model đó, xong trả về chế độ hiện cũ.
 - Agent: `__dienvo.read.clips('m'|'f'|'lt')`, `__dienvo.run.clipTour('lt', { names? })`.
 - Đã thấy khi dựng danh mục:
-  - `ult_co_chi`, `ult_kiem`, `enter_arena` của Lâm Thồn có trong thư viện nhưng sân khấu không phát (`castClipOf` và vào sân chỉ nhận Kiếm tu).
-  - Pose `pose_kt_*` có trong bảng clip của Lâm Thồn nhưng `playClip` chặn.
-  - `pose_kt_idle` (bản sao Tripo `kt_idle`) không ai phát.
+  - `ult_co_chi`, `ult_kiem`, `enter_arena` của Lâm Thồn có trong thư viện nhưng sân khấu không phát (tuyệt chiêu `NO_ULT_CLIP`, vào sân chỉ nhận Kiếm tu; lỗi đã biết, để sau).
+  - Clip chung `idle`, `idle_combat`, `hit_light`, `death`, `enter_arena`, `victory` có trong thư viện nữ nhưng nữ dùng clip riêng `kt_*` cùng vai.
 
 ### Lớp xử lý và lớp vẽ kiểm tra
 
-Sau mixer, mỗi khung nhân vật v4 (`SkinnedCharacter.update` → `TripoV4Player.update`) chạy chuỗi lớp chỉnh xương, theo đúng thứ tự (`game/character/animLayers.ts`, `ANIM_LAYER_IDS`): bám đất `ground` → khóa chân trụ `footPin` (#C66) → hạ hông `hipDrop` (#C78) → vặn ngực `twist` (#C60) → lò xo cổ/lưng `spring` (`overlap.ts`) → lớp thân chiêu `body` (`ktBody.ts`) → độ đổ khi chạy `lean` (#C59/#C72) → chỉnh ngực `chest` (#C75).
+Sau mixer, mỗi khung nhân vật v4 (`SkinnedCharacter.update` → `TripoV4Player.update`) chạy chuỗi lớp chỉnh xương, theo đúng thứ tự (`game/character/animLayers.ts`, `ANIM_LAYER_IDS`): bám đất `ground` → khóa chân trụ `footPin` (#C66) → hạ hông `hipDrop` (#C78) → vặn ngực `twist` (#C60) → lò xo cổ/lưng `spring` (`overlap.ts`) → lớp thân `body` (lao người ở đòn thường, `ktBody.ts`) → độ đổ khi chạy `lean` (#C59/#C72) → chỉnh ngực `chest` (#C75).
 
 - **Cổng** = nhóm núm `anim.layers` (mọi lớp `true`; ngoài phòng tập là hằng). Tắt lớp chỉ bỏ PHẦN ÁP lên xương; trạng thái bên trong vẫn chạy, nên bật lại ở cùng khung về đúng hình cũ. Áp cho nhân vật của trận (mọi sân) và cả ba model ClipLab. Đổi núm `anim.*` lúc Dừng thì khung kế chạy lại mixer + mọi lớp ở đúng mốc (`DvLayers.repose`).
 - **Mục "Lớp xử lý"** (`LayersPanel.tsx`, `layers.css`): chọn nhân vật đọc (Tự chọn / từng model); mỗi lớp: công tắc, thanh trọng số động `w ∈ [0,1]` + giá trị `v` (cm, °, s; làm mới 100 ms; `labAnim().layers(out)`); bấm tên → mục Núm chỉ hiện núm của lớp đó (`game/dienvo/layerCtl.ts` `LAYER_KNOBS`: khóa chân/hạ hông → `anim.footPin`, lò xo → `anim.spring*`, lớp thân → `anim.ult` + `anim.lunge`, độ đổ → `anim.body`, chỉnh ngực → `anim.chest`; bám đất và vặn ngực chưa có núm); **Bật lại hết**. Khi soi clip có **Chạy tại chỗ** (`ClipLab.setDrive`: trạng thái chạy 4,5 m/s + vặn ngắm 0,5 rad) để các lớp chỉ chạy khi di chuyển có trọng số.
@@ -462,7 +461,7 @@ Mặt API có kiểu cho agent/Playwright (`apps/client/src/game/dienvo/api.ts`,
 Một vòng polish hình (FX, dáng đi, camera) làm trong phòng tập thay cho harness lẻ ở scratchpad (#C60–#C80):
 
 1. **Chọn đối tượng**: mở đúng sân (Soi cho chiêu/quái/camera, Chơi tay cho dáng đi), `pick.*` đối tượng, ghi trạng thái gốc vào khe A (`knob.preset.capture('A')`).
-2. **Chỉnh**: núm (`knob.set`, mục Núm) cho hằng hình ở client; JSON sống (mục Sự kiện FX, `liveJson.edit`) cho timeline FX/pose. Không có núm cho mô phỏng/timing/thưởng — việc đó không phải polish hình.
+2. **Chỉnh**: núm (`knob.set`, mục Núm) cho hằng hình ở client; JSON sống (mục Sự kiện FX, `liveJson.edit`) cho timeline FX. Không có núm cho mô phỏng/timing/thưởng — việc đó không phải polish hình.
 3. **Đo A/B**: lưu khe B, chạy cùng phép đo cho hai khe (`run.locoAb`, `run.skill` sau `knob.preset.use('A'|'B')`, `camRoom.fit`), đọc bảng (`read.markdown`) và nhìn bằng mắt (`shot.cell`, Nhìn bên hông, tờ ảnh).
 4. **Đưa vào code**: `knob.preset.patch()` → dán từng dòng vào `v` của khóa trong spec `tunables()` (phòng tập không ghi code); sửa JSON thì bấm **Lưu vào JSON** (một dòng diff).
 5. **So mốc**: trước khi sửa, có mốc trên main (`pnpm shots dienvo --suite --out <thư mục>` lần đầu tự ghi mốc; mốc cũ thì `--update-baseline` trên main); sau khi sửa chạy lại `--suite` trên nhánh: chỉ số chủ đích tốt lên ghi "tốt lên", chỉ số khác không được lùi. Lùi có chủ đích (vd. chói tăng vì đổi phong cách) thì giải thích trong PR và chạy với `--allow-regress`.

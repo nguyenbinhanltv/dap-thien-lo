@@ -2,12 +2,6 @@
 
 import fs from 'node:fs';
 import {
-  GCD,
-  POSE_CAST,
-  POSE_FLY,
-  POSE_SKY,
-  POSE_SWORD_SWAP,
-  validatePose,
   validateFxTimeline,
   validateVfxCard,
   checkStandard2,
@@ -18,13 +12,11 @@ import {
   type MonVfxCard,
   fxDrawCount,
   FX_SKILL_DRAW_MAX,
-  validateSkillPose,
 } from '@dtl/shared';
 import {
   ITEMS,
   MONSTER,
   MONSTERS,
-  POSES,
   FX_TIMELINES,
   MON_FX_TIMELINES,
   KC_FX,
@@ -57,9 +49,6 @@ export const ALL_SKILLS = [...SKILLS, ...METHOD_SKILLS];
 uniqueIds('skill', ALL_SKILLS);
 uniqueIds('method', METHODS);
 uniqueIds('recipe', RECIPES);
-uniqueIds('pose', POSES);
-for (const p of POSES) for (const m of validatePose(p)) err(m);
-export const POSE = new Map(POSES.map((p) => [p.id, p]));
 // Dòng thời gian hiệu ứng (VFX-V0): chiêu có thật, mốc hợp lệ, ngân sách ≤ 12 draw và ≤ 1.500 hạt mỗi chiêu.
 for (const f of FX_TIMELINES) for (const m of validateFxTimeline(f, (id) => SKILL.has(id.replace(/__(pilot|sh|aaa|kiem)$/, '')) || id.startsWith('fx_'))) err(m);
 // Thẻ chiêu VFX (V-P0): mỗi file data/vfx/cards/<skillId>.json, tên file = skillId; chiêu và hướng tu có thật, ngân sách trong trần.
@@ -198,32 +187,21 @@ for (const f of KC_FX_TIMELINES) for (const m of validateFxTimeline(f, (id) => i
         err(`fx kiếp chương 6: ${f.skill} khối cao ${e.shape} thiếu camFade`);
   }
 }
-// Mỗi skill một động tác riêng, không dài quá GCD (chiêu niệm chú: động tác chém sau khi niệm xong cũng ≤ GCD).
-// Chiêu lướt (K-2) không có động tác riêng: dùng chung fx `dash`, hình lướt do client dựng.
-// Hướng tu đặc biệt idle-only (`MethodDef.special`) chưa có động tác Sandbox: không buộc pose riêng/GCD (xem docs/handbook/idle-design.md).
+// Động tác chiêu là clip Tripo phía client (`apps/client/src/game/character/skillClips.ts`, 07/12: đã bỏ pose IK dữ liệu); chiêu lướt (K-2)
+// dùng chung fx `dash`. Hướng tu đặc biệt idle-only (`MethodDef.special`) không buộc fx riêng (xem docs/handbook/idle-design.md).
+// VS-2e: chiêu tư thế (`kind: 'stance'` và chiêu có `stanceOf`) mượn hình của một chiêu thường: không tính vào luật "riêng",
+// nhưng phải trùng khít fx + mốc ra đòn với đúng một chiêu thường để client (tra chiêu theo fx) vẫn ra đúng động tác.
+// TN-5: chiêu tư thế có fx RIÊNG (Hóa Hình) không mượn của ai, thành chiêu có hình riêng như chiêu thường.
 const SPECIAL_METHODS = new Set(METHODS.filter((m) => m.special).map((m) => m.id));
 const POSED = ALL_SKILLS.filter((s) => s.kind !== 'dash' && !SPECIAL_METHODS.has(s.method ?? ''));
-for (const s of POSED) for (const m of validateSkillPose(s.id, s.pose, POSE, GCD)) err(m);
-// VS-2e: chiêu tư thế (`kind: 'stance'` và chiêu có `stanceOf`) mượn hình của một chiêu thường: không tính vào luật "riêng",
-// nhưng phải trùng khít pose + fx + mốc ra đòn với đúng một chiêu thường để client (tra chiêu theo fx) vẫn ra đúng động tác.
-// TN-5: chiêu tư thế có fx RIÊNG (Hóa Hình) không mượn của ai, thành chiêu có hình + động tác riêng như chiêu thường.
 const borrows = (s: (typeof POSED)[number]) =>
   !!s.stanceOf || (s.kind === 'stance' && POSED.some((o) => o !== s && o.kind !== 'stance' && !o.stanceOf && o.fx === s.fx));
 const OWN = POSED.filter((s) => !borrows(s));
-const skillPoses = OWN.map((s) => s.pose);
-if (new Set(skillPoses).size !== skillPoses.length) err('hai skill dùng chung một pose');
 // Client chọn động tác theo fx của chiêu (FX của server chỉ mang loại hiệu ứng): fx phải riêng cho mỗi chiêu.
 const skillFx = OWN.map((s) => s.fx);
 if (new Set(skillFx).size !== skillFx.length) err('hai skill dùng chung một fx');
 for (const s of POSED.filter(borrows)) {
   const base = OWN.find((o) => o.fx === s.fx);
   if (!base) err(`skill ${s.id}: chiêu tư thế phải mượn fx của một chiêu thường (fx "${s.fx}" không có)`);
-  else if (base.pose !== s.pose || base.hitAt?.[0] !== s.hitAt?.[0])
-    err(`skill ${s.id}: mượn fx của ${base.id} thì pose và hitAt[0] phải trùng với nó`);
-}
-for (const id of [POSE_FLY, POSE_SKY, POSE_CAST]) if (!POSE.get(id)?.loop) err(`pose ${id} (trạng thái nền) phải có và lặp`);
-for (const [id, swap] of Object.entries(POSE_SWORD_SWAP)) {
-  const p = POSE.get(id);
-  if (!p || p.loop) err(`pose ${id} (rút/tra kiếm) phải có và là một lần`);
-  else if (!(swap > 0 && swap < p.duration)) err(`pose ${id}: lúc đổi kiếm ${swap}s nằm ngoài clip (${p.duration}s)`);
+  else if (base.hitAt?.[0] !== s.hitAt?.[0]) err(`skill ${s.id}: mượn fx của ${base.id} thì hitAt[0] phải trùng với nó`);
 }
