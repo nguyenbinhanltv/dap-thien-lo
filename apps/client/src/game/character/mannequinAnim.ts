@@ -80,7 +80,6 @@ export function xfade(from: string, to: string): number {
   if (from === 'Death01') return 0.2;
   const loco = (n: string) => n === 'Jog_Fwd_Loop';
   if (to === 'Sitting_Idle_Loop' || from === 'Sitting_Idle_Loop') return 0.35;
-  if (to.startsWith('pose_') || from.startsWith('pose_')) return 0.22;
   if (loco(from) && (to === 'Idle_Loop' || to === 'Sword_Idle')) return 0.24;
   if ((from === 'Idle_Loop' || from === 'Sword_Idle') && loco(to)) return 0.14;
   if ((from === 'Idle_Loop' && to === 'Sword_Idle') || (from === 'Sword_Idle' && to === 'Idle_Loop')) return 0.3;

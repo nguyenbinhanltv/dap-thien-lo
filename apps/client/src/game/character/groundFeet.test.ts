@@ -41,14 +41,14 @@ const anim = (o: Partial<AnimState> = {}): AnimState => ({
 const BASE = { idle: 'idle', run: 'run', attack: 'attack', hit: 'hit_light', death: 'death' };
 
 /**
- * Chân bám đất của người chơi chỉ bật khi model có thư viện động tác (`SkinnedOpts.moves`, như `TripoV4Player`): dựng thư viện một đòn từ clip
+ * Chân bám đất của người chơi chỉ bật khi model có thư viện động tác (`SkinnedOpts.performs`, như `TripoV4Player`): dựng thư viện một đòn từ clip
  * `attack` của chính model (thay `withPoses` đã gỡ 07/12).
  */
 function withMoves(scene: THREE.Object3D, clips: readonly THREE.AnimationClip[]) {
   const rig = IkRig.from(scene);
   const atk = clips.find((c) => c.name === 'attack');
   const moves = rig && atk ? fixtureMoves(rig, [{ def: { id: 'phi_kiem', duration: atk.duration, hit: [0.3, 0.45] }, clip: atk }]) : undefined;
-  return { clipMap: BASE, moves };
+  return { clipMap: BASE, performs: moves };
 }
 
 async function load(id: string) {

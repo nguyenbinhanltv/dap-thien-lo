@@ -6,7 +6,6 @@ import { locoAngleOf, locoDirOf, inSkyBand, PF_SOUL, MF_CHANT, MF_STUN, MF_WEAK,
 import { groundAt } from '../../base/levelCtx';
 import { gatesOf, type Gate } from '../world/gates';
 import { APPEARANCE, MONSTER, pathOf as PATH_OF_METHOD } from '@dtl/content';
-import { tpPathOf } from '../character/pathTp';
 import { hoverBob, hoverTarget, stepHover } from './hover';
 import { knockdownWanted } from '../character/hitDir';
 import { bodyClassOf, BONDED_ARTIFACT_ID, BONDED_UNLOCK_LEVEL, PLAYER_BODY_RADIUS } from '@dtl/shared';

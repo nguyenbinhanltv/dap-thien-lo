@@ -78,14 +78,13 @@
 .dv-mon-tbl td[data-tone='flag'] { font-size: 10px; color: var(--u-tm-gold-deep); }
 .dv-mon-over code { font-size: 10px; word-break: break-word; }
 /* Danh mục clip của một nhân vật (ClipCatalog.tsx): nhóm như Thư viện, mỗi dòng [tên ▶] nguồn · giây · lặp, cột ba model, chỗ game dùng.
-   Mờ = game không phát trên model này; viền đứt = chỉ dự phòng (?animx=0). */
+   Mờ = game không phát trên model này. */
 .dv-cc-grp { display: grid; gap: 2px; margin-top: 6px; }
 .dv-cc-gh { display: flex; align-items: baseline; gap: 6px; margin: 0; font-family: var(--u-tm-font-head); font-size: 13px; font-weight: 600; color: var(--u-tm-ink); }
 .dv-cc-gh span { font-family: var(--u-tm-font-body); font-size: 11px; font-weight: 400; color: var(--u-tm-ink-dim); }
 .dv-cc-list { display: grid; gap: 2px; margin: 0; padding: 0; list-style: none; }
 .dv-cc-row { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: 0 6px; padding: 3px 6px; font-size: 12px; background: var(--u-tm-paper-lo); border: 1px solid var(--u-tm-paper-line); border-radius: var(--dv-r-s); }
 .dv-cc-row[data-unused='true'] { opacity: 0.55; }
-.dv-cc-row[data-fb='true'] { border-style: dashed; }
 .dv-cc-row[aria-current='true'] { background: color-mix(in srgb, var(--u-tm-gold) 20%, var(--u-tm-paper-lo)); border-color: var(--u-tm-gold-deep); }
 .dv-cc-name { overflow: hidden; padding: 0; font: inherit; font-weight: 600; text-align: left; text-overflow: ellipsis; white-space: nowrap; color: var(--u-tm-ink); background: none; border: 0; cursor: pointer; }
 .dv-cc-name:hover, .dv-cc-name:focus-visible { color: var(--u-tm-gold-deep); text-decoration: underline; }

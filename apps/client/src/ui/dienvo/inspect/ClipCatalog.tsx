@@ -89,7 +89,6 @@ export function ClipCatalog({ ctx, model, current }: { ctx: DienVoCtx; model: La
                   key={e.name}
                   className="dv-cc-row"
                   data-unused={e.unused}
-                  data-fb={e.fallbackOnly}
                   aria-current={e.name === current}
                   data-testid={`dienvo-clipcat-row-${e.name}`}
                 >
@@ -98,7 +97,7 @@ export function ClipCatalog({ ctx, model, current }: { ctx: DienVoCtx; model: La
                   </button>
                   <span className="dv-cc-meta">
                     {srcText(e)} · {sec(e.dur)} s · {t(e.loop ? 'dienvo.clipcat.loop' : 'dienvo.clipcat.once')}
-                    {e.unused ? ` · ${t('dienvo.clipcat.unused')}` : e.fallbackOnly ? ` · ${t('dienvo.clipcat.fb_only')}` : ''}
+                    {e.unused ? ` · ${t('dienvo.clipcat.unused')}` : ''}
                   </span>
                   <span className="dv-cc-has">
                     {others.map((o) => (

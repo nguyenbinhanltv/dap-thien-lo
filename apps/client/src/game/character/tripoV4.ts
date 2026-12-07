@@ -620,7 +620,7 @@ export class TripoV4Players {
         bounds: t.bounds,
         // clip đứng chung của Tripo phát nhanh 1,4× (thở chậm quá); clip đứng riêng (`kt_idle`) giữ nhịp gốc
         rates: { idle: t.clipMap.idle === 'idle' ? 1.4 : 1 } as Partial<Record<CharState, number>>,
-        moves: t.moves ?? undefined,
+        performs: t.moves ?? undefined,
         maxLocoScale: 2.2,
         sink: false,
         ground: 'biped',

@@ -110,7 +110,7 @@ export const WALK_SPEED = 1.4;
 export const REACH_SLACK = 1.1;
 /** Trần tốc độ lao khi phải bắt kịp một đòn đã tới giờ (m / giây phát lại). */
 export const CATCHUP_SPEED = 18;
-/** Giây (đồng hồ game) từ lúc vung tới khung trúng của clip đòn thường (khớp `V4_BASIC_POSES`: 0,26 s): cue `swing` phát sớm chừng này. */
+/** Giây (đồng hồ game) từ lúc vung tới khung trúng của clip đòn thường (khớp `BASIC_HIT` của character/skillClips.ts: 0,26 s): cue `swing` phát sớm chừng này. */
 export const SWING_LEAD = 0.26;
 /** Áp sát mục tiêu: thời gian vào (s), giữ sau đòn cuối (s), thời gian lùi về (s) — giây phát lại. */
 export const ENGAGE_IN = 0.22;

@@ -29,7 +29,7 @@ function makeChar(layered = true) {
     clipMap: { idle: 'idle', run: 'run', hit: 'hit_light' },
     height: 1.75,
     refSpeed: 5,
-    ...(moves ? { moves, ground: 'biped' as const } : {}),
+    ...(moves ? { performs: moves, ground: 'biped' as const } : {}),
   });
   return { ch, rig, cast, hit };
 }

@@ -3,7 +3,7 @@ import { t } from '@dtl/content';
 import { type FrameInfo, HUMAN_HEIGHT, type LoadedInfo, ViewerScene } from './scene';
 import { fmtBytes } from './stats';
 import { assetBaseUrl, type Manifest } from '../game/core/assets';
-import { isBossViewer, SHOW_ALIASES, showAssetId } from '../game/core/testParams';
+import { isBossViewer, showAssetId } from '../game/core/testParams';
 import { currentSearch, urlParams } from '../base/flags';
 import { logger } from '../base/log';
 import { ASSET_BASE } from '../base/assetBase';

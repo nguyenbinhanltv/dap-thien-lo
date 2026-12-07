@@ -38,7 +38,7 @@ function makeChar() {
     clip: holdClip(rig, `move_${id}`, duration, { footR: STRIKE_FOOT_R, footL: [0.2, 0, -0.15], handR: [-0.05, 0.35, 0.5], handL: [0.3, 0, 0.1] }),
   });
   const moves = fixtureMoves(rig, [atk('phi_kiem', 0.8), atk('phi_kiem_2', 0.8), atk('phi_kiem_3', 1)]);
-  const ch = new SkinnedCharacter({ scene, clips: [idle, run], clipMap: { idle: 'idle', run: 'run' }, height: 1.75, refSpeed: 5, moves });
+  const ch = new SkinnedCharacter({ scene, clips: [idle, run], clipMap: { idle: 'idle', run: 'run' }, height: 1.75, refSpeed: 5, performs: moves });
   return { ch, rig, moves };
 }
 

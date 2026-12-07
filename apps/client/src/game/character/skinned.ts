@@ -48,7 +48,7 @@ export interface SkinnedOpts {
   /** Xác chìm xuống đất sau khi chết (quái: có; người chơi nằm chờ hồi sinh: không). Mặc định true. */
   sink?: boolean;
   /** Động tác `perform` (đòn thường người chơi v4: clip Tripo cắt nhịp, `moveLib.ts`); có thư viện này thì model chồng clip theo phần thân (#C58). */
-  moves?: MoveLibrary;
+  performs?: MoveLibrary;
   /** Xương lò xo (vạt áo, M3-10): mô phỏng ở LOD0 khi trong khung nhìn. */
   springs?: readonly SpringDef[];
   /** Tự lấy mọi xương `dtl_o_*` của cây xương làm lò xo (quái có cánh/vạt dựng bằng chr_v3.py; không cần khai `springs`). */
@@ -514,7 +514,7 @@ export class SkinnedCharacter implements CharacterView {
   private rates: Partial<Record<CharState, number>>;
   private maxLoco: number;
   private sink: boolean;
-  private moves: MoveLibrary | null;
+  private performLib: MoveLibrary | null;
   private perf: Perform | null = null;
   /** Clip một lần chồng theo phần thân (#C58, chỉ model có thư viện động tác + rig người), và trọng số thân trên/dưới của nó ở khung này. */
   private layer: Layer | null = null;
@@ -593,7 +593,7 @@ export class SkinnedCharacter implements CharacterView {
     this.crispLoco = o.crispLoco ?? false;
     this.sink = o.sink ?? true;
     for (const c of o.clips) this.clips.set(c.name, c);
-    this.moves = o.moves ?? null;
+    this.performLib = o.performs ?? null;
     const meshes: THREE.Mesh[] = [];
     o.scene.traverse((obj) => {
       const m = obj as THREE.Mesh;
@@ -631,7 +631,7 @@ export class SkinnedCharacter implements CharacterView {
     if (springDefs?.length) this.springs = new SpringBones(this.rig, springDefs, o.springParams);
     // Phải dựng rig IK khi xương còn ở tư thế gốc (trước mixer).
     if (o.ground === 'biped') this.feet = IkRig.from(this.rig);
-    if (this.feet && this.moves) this.footPin = new FootPin();
+    if (this.feet && this.performLib) this.footPin = new FootPin();
     this.mixer = new THREE.AnimationMixer(this.rig);
     this.hit = new HitReact(meshes);
     this.enterBase('idle', 0);
@@ -667,7 +667,7 @@ export class SkinnedCharacter implements CharacterView {
   }
 
   perform(id: string, o: PerformOpts = {}): boolean {
-    const clips = this.moves?.get(id);
+    const clips = this.performLib?.get(id);
     if (!clips) return false;
     if (!this.canPerform()) return true;
     const from = Math.min(Math.max(0, o.from ?? 0), clips.def.duration);
@@ -1280,7 +1280,7 @@ export class SkinnedCharacter implements CharacterView {
       q.left -= dt;
       if (q.left <= 0) {
         this.pendingPerform = null;
-        const clips = this.moves?.get(q.id);
+        const clips = this.performLib?.get(q.id);
         if (clips && this.canPerform(a)) this.startPerform(q.id, clips, q.from, q.o);
       }
     }
@@ -1319,7 +1319,7 @@ export class SkinnedCharacter implements CharacterView {
 
   /** Model dùng được clip chồng theo phần thân: có thư viện động tác (người chơi) và rig người để lọc xương. */
   private get layered(): boolean {
-    return !!this.moves && !!this.feet;
+    return !!this.performLib && !!this.feet;
   }
 
   /** Bắt đầu clip chồng theo phần thân (thay lớp cũ, vào từ độ mạnh của lớp cũ để không tụt về nền giữa hai clip). */
