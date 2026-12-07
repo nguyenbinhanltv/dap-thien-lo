@@ -1,6 +1,6 @@
 // Tách từ check.ts (tối ưu Đợt E): methods.
 
-import { poseIdsFor, isEquipSlot, validateSkillRules, SKILL_ID_ALIASES } from '@dtl/shared';
+import { isEquipSlot, validateSkillRules, SKILL_ID_ALIASES } from '@dtl/shared';
 import {
   GLOSSARY,
   ITEM,
@@ -22,7 +22,6 @@ import {
 import {
   jointErrors,
   pathErrors,
-  POSE_VOICES,
   stanceErrors,
   branchErrors,
   markDefErrors,
@@ -32,7 +31,7 @@ import {
 } from '@dtl/shared';
 import { isHitTier } from '@dtl/shared';
 
-import { err, ALL_SKILLS, POSE } from './base';
+import { err, ALL_SKILLS } from './base';
 import { needStr } from './palette';
 // ---- công pháp (Phase 3-5): chiêu công pháp, nội tại, biến thức ----
 // VS-2a: `res` của chiêu phải trỏ tới tài nguyên có thật; chiêu công pháp chỉ dùng tài nguyên của chính công pháp đó.
@@ -68,7 +67,7 @@ for (const m of METHODS) {
   if (!dash || dash.method !== m.id || dash.kind !== 'dash')
     err(`method ${m.id}: chiêu lướt ${m.dash} phải thuộc công pháp và có kind dash`);
 }
-// Quy tắc thời gian/liên hoàn (K-2): hitAt trùng nhịp pose, combo, cường hóa, lướt.
+// Quy tắc thời gian/liên hoàn (K-2): hitAt, combo, cường hóa, lướt.
 for (const s of ALL_SKILLS) {
   if (s.tier !== undefined && !isHitTier(s.tier)) err(`skill ${s.id}: tier phải là light/medium/heavy/finisher`);
   for (const h of s.combo?.hits ?? []) if (h.tier !== undefined && !isHitTier(h.tier)) err(`skill ${s.id}: combo.hits[].tier không hợp lệ`);
@@ -78,9 +77,9 @@ for (const m of MONSTERS) {
   if (m.poise !== undefined && !isHitTier(m.poise)) err(`monster ${m.id}: poise phải là light/medium/heavy/finisher`);
   if (m.boss && m.poise === 'light') err(`monster ${m.id}: thủ lĩnh phải có poise từ medium trở lên (miễn khựng nhẹ)`);
 }
-for (const s of ALL_SKILLS) for (const m of validateSkillRules(s, s.pose ? POSE.get(s.pose) : undefined)) err(m);
-// VS-3: hướng tu (mỗi công pháp thuộc đúng một hướng; màu, bộ động tác, ấn phối hợp hợp lệ; tên khớp glossary.paths).
-for (const e of pathErrors(PATHS, METHODS, new Set(MARKS.map((m) => m.id)), POSE_VOICES)) err(e);
+for (const s of ALL_SKILLS) for (const m of validateSkillRules(s)) err(m);
+// VS-3: hướng tu (mỗi công pháp thuộc đúng một hướng; màu, ấn phối hợp hợp lệ; tên khớp glossary.paths).
+for (const e of pathErrors(PATHS, METHODS, new Set(MARKS.map((m) => m.id)))) err(e);
 for (const p of PATHS) {
   needStr(`path.${p.id}.name`);
   needStr(`path.${p.id}.desc`);
@@ -127,26 +126,6 @@ for (const m of MARKS) {
 for (const s of ALL_SKILLS) for (const m of skillMarkErrors(s, MARK)) err(m);
 for (const m of MARKS) {
   if (!ALL_SKILLS.some((s) => s.applyMark?.id === m.id || s.consumeMark?.then?.mark === m.id)) err(`mark ${m.id}: không chiêu nào đặt`);
-}
-// K-5: pose theo đòn trong chuỗi và theo giọng công pháp phải đủ bộ và khớp nhịp từng đòn.
-for (const s of ALL_SKILLS) {
-  if (!s.pose || METHOD.get(s.method ?? '')?.special) continue;
-  const hits = s.combo?.hits.length ?? 1;
-  const ids = poseIdsFor(s.pose, hits);
-  // `poseIdsFor` liệt kê theo giọng rồi theo đòn: đòn thứ n = n % hits.
-  ids.forEach((id, i) => {
-    const p = POSE.get(id);
-    if (!p) return err(`skill ${s.id}: thiếu pose ${id} (đòn/giọng của pose ${s.pose})`);
-    const hitAt = s.combo ? s.combo.hits[i % hits]?.hitAt : s.hitAt?.[0];
-    if (hitAt !== undefined && p.hit && Math.abs(p.hit[0] - hitAt) > 0.03)
-      err(`skill ${s.id}: hitAt ${hitAt} lệch hit[0] = ${p.hit[0]} của pose ${id}`);
-    if (
-      s.recovery !== undefined &&
-      hitAt !== undefined &&
-      Math.abs((s.combo ? hitAt : (s.hitAt?.[s.hitAt.length - 1] ?? hitAt)) + s.recovery - p.duration) > 0.06
-    )
-      err(`skill ${s.id}: hitAt + recovery lệch độ dài pose ${id} (${p.duration}s)`);
-  });
 }
 for (const [from, to] of Object.entries(SKILL_ID_ALIASES)) {
   if (SKILL.has(from)) err(`SKILL_ID_ALIASES: ${from} vẫn còn là chiêu, không thể là id cũ`);

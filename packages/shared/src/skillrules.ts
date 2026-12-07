@@ -3,7 +3,6 @@
 
 import { GCD } from './formulas';
 import { cloneMoveState, stepMove, type MoveCtx, type MoveInput, type MoveState } from './movement';
-import type { PoseDef } from './pose';
 import type { ComboDef, DashDef, SkillDef } from './types';
 
 /** Đòn thường liên hoàn đứt nếu ngừng đánh quá chừng này (giây). */
@@ -161,12 +160,12 @@ export function planDash(
 }
 
 /**
- * Kiểm quy tắc thời gian của một chiêu so với pose của nó. Trả về danh sách lỗi (rỗng = hợp lệ).
- * - `hitAt`: có, tăng dần, mốc đầu trùng `hit[0]` của pose (±0,03 s) để hình và sát thương cùng nhịp.
- * - `windup` ≤ `hitAt[0]`; `hitAt` cuối + `recovery` ≈ độ dài pose (±0,06 s) và không quá GCD (chiêu ngay).
+ * Kiểm quy tắc thời gian của một chiêu. Trả về danh sách lỗi (rỗng = hợp lệ).
+ * - `hitAt` (nếu có): không âm, tăng dần; `windup` ≤ `hitAt[0]`; `hitAt` cuối + `recovery` không quá GCD (chiêu ngay).
  * - `castType` khớp `cast`; `channel`/`charge` chưa có chiêu nào dùng (server chưa hỗ trợ).
+ * Động tác của chiêu là clip Tripo phía client (`skillClips.ts`), không còn pose dữ liệu để đối chiếu (07/12).
  */
-export function validateSkillRules(s: SkillDef, pose: PoseDef | undefined): string[] {
+export function validateSkillRules(s: SkillDef): string[] {
   const at = `skill ${s.id}`;
   const errs: string[] = [];
   const ct = castTypeOf(s);
@@ -178,23 +177,18 @@ export function validateSkillRules(s: SkillDef, pose: PoseDef | undefined): stri
   if (s.hitAt && s.hitAt.some((h) => !(h >= 0 && h <= GCD))) errs.push(`${at}: hitAt phải trong 0–GCD (${GCD}s)`);
   if (ct === 'cast' && s.combo) errs.push(`${at}: chiêu niệm chưa hỗ trợ combo`);
   if (s.combo && !(s.power > 0)) errs.push(`${at}: combo cần power > 0`);
-  if (s.pose) {
-    const hit = s.hitAt;
-    if (!hit || !hit.length) errs.push(`${at}: thiếu hitAt`);
+  const hit = s.hitAt;
+  if (hit) {
+    if (!hit.length) errs.push(`${at}: hitAt rỗng`);
     else {
       for (let i = 0; i < hit.length; i++) {
         const hi = hit[i] ?? NaN;
         if (!(hi >= 0) || (i > 0 && hi < (hit[i - 1] ?? 0))) errs.push(`${at}: hitAt phải không âm và tăng dần`);
       }
       const h0 = hit[0] ?? 0;
-      const poseHit0 = pose?.hit?.[0];
-      if (poseHit0 !== undefined && Math.abs(h0 - poseHit0) > 0.03)
-        errs.push(`${at}: hitAt[0] = ${h0} lệch hit[0] = ${poseHit0} của pose ${pose?.id} (hình và sát thương phải cùng nhịp)`);
       if (s.windup !== undefined && s.windup > h0 + 1e-6) errs.push(`${at}: windup ${s.windup} lớn hơn hitAt[0] ${h0}`);
-      if (s.recovery !== undefined && pose) {
+      if (s.recovery !== undefined) {
         const end = (hit[hit.length - 1] ?? 0) + s.recovery;
-        if (Math.abs(end - pose.duration) > 0.06)
-          errs.push(`${at}: hitAt cuối + recovery = ${end.toFixed(2)} lệch độ dài pose ${pose.duration}`);
         if (ct === 'instant' && end > GCD + 1e-6) errs.push(`${at}: hitAt cuối + recovery = ${end.toFixed(2)} quá GCD ${GCD}`);
       }
     }

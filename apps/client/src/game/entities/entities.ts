@@ -330,7 +330,6 @@ export class EntityManager {
         this.group.add(v.lo.root);
       }
       v.lo?.setItem(s.lv >= BONDED_UNLOCK_LEVEL ? BONDED_ARTIFACT_ID : '');
-      v.model.setTpPath?.(tpPathOf(s.mt));
       v.model.setWeaponGlow?.(s.wg ?? 0);
       // Giật lùi là độ lệch hiển thị cộng vào root, không ghi vào v.x/z hay trạng thái server.
       v.model.root.position.set(v.x + v.model.hit.kx, v.y, v.z + v.model.hit.kz);

@@ -1,12 +1,10 @@
 import { useEffect, useState } from 'react';
 import { t } from '@dtl/content';
 import { BrushButton } from '../u2/tm';
-import { FLAGS } from '../../base/flags';
 import { MARKS, type AnimBench, type AnimClip, type AnimHold } from '../../game/dienvo/anim';
 import type { DvCamera } from '../../game/dienvo/camera';
-import { reloadWith } from '../../game/dienvo/reload';
 
-/** Nhóm Animation: chọn nhân vật/quái, lọc clip, Diễn (đường thật của game), Giữ/Phát, tua từng khung, dừng ở mốc, A/B animx. */
+/** Nhóm Animation: chọn nhân vật/quái, lọc clip, Diễn (đường thật của game), Giữ/Phát, tua từng khung, dừng ở mốc. */
 export function AnimGroup({ bench, cam }: { bench: AnimBench; cam: DvCamera }) {
   const [subject, setSubject] = useState(bench.subject);
   const [clips, setClips] = useState<AnimClip[]>([]);
@@ -100,14 +98,6 @@ export function AnimGroup({ bench, cam }: { bench: AnimBench; cam: DvCamera }) {
       )}
       {cur && !hold && <p className="dv-hint">{`${cur.name} · ${cur.dur.toFixed(2)} s`}</p>}
       {msg && <p className="dv-err" role="alert">{msg}</p>}
-      <div className="dv-row">
-        <BrushButton size="s" variant="ink" selected={FLAGS.animx} onClick={() => !FLAGS.animx && reloadWith({ animx: null })} data-testid="dienvo-animx-on">
-          {t('dienvo.anim.animx_on')}
-        </BrushButton>
-        <BrushButton size="s" variant="ink" selected={!FLAGS.animx} onClick={() => FLAGS.animx && reloadWith({ animx: '0' })} data-testid="dienvo-animx-off">
-          {t('dienvo.anim.animx_off')}
-        </BrushButton>
-      </div>
     </section>
   );
 }

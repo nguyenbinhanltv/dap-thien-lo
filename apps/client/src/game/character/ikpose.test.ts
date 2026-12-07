@@ -1,27 +1,17 @@
 import * as THREE from 'three/webgpu';
 import { describe, expect, it } from 'vitest';
-import { POSE, POSES } from '@dtl/content';
-import { POSE_REF, type PoseDef, type PoseVec, validatePose } from '@dtl/shared';
-import {
-  bakePose,
-  formatProbe,
-  slerpDir,
-  IkRig,
-  makeAdditive,
-  maskClip,
-  type PoseSample,
-  poseClipName,
-  probeClip,
-  resolveKeys,
-  samplePose,
-} from './ikpose';
-import { buildMixamoFixture } from './mixamoFixture';
+import { IkRig, maskClip, type PoseSample, type PoseVec, probeClip } from './ikpose';
+import { buildMixamoFixture, holdClip } from './mixamoFixture';
 import { SkinnedCharacter } from './skinned';
 import type { AnimState } from './view';
 
 const dist = (a: PoseVec, b: PoseVec) => Math.hypot(a[0] - b[0], a[1] - b[1], a[2] - b[2]);
 const dot = (a: PoseVec, b: PoseVec) => (a[0] * b[0] + a[1] * b[1] + a[2] * b[2]) / (Math.hypot(...a) * Math.hypot(...b));
-const ARM = POSE_REF.upperArm + POSE_REF.foreArm;
+/** Vai → khuỷu → cổ tay của người tham chiếu (m, như rig mẫu): 0,28 + 0,26. */
+const ARM = 0.28 + 0.26;
+/** Thế thủ: tay phải trước vai, mũi kiếm chỉ trước; chém: kiếm về trước, lưỡi ngang. Cùng thế chân (chạm đất) để chuyển clip không nhấc chân. */
+const GUARD: Partial<PoseSample> = { handR: [-0.15, 0.4, 0.42], sword: [0, 0.25, 1], footR: [-0.12, 0, 0.12], footL: [0.12, 0, -0.12] };
+const STRIKE: Partial<PoseSample> = { handR: [-0.05, 0.35, 0.5], sword: [0, 0, 1], edge: [1, 0, 0], footR: [-0.12, 0, 0.12], footL: [0.12, 0, -0.12] };
 
 const base = (o: Partial<PoseSample> = {}): PoseSample => ({
   hipsPos: [0, 0, 0],
@@ -61,7 +51,7 @@ describe('IK hai đốt', () => {
     for (const [name, rig] of rigs()) {
       for (let i = 0; i < 60; i++) {
         for (const side of [-1, 1] as const) {
-          const sh: PoseVec = [POSE_REF.shoulder[0] * side, POSE_REF.shoulder[1], 0];
+          const sh: PoseVec = [0.18 * side, 0.45, 0]; // khớp vai người tham chiếu
           // Điểm ngẫu nhiên phía trước, cách vai 0,15–0,95 tầm với.
           const dir = new THREE.Vector3(rnd() * 2 - 1, rnd() * 2 - 1, rnd() * 1.2 - 0.2).normalize();
           const r = ARM * (0.15 + rnd() * 0.8);
@@ -116,88 +106,6 @@ describe('IK hai đốt', () => {
       expect(Math.abs(dot(p.sword, p.edge))).toBeLessThan(1e-4);
       expect(dot(p.edge, [0, -1, 0.5])).toBeGreaterThan(0.5);
     }
-  });
-});
-
-describe('key pose dữ liệu', () => {
-  it('mọi pose trong content hợp lệ', () => {
-    expect(POSES.length).toBeGreaterThanOrEqual(2);
-    for (const p of POSES) expect(validatePose(p)).toEqual([]);
-  });
-
-  it('validatePose bắt lỗi dữ liệu', () => {
-    const bad: PoseDef = {
-      id: 'Bad',
-      duration: 1,
-      loop: false,
-      hit: [0.8, 0.2],
-      keys: [
-        { t: 0.1, handR: [-0.18, 0.45, 0.9] },
-        { t: 0.05, sword: [0, 0, 1], edge: [0, 0, 2], footL: [0.1, -0.05, 0] },
-      ],
-    };
-    const errs = validatePose(bad).join('\n');
-    for (const m of ['id không hợp lệ', 'hit', 'key đầu', 'ngoài tầm với', 't phải tăng', 'song song', 'nhấc âm'])
-      expect(errs).toContain(m);
-  });
-
-  it('trường thiếu giữ giá trị key trước; clip lặp nối về key đầu', () => {
-    const def = POSE.get('kiem_thu')!;
-    const keys = resolveKeys(def);
-    expect(keys[1]!.footR).toEqual(def.keys[0]!.footR);
-    expect(keys[1]!.edge).toEqual(def.keys[0]!.edge);
-    const end = samplePose(def, keys, def.duration);
-    expect(dist(end.handR!, def.keys[0]!.handR!)).toBeLessThan(1e-9);
-  });
-
-  for (const id of ['kiem_thu', 'chem_ngang']) {
-    it(`nướng ${id}: tay tới đích ở mọi key, chân chạm đất mọi khung`, () => {
-      const def = POSE.get(id)!;
-      const keys = resolveKeys(def);
-      for (const [name, rig] of rigs()) {
-        const clip = bakePose(def, rig);
-        expect(clip.name).toBe(poseClipName(id));
-        expect(clip.duration).toBe(def.duration);
-        for (const k of keys) {
-          const p = probeClip(rig, clip, k.t);
-          expect(dist(p.handR, k.handR!), `${name} t=${k.t} tay phải`).toBeLessThan(2e-3);
-          expect(dist(p.handL, k.handL!), `${name} t=${k.t} tay trái`).toBeLessThan(2e-3);
-          expect(dot(p.sword, k.sword!), `${name} t=${k.t} kiếm`).toBeGreaterThan(0.999);
-        }
-        for (let t = 0; t <= def.duration; t += 1 / 60) {
-          const p = probeClip(rig, clip, t);
-          expect(Math.abs(p.footR[1]), `${name} t=${t}`).toBeLessThan(5e-3);
-          expect(Math.abs(p.footL[1]), `${name} t=${t}`).toBeLessThan(5e-3);
-        }
-      }
-    });
-  }
-
-  it('đầu dò: thế thủ có tay trước vai; chém ngang đi phải → trước → trái', () => {
-    const rig = IkRig.from(buildMixamoFixture())!;
-    const guard = probeClip(rig, bakePose(POSE.get('kiem_thu')!, rig), 0);
-    console.log('[đầu dò] kiem_thu t=0\n' + formatProbe(guard));
-    expect(guard.handRFromShoulder[2]).toBeGreaterThan(0.25);
-    expect(guard.sword[2]).toBeGreaterThan(0.5);
-
-    const def = POSE.get('chem_ngang')!;
-    const clip = bakePose(def, rig);
-    const at = (t: number) => probeClip(rig, clip, t);
-    const wind = at(0.3);
-    const strike = at(0.42);
-    const follow = at(0.56);
-    console.log('[đầu dò] chem_ngang lấy đà t=0.30\n' + formatProbe(wind));
-    console.log('[đầu dò] chem_ngang chém t=0.42\n' + formatProbe(strike));
-    console.log('[đầu dò] chem_ngang quá đà t=0.56\n' + formatProbe(follow));
-    // Mũi kiếm quét từ bên phải-sau (−X) qua trước (+Z) sang trái (+X), lưỡi đi trước.
-    expect(wind.sword[0]).toBeLessThan(-0.5);
-    expect(strike.sword[2]).toBeGreaterThan(0.95);
-    expect(follow.sword[0]).toBeGreaterThan(0.5);
-    expect(strike.edge[0]).toBeGreaterThan(0.95);
-    expect(strike.handRFromShoulder[2]).toBeGreaterThan(0.3);
-    // Khung sát thương nằm quanh nhịp vung.
-    expect(def.hit![0]).toBeLessThanOrEqual(0.42);
-    expect(def.hit![1]).toBeGreaterThanOrEqual(0.42);
   });
 });
 
@@ -281,55 +189,10 @@ describe('ngực đúng hướng ngắm (#C75)', () => {
 
 const wrapA = (a: number) => Math.atan2(Math.sin(a), Math.cos(a));
 
-describe('hướng đảo 180°', () => {
-  it('slerpDir quét nửa vòng, luôn là vector đơn vị (kể cả gần ngược)', () => {
-    for (const b of [
-      [0, -1, 0],
-      [0.001, -1, 0],
-      [0, -1, 0.03],
-    ] as PoseVec[]) {
-      for (let u = 0; u <= 1; u += 0.05) {
-        const v = slerpDir([0, 1, 0], b, u, new THREE.Vector3(1, 0, 0));
-        expect(Math.hypot(...v)).toBeCloseTo(1, 6);
-      }
-      // Quay quanh +X: nửa đường thì mũi chỉ về trước (+Z).
-      expect(dot(slerpDir([0, 1, 0], b, 0.5, new THREE.Vector3(1, 0, 0)), [0, 0, 1])).toBeGreaterThan(0.99);
-    }
-    expect(Math.hypot(...slerpDir([0, 0, -1], [0, 0, 1], 0.5))).toBeCloseTo(1, 6);
-  });
-
-  for (const [name, k0, k1] of [
-    ['chém bổ từ trên xuống', { sword: [0, 1, 0], edge: [0, 0, 1] }, { sword: [0, -1, 0], edge: [0, 0, -1] }],
-    ['đâm từ sau ra trước (không có lưỡi)', { sword: [0, 0, -1] }, { sword: [0, 0, 1] }],
-  ] as [string, Partial<PoseDef['keys'][0]>, Partial<PoseDef['keys'][0]>][]) {
-    it(`nướng ${name}: mọi giá trị hữu hạn, mũi kiếm giữa đòn là vector đơn vị`, () => {
-      const def: PoseDef = {
-        id: 'flip',
-        duration: 0.4,
-        loop: false,
-        keys: [
-          { t: 0, handR: [-0.1, 0.3, 0.35], ...k0 },
-          { t: 0.4, ease: 'linear', ...k1 },
-        ],
-      };
-      expect(validatePose(def)).toEqual([]);
-      const rig = IkRig.from(buildMixamoFixture())!;
-      const clip = bakePose(def, rig);
-      for (const tr of clip.tracks) for (const x of tr.values) expect(Number.isFinite(x), tr.name).toBe(true);
-      const mid = samplePose(def, resolveKeys(def), 0.2);
-      expect(Math.hypot(...mid.sword!)).toBeCloseTo(1, 6);
-      if (mid.edge) expect(Math.abs(dot(mid.sword!, mid.edge))).toBeLessThan(1e-6);
-      const p = probeClip(rig, clip, 0.2);
-      expect(dot(p.sword, mid.sword!)).toBeGreaterThan(0.999);
-      expect(dot(probeClip(rig, clip, 0.4).sword, k1.sword!)).toBeGreaterThan(0.999);
-    });
-  }
-});
-
 describe('trộn với clip khác', () => {
   it('mask chia track thành thân trên/dưới không chồng nhau', () => {
     const rig = IkRig.from(buildMixamoFixture())!;
-    const clip = bakePose(POSE.get('chem_ngang')!, rig);
+    const clip = holdClip(rig, 'chem', 0.8, STRIKE);
     const up = maskClip(clip, rig, 'upper');
     const lo = maskClip(clip, rig, 'lower');
     const names = (c: THREE.AnimationClip) => c.tracks.map((t) => t.name);
@@ -341,19 +204,11 @@ describe('trộn với clip khác', () => {
     expect(names(up)).not.toContain('mixamorigHips.quaternion');
   });
 
-  it('đè thân trên: chân theo clip nền, tay theo pose', () => {
+  it('đè thân trên: chân theo clip nền, tay theo clip chiêu', () => {
     const rig = IkRig.from(buildMixamoFixture())!;
-    const pose = bakePose(POSE.get('kiem_thu')!, rig);
+    const pose = holdClip(rig, 'thu', 1, GUARD);
     // Clip nền: chân bước dài (giả lập clip chạy của Tripo).
-    const stride = bakePose(
-      {
-        id: 'stride',
-        duration: 1,
-        loop: true,
-        keys: [{ t: 0, footR: [-0.1, 0.05, 0.22], footL: [0.1, 0, -0.25], handR: [-0.3, -0.2, -0.1] }],
-      },
-      rig,
-    );
+    const stride = holdClip(rig, 'stride', 1, { footR: [-0.1, 0.05, 0.22], footL: [0.1, 0, -0.25], handR: [-0.3, -0.2, -0.1] });
     const mixer = new THREE.AnimationMixer(rig.root);
     mixer.clipAction(maskClip(stride, rig, 'lower')).play();
     mixer.clipAction(maskClip(pose, rig, 'upper')).play();
@@ -362,47 +217,37 @@ describe('trộn với clip khác', () => {
     mixer.stopAllAction();
     rig.reset();
     expect(dist(p.footR, [-0.1, 0.05, 0.22])).toBeLessThan(2e-3);
-    // Tay vẫn ở thế thủ tương đối với vai (hông không xoay như pose gốc nên so bằng khoảng cách tới vai).
+    // Tay vẫn ở thế thủ tương đối với vai (so bằng khoảng cách tới vai).
     const guard = probeClip(rig, pose, 0);
     expect(Math.abs(Math.hypot(...p.handRFromShoulder) - Math.hypot(...guard.handRFromShoulder))).toBeLessThan(2e-3);
     expect(p.handRFromShoulder[2]).toBeGreaterThan(0.2);
   });
 
-  it('additive trên tư thế nghỉ cho đúng tư thế pose', () => {
-    const rig = IkRig.from(buildMixamoFixture())!;
-    const pose = bakePose(POSE.get('chem_ngang')!, rig);
-    const add = makeAdditive(pose, rig);
-    expect(add.blendMode).toBe(THREE.AdditiveAnimationBlendMode);
-    expect(pose.blendMode).toBe(THREE.NormalAnimationBlendMode);
-    const want = probeClip(rig, pose, 0.42);
-    const got = probeClip(rig, add, 0.42);
-    expect(dist(got.handR, want.handR)).toBeLessThan(2e-3);
-    expect(dot(got.sword, want.sword)).toBeGreaterThan(0.999);
-  });
-
   it('áp lên SkinnedCharacter: thế thủ khi giao chiến, chém khi ra đòn', () => {
     const scene = buildMixamoFixture({ mesh: true });
     const rig = IkRig.from(scene)!;
-    const clips = POSES.map((p) => bakePose(p, rig));
+    const clips = [holdClip(rig, 'thu', 1, GUARD), holdClip(rig, 'chem', 0.8, STRIKE)];
     const ch = new SkinnedCharacter({
       scene,
       clips,
-      clipMap: { combatIdle: poseClipName('kiem_thu'), attack: poseClipName('chem_ngang') },
+      clipMap: { combatIdle: 'thu', attack: 'chem' },
       height: 1.75,
       refSpeed: 4,
     });
     const a: AnimState = { speed: 0, flying: false, meditating: false, dead: false, casting: false, airborne: false, combat: true };
-    for (let i = 0; i < 30; i++) ch.update(1 / 60, a);
+    for (let i = 0; i < 90; i++) ch.update(1 / 60, a);
     expect(ch.state).toBe('combatIdle');
     const guard = rig.probe();
     expect(guard.handRFromShoulder[2]).toBeGreaterThan(0.25);
+    // lớp sau mixer của SkinnedCharacter (thở, lò xo) dời hông vài mm: chân vẫn sát đất
+    expect(Math.abs(guard.footR[1])).toBeLessThan(0.015);
 
     ch.attack();
     for (let t = 0; t < 0.42; t += 1 / 60) ch.update(1 / 60, a);
     expect(ch.state).toBe('attack');
     const strike = rig.probe();
     expect(strike.sword[2]).toBeGreaterThan(0.9);
-    expect(Math.abs(strike.footR[1])).toBeLessThan(5e-3);
+    expect(Math.abs(strike.footR[1])).toBeLessThan(0.015);
     ch.dispose();
   });
 });

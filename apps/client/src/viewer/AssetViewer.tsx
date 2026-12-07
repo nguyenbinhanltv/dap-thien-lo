@@ -2,11 +2,8 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import { t } from '@dtl/content';
 import { type FrameInfo, HUMAN_HEIGHT, type LoadedInfo, ViewerScene } from './scene';
 import { fmtBytes } from './stats';
-import { poseClipName } from '../game/character/ikpose';
 import { assetBaseUrl, type Manifest } from '../game/core/assets';
-import { isBossViewer, isSkillViewer, SHOW_ALIASES, showAssetId } from '../game/core/testParams';
-import { SkillPanel } from './SkillPanel';
-import { skillForId } from './skillTiming';
+import { isBossViewer, SHOW_ALIASES, showAssetId } from '../game/core/testParams';
 import { currentSearch, urlParams } from '../base/flags';
 import { logger } from '../base/log';
 import { ASSET_BASE } from '../base/assetBase';
@@ -35,8 +32,6 @@ export function AssetViewer() {
   const [clip, setClip] = useState(0);
   const [paused, setPaused] = useState(false);
   const [speed, setSpeed] = useState(1);
-  const [skillId, setSkillId] = useState('');
-  const skillMode = isSkillViewer(currentSearch());
   const bossMode = isBossViewer(currentSearch());
   const [bossIds, setBossIds] = useState<string[]>([]);
   const [bossId, setBossId] = useState('');
@@ -89,45 +84,6 @@ export function AssetViewer() {
             v.setHuman(true);
             await load(() => v.loadUrl(assetBaseUrl() + man.assets[id]!.file), id);
           })().catch((e) => setError(t('viewer.err.load', { name: 'boss', msg: e instanceof Error ? e.message : String(e) })));
-          return;
-        }
-        if (skillMode) {
-          // ?show=skill&id=<chiêu|pose>[&model=char]: rig mẫu (hoặc model người chơi thật) chạy pose của chiêu.
-          const id = skillForId(params.get('id') ?? '')?.id ?? 'skl_phi_kiem';
-          setSkillId(id);
-          // Người chuẩn che khung nhìn bên: ẩn mặc định ở trang chiêu (bật lại ở ô «Người chuẩn»).
-          v.setHuman(false);
-          setOpts((o) => ({ ...o, human: false }));
-          const real = params.get('model');
-          void load(async () => {
-            if (!real) return v.loadPoseFixture();
-            const key = SHOW_ALIASES[real] ?? real;
-            const res = await fetch(`${assetBaseUrl()}manifest.json`, { cache: 'no-cache' });
-            if (!res.ok) throw new Error(`HTTP ${res.status} manifest.json`);
-            const a = ((await res.json()) as Manifest).assets[key];
-            if (!a) throw new Error(`manifest.json: ${key}?`);
-            return v.loadUrl(assetBaseUrl() + a.file);
-          }, real ?? 'mixamo_fixture');
-          return;
-        }
-        if (!file && v.poseMode) {
-          // ?pose=<id>[&t=giây]: rig mẫu chạy pose; chọn sẵn clip và dừng ở khung t nếu có.
-          let i = 0;
-          const t = Number(params.get('t'));
-          const seek = params.has('t') && Number.isFinite(t);
-          void load(async () => {
-            const res = v.loadPoseFixture();
-            i = Math.max(
-              0,
-              res.clips.findIndex((c) => c.name === poseClipName(params.get('pose') ?? '')),
-            );
-            v.playClip(i);
-            if (seek) v.seek(t);
-            return res;
-          }, 'mixamo_fixture').then(() => {
-            setClip(i);
-            setPaused(seek);
-          });
           return;
         }
         const show = file ? null : showAssetId(currentSearch());
@@ -195,12 +151,6 @@ export function AssetViewer() {
   };
 
   const s = info?.stats;
-  const pickSkill = (id: string) => {
-    setSkillId(id);
-    const u = new URL(location.href);
-    u.searchParams.set('id', id);
-    history.replaceState(null, '', u);
-  };
   return (
     <div
       className="viewer"
@@ -232,10 +182,6 @@ export function AssetViewer() {
               ))}
             </select>
           </label>
-        )}
-
-        {skillMode && viewer && info && skillId && (
-          <SkillPanel viewer={viewer} skillId={skillId} onPick={pickSkill} clips={info.clips.map((c) => c.name)} />
         )}
 
         {info && s && (

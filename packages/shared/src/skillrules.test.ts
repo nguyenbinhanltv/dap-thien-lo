@@ -12,7 +12,6 @@ import {
   WORLD_MARGIN,
   type ComboDef,
   type MoveState,
-  type PoseDef,
   type SkillDef,
 } from './index';
 import { groundAt, TEST_FLAT } from './testTerrain';
@@ -30,12 +29,10 @@ const SK: SkillDef = {
   mp: 0,
   power: 1,
   fx: 'f',
-  pose: 'p',
   hitAt: [0.26],
   windup: 0.2,
   recovery: 0.54,
 };
-const POSE: PoseDef = { id: 'p', duration: 0.8, loop: false, hit: [0.26, 0.42], keys: [] };
 const state = (x: number, z: number): MoveState => ({ x, y: groundAt(x, z), z, vy: 0, grounded: true, flying: false });
 
 describe('thời gian chiêu', () => {
@@ -135,31 +132,29 @@ describe('lướt', () => {
 
 describe('validateSkillRules', () => {
   it('chiêu hợp lệ không lỗi', () => {
-    expect(validateSkillRules(SK, POSE)).toEqual([]);
+    expect(validateSkillRules(SK)).toEqual([]);
   });
   it('bắt các lỗi', () => {
-    expect(validateSkillRules({ ...SK, hitAt: undefined }, POSE).join()).toMatch(/thiếu hitAt/);
-    expect(validateSkillRules({ ...SK, hitAt: [0.5] }, POSE).join()).toMatch(/lệch hit\[0\]/);
-    expect(validateSkillRules({ ...SK, hitAt: [0.26, 0.2] }, POSE).join()).toMatch(/tăng dần/);
-    expect(validateSkillRules({ ...SK, windup: 0.5 }, POSE).join()).toMatch(/windup/);
-    expect(validateSkillRules({ ...SK, recovery: 0.2 }, POSE).join()).toMatch(/recovery/);
-    expect(validateSkillRules({ ...SK, castType: 'channel' }, POSE).join()).toMatch(/chưa được server hỗ trợ/);
-    expect(validateSkillRules({ ...SK, castType: 'cast' }, POSE).join()).toMatch(/cast > 0/);
-    expect(validateSkillRules({ ...SK, combo: { window: 2, hits: [] } }, POSE).join()).toMatch(/combo cần/);
+    expect(validateSkillRules({ ...SK, hitAt: [] }).join()).toMatch(/hitAt rỗng/);
+    expect(validateSkillRules({ ...SK, hitAt: [0.26, 0.2] }).join()).toMatch(/tăng dần/);
+    expect(validateSkillRules({ ...SK, windup: 0.5 }).join()).toMatch(/windup/);
+    expect(validateSkillRules({ ...SK, recovery: 5 }).join()).toMatch(/recovery = .* quá GCD/);
+    expect(validateSkillRules({ ...SK, castType: 'channel' }).join()).toMatch(/chưa được server hỗ trợ/);
+    expect(validateSkillRules({ ...SK, castType: 'cast' }).join()).toMatch(/cast > 0/);
+    expect(validateSkillRules({ ...SK, combo: { window: 2, hits: [] } }).join()).toMatch(/combo cần/);
     expect(
       validateSkillRules(
-        { ...SK, kind: 'dash', cd: 2, dash: { dist: 8, dir: 'back' }, pose: undefined, hitAt: undefined },
-        undefined,
+        { ...SK, kind: 'dash', cd: 2, dash: { dist: 8, dir: 'back' }, hitAt: undefined },
       ).join(),
     ).toMatch(/hồi chiêu ≥ 8/);
-    expect(validateSkillRules({ ...SK, kind: 'dash' }, POSE).join()).toMatch(/cần trường dash/);
-    expect(validateSkillRules({ ...SK, hitAt: [0.26, 2] }, POSE).join()).toMatch(/0–GCD/);
-    expect(validateSkillRules({ ...SK, power: 0, combo: { window: 2, hits: [{ power: 1, hitAt: 0.2 }] } }, POSE).join()).toMatch(
+    expect(validateSkillRules({ ...SK, kind: 'dash' }).join()).toMatch(/cần trường dash/);
+    expect(validateSkillRules({ ...SK, hitAt: [0.26, 2] }).join()).toMatch(/0–GCD/);
+    expect(validateSkillRules({ ...SK, power: 0, combo: { window: 2, hits: [{ power: 1, hitAt: 0.2 }] } }).join()).toMatch(
       /power > 0/,
     );
-    expect(validateSkillRules({ ...SK, cast: 1.5, combo: { window: 2, hits: [{ power: 1, hitAt: 0.2 }] } }, POSE).join()).toMatch(
+    expect(validateSkillRules({ ...SK, cast: 1.5, combo: { window: 2, hits: [{ power: 1, hitAt: 0.2 }] } }).join()).toMatch(
       /chiêu niệm chưa hỗ trợ/,
     );
-    expect(validateSkillRules({ ...SK, dash: { dist: 8, dir: 'back' } }, POSE).join()).toMatch(/chỉ dùng với kind/);
+    expect(validateSkillRules({ ...SK, dash: { dist: 8, dir: 'back' } }).join()).toMatch(/chỉ dùng với kind/);
   });
 });

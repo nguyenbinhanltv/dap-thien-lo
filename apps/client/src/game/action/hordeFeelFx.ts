@@ -4,11 +4,10 @@
 // là Biển Quái: chế độ chơi tay mặc định không tải file này. Chỉ là trình bày ở máy mình.
 import type { HordePlan, HordeSim } from '@dtl/shared';
 import { SKILL } from '@dtl/content';
-import { FLAGS } from '../../base/flags';
 import { groundAt } from '../../base/levelCtx';
 import { CritThreads } from '../../render/crowd/critThreads';
 import { sfx } from '../audio/audio';
-import { poseOf } from '../combat/skillPose';
+import { moveOf } from '../combat/skillPose';
 import { MOVE_MIN } from '../character/states';
 import { v4KeyOf } from '../character/tripoV4';
 import type { PerformOpts } from '../character/view';
@@ -66,7 +65,6 @@ export class HordeFeelFx {
   private swingAt = -1;
   private swingN = 0;
   private castLeft = 0;
-  private castPose: string | undefined;
   /** Tùy chọn `perform` của nhát vung (dùng lại; `startPerform` chép trường ngay nên không giữ tham chiếu). */
   private readonly swingOpts: PerformOpts = { combo: 0, skill: 'skl_phi_kiem', lunge: true };
   /** Khựng hình thuần hình: sân khấu đọc `stopDt` mỗi khung. */
@@ -121,7 +119,6 @@ export class HordeFeelFx {
     this.swingAt = -1;
     this.swingN = 0;
     this.castLeft = 0;
-    this.castPose = undefined;
     this.threads.clear();
     this.stop.clear();
     this.endSlow();
@@ -129,30 +126,30 @@ export class HordeFeelFx {
 
   /**
    * Một nhát vung theo nhịp bắn của Biển Quái. Bỏ qua khi động tác chiêu (có `timing`) hoặc clip chiêu vừa ra còn đang diễn, hoặc nhát trước
-   * chưa qua khóa chuỗi. Model không có pose đòn thường thì lùi về `attack()` (clip cả thân) như cũ.
+   * chưa qua khóa chuỗi. Model không có động tác đòn thường thì lùi về `attack()` (clip cả thân) như cũ.
    */
   private swing(): void {
     const m = this.eng.ents?.players.get(this.eng.sid)?.model;
     if (!m) return;
     const now = performance.now() / 1000;
-    if (this.castLeft > 0 || m.performClock?.() || (this.castPose && m.performing?.(this.castPose))) return;
+    if (this.castLeft > 0 || m.performClock?.()) return;
     if (this.swingAt >= 0 && now - this.swingAt < SWING_CHAIN_SEC) return;
     if (this.swingAt < 0 || now - this.swingAt > SWING_RESET_SEC) this.swingN = 0;
     const n = this.swingN % 3;
-    const pose = SWING_SKILL?.pose && m.perform ? poseOf(SWING_SKILL, n, this.eng.methodOfPlayer(this.eng.sid)) : undefined;
+    const move = SWING_SKILL && m.perform ? moveOf(SWING_SKILL, n) : undefined;
     // không truyền `timing`: nhịp Biển Quái đã có tiếng / khựng / VFX riêng, sự kiện chiêu (windup/hit) của động tác sẽ phát trùng
     const o = this.swingOpts;
     o.combo = n;
-    // đang chạy: thân đã đi theo mô phỏng, không lao thân tới thêm (lớp `lungeBody` của bộ kt tắt luôn dáng nghiêng chạy ~0,9 s mỗi nhát)
+    // đang chạy: thân đã đi theo mô phỏng, không lao thân tới thêm (lớp `lungeBody` tắt luôn dáng nghiêng chạy ~0,9 s mỗi nhát)
     o.lunge = this.eng.speed <= MOVE_MIN;
-    if (pose && m.perform!(pose, o)) {
-      if (!m.performing?.(pose)) return; // bay / trên không / chết: không phát gì
+    if (move && m.perform!(move, o)) {
+      if (!m.performing?.(move)) return; // bay / trên không / chết: không phát gì
     } else m.attack();
     this.swingAt = now;
     this.swingN = n + 1;
   }
 
-  /** Cue `cast` của mình: giữ chỗ cho động tác chiêu (clip `pose_kt_*` qua `clipApi`, hoặc perform) để nhát vung kế không cắt ngang. */
+  /** Cue `cast` của mình: giữ chỗ cho clip chiêu (Tripo, qua `clipApi.castClipOf`) để nhát vung kế không cắt ngang. */
   private noteCasts(cues: readonly Cue[]): void {
     // clip chiêu đã chạy thêm một khung animation (khung trước của mình)
     if (this.castLeft > 0) this.castLeft = Math.max(0, this.castLeft - this.eng.selfAnimDt);
@@ -162,8 +159,7 @@ export class HordeFeelFx {
       const def = SKILL.get(c.skill);
       const path = this.link.path() ?? 'kiem_tu';
       const g = v4KeyOf(path === 'tuyet_thuc' ? 'lt' : this.eng.me()?.g === 'f' ? 'f' : 'm');
-      this.castLeft = castHoldSec(c.skill, path, g, !!def?.ult, FLAGS.animx);
-      this.castPose = def?.pose ? poseOf(def, 0, this.eng.methodOfPlayer(this.eng.sid)) : undefined;
+      this.castLeft = castHoldSec(c.skill, path, g, !!def?.ult);
     }
   }
 

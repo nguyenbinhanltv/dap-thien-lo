@@ -1,92 +1,45 @@
-import * as THREE from 'three/webgpu';
 import { describe, expect, it, vi } from 'vitest';
-import { POSE, POSES, SKILLS } from '@dtl/content';
-import { GCD, POSE_CAST, POSE_FLY, type PoseVec, validateSkillPose } from '@dtl/shared';
-import { bakePose, IkRig, poseClipName, probeClip } from './ikpose';
-import { buildMixamoFixture } from './mixamoFixture';
-import { bakePoseLibrary } from './poseLib';
+import { SKILLS } from '@dtl/content';
+import { IkRig, type PoseVec, probeClip } from './ikpose';
+import { buildMixamoFixture, fixtureMoves, holdClip } from './mixamoFixture';
+import { BASIC_HIT } from './skillClips';
 import { overlayWeight, SkinnedCharacter } from './skinned';
 import type { AnimState, CharacterView } from './view';
-import { FX_LEAD, releaseAt, SkillPoses } from '../combat/skillPose';
+import { FX_LEAD, moveOf, releaseAt, SkillPoses } from '../combat/skillPose';
 
 const dist = (a: PoseVec, b: PoseVec) => Math.hypot(a[0] - b[0], a[1] - b[1], a[2] - b[2]);
 const STILL: AnimState = { speed: 0, flying: false, meditating: false, dead: false, casting: false, airborne: false };
 const RUN: AnimState = { ...STILL, speed: 6 };
 
-describe('động tác 6 chiêu (dữ liệu)', () => {
-  it('mỗi chiêu có pose riêng, một lần, ≤ GCD, có nhịp chuẩn bị và ≥ 5 key', () => {
-    for (const s of SKILLS) expect(validateSkillPose(s.id, s.pose, POSE, GCD), s.id).toEqual([]);
-    expect(new Set(SKILLS.map((s) => s.pose)).size).toBe(SKILLS.length);
-    expect(validateSkillPose('x', 'kiem_thu', POSE, GCD).join()).toMatch(/một lần/);
-    expect(validateSkillPose('x', 'khong_co', POSE, GCD).join()).toMatch(/không có/);
-    expect(validateSkillPose('x', 'chem_ngang', POSE, 0.5).join()).toMatch(/quá GCD/);
-  });
-
-  it('ngự kiếm và niệm chú là clip lặp', () => {
-    expect(POSE.get(POSE_FLY)?.loop).toBe(true);
-    expect(POSE.get(POSE_CAST)?.loop).toBe(true);
-  });
-
-  it('đầu dò mọi khung: chân chạm đất, lúc ra đòn tay trước vai; các chiêu khác nhau rõ', () => {
-    const rig = IkRig.from(buildMixamoFixture())!;
-    const atRelease: { id: string; hR: PoseVec; hL: PoseVec; sword: PoseVec }[] = [];
-    for (const s of SKILLS) {
-      const def = POSE.get(s.pose!)!;
-      const clip = bakePose(def, rig);
-      for (let t = 0; t <= def.duration; t += 0.05) {
-        const p = probeClip(rig, clip, t);
-        // Không nhảy: hai chân luôn chạm đất (sai số IK/nội suy dưới 1 cm).
-        expect(Math.abs(p.footR[1]), `${def.id} t=${t}`).toBeLessThan(0.01);
-        expect(Math.abs(p.footL[1]), `${def.id} t=${t}`).toBeLessThan(0.01);
-      }
-      const r = probeClip(rig, clip, def.hit![0] + 0.04);
-      // Lúc ra đòn ít nhất một tay ở trước vai (đánh/kết ấn về phía trước, không giấu sau lưng).
-      expect(Math.max(r.handRFromShoulder[2], r.handLFromShoulder[2]), def.id).toBeGreaterThan(0.08);
-      atRelease.push({ id: def.id, hR: r.handR, hL: r.handL, sword: r.sword });
+describe('động tác perform của chiêu (07/12: chỉ đòn thường, clip Tripo)', () => {
+  it('chuỗi đòn thường → phi_kiem / phi_kiem_2 / phi_kiem_3; chiêu khác không có động tác (sân khấu phát clip mượn qua clipApi)', () => {
+    const phi = SKILLS.find((s) => s.id === 'skl_phi_kiem')!;
+    expect([0, 1, 2, 3].map((n) => moveOf(phi, n))).toEqual(['phi_kiem', 'phi_kiem_2', 'phi_kiem_3', 'phi_kiem']);
+    expect(moveOf(phi)).toBe('phi_kiem');
+    expect(releaseAt(phi)).toBe(BASIC_HIT);
+    for (const s of SKILLS.filter((x) => !x.combo)) {
+      expect(moveOf(s), s.id).toBeUndefined();
+      expect(releaseAt(s), s.id).toBe(0);
     }
-    // Mỗi cặp chiêu khác nhau ít nhất 12 cm ở một tay lúc ra đòn, hoặc kiếm lệch hướng trên 30°.
-    for (let i = 0; i < atRelease.length; i++)
-      for (let j = i + 1; j < atRelease.length; j++) {
-        const a = atRelease[i]!;
-        const b = atRelease[j]!;
-        const diff = Math.max(dist(a.hR, b.hR), dist(a.hL, b.hL));
-        const ang = Math.acos(Math.min(1, a.sword[0] * b.sword[0] + a.sword[1] * b.sword[1] + a.sword[2] * b.sword[2]));
-        expect(diff > 0.12 || ang > Math.PI / 6, `${a.id} ~ ${b.id}`).toBe(true);
-      }
   });
 });
 
-/** Nhân vật fixture có clip nền: đứng (tư thế nghỉ tay buông) và chạy (bước dài). */
+/** Đòn thường giả (thay clip `attack` Tripo đã cắt): tay phải đâm về trước, tấn bộ rộng; khung trúng `BASIC_HIT`. */
+const STRIKE_FOOT_R: PoseVec = [-0.25, 0, 0.2];
+
+/** Nhân vật fixture có clip nền: đứng (tư thế nghỉ tay buông) và chạy (bước dài), cùng thư viện động tác đòn thường. */
 function makeChar() {
   const scene = buildMixamoFixture({ mesh: true });
   const rig = IkRig.from(scene)!;
-  const lib = bakePoseLibrary(scene, POSES)!;
-  // Test dùng chung một cảnh cho thư viện và nhân vật: nướng trước mọi pose chiêu (nướng lười sẽ đặt lại xương giữa chừng).
-  for (const p of POSES) lib.get(p.id);
-  const idle = bakePose(
-    { id: 'idle', duration: 1, loop: true, keys: [{ t: 0, handR: [-0.25, -0.05, 0.02], handL: [0.25, -0.05, 0.02] }] },
-    rig,
-    { name: 'idle' },
-  );
-  const run = bakePose(
-    {
-      id: 'run',
-      duration: 1,
-      loop: true,
-      keys: [{ t: 0, footR: [-0.1, 0.05, 0.3], footL: [0.1, 0, -0.3], handR: [-0.3, -0.1, -0.15], handL: [0.3, -0.1, 0.15] }],
-    },
-    rig,
-    { name: 'run' },
-  );
-  const ch = new SkinnedCharacter({
-    scene,
-    clips: [idle, run],
-    clipMap: { idle: 'idle', run: 'run', fly: poseClipName(POSE_FLY), cast: poseClipName(POSE_CAST) },
-    height: 1.75,
-    refSpeed: 5,
-    poses: lib,
+  const idle = holdClip(rig, 'idle', 1, { handR: [-0.25, -0.05, 0.02], handL: [0.25, -0.05, 0.02] });
+  const run = holdClip(rig, 'run', 1, { footR: [-0.1, 0.05, 0.3], footL: [0.1, 0, -0.3], handR: [-0.3, -0.1, -0.15], handL: [0.3, -0.1, 0.15] });
+  const atk = (id: string, duration: number) => ({
+    def: { id, duration, hit: [BASIC_HIT, BASIC_HIT + 0.16] as [number, number] },
+    clip: holdClip(rig, `move_${id}`, duration, { footR: STRIKE_FOOT_R, footL: [0.2, 0, -0.15], handR: [-0.05, 0.35, 0.5], handL: [0.3, 0, 0.1] }),
   });
-  return { ch, rig, lib };
+  const moves = fixtureMoves(rig, [atk('phi_kiem', 0.8), atk('phi_kiem_2', 0.8), atk('phi_kiem_3', 1)]);
+  const ch = new SkinnedCharacter({ scene, clips: [idle, run], clipMap: { idle: 'idle', run: 'run' }, height: 1.75, refSpeed: 5, moves });
+  return { ch, rig, moves };
 }
 
 const step = (ch: SkinnedCharacter, a: AnimState, secs: number) => {
@@ -94,41 +47,41 @@ const step = (ch: SkinnedCharacter, a: AnimState, secs: number) => {
 };
 
 describe('SkinnedCharacter.perform', () => {
-  it('trọng số đè: mixer lấy trung bình nên b/(1−b) cho đúng b phần pose', () => {
+  it('trọng số đè: mixer lấy trung bình nên b/(1−b) cho đúng b phần động tác', () => {
     for (const b of [0.1, 0.5, 0.9]) expect(overlayWeight(b) / (1 + overlayWeight(b))).toBeCloseTo(b, 6);
     expect(overlayWeight(0)).toBe(0);
     expect(overlayWeight(1)).toBeGreaterThan(100);
   });
 
-  it('đứng yên: cả người theo pose lúc ra đòn', () => {
-    const { ch, rig, lib } = makeChar();
+  it('đứng yên: cả người theo động tác lúc ra đòn', () => {
+    const { ch, rig, moves } = makeChar();
     step(ch, STILL, 0.3);
-    const def = POSE.get('kiem_khi_tram')!;
-    expect(ch.perform('kiem_khi_tram')).toBe(true);
-    expect(ch.performing('kiem_khi_tram')).toBe(true);
-    const n = Math.round(def.hit![0] * 60);
+    const def = moves.get('phi_kiem_3')!.def;
+    expect(ch.perform('phi_kiem_3')).toBe(true);
+    expect(ch.performing('phi_kiem_3')).toBe(true);
+    const n = Math.round((def.hit![0] + 0.2) * 60);
     for (let i = 0; i < n; i++) ch.update(1 / 60, STILL);
     const got = rig.probe();
-    const want = probeClip(rig, lib.get('kiem_khi_tram')!.full, n / 60);
+    const want = probeClip(rig, moves.get('phi_kiem_3')!.full, n / 60);
     expect(dist(got.handR, want.handR)).toBeLessThan(0.02);
     expect(dist(got.footR, want.footR)).toBeLessThan(0.02);
     // Hết clip thì về nền.
     step(ch, STILL, def.duration);
-    expect(ch.performing('kiem_khi_tram')).toBe(false);
+    expect(ch.performing('phi_kiem_3')).toBe(false);
     expect(dist(rig.probe().handR, [-0.25, -0.05, 0.02])).toBeLessThan(0.02);
     ch.dispose();
   });
 
-  it('đang chạy: chân theo clip chạy, tay theo pose', () => {
-    const { ch, rig, lib } = makeChar();
+  it('đang chạy: chân theo clip chạy, tay theo động tác', () => {
+    const { ch, rig, moves } = makeChar();
     step(ch, RUN, 0.4);
     ch.perform('phi_kiem');
-    const t = POSE.get('phi_kiem')!.hit![0];
+    const t = BASIC_HIT + 0.2;
     step(ch, RUN, t);
     const got = rig.probe();
     expect(dist(got.footR, [-0.1, 0.05, 0.3])).toBeLessThan(0.02);
-    const want = probeClip(rig, lib.get('phi_kiem')!.upper, t);
-    // Thân trên theo pose so với vai (hông không xoay như pose gốc).
+    const want = probeClip(rig, moves.get('phi_kiem')!.upper, t);
+    // Thân trên theo động tác so với vai.
     expect(Math.abs(Math.hypot(...got.handLFromShoulder) - Math.hypot(...want.handLFromShoulder))).toBeLessThan(0.02);
     ch.dispose();
   });
@@ -145,42 +98,33 @@ describe('SkinnedCharacter.perform', () => {
       expect(ch.performing('phi_kiem')).toBe(false);
     }
     step(ch, STILL, 0.3);
-    ch.perform('thien_kiem_vu');
+    ch.perform('phi_kiem_3');
     step(ch, STILL, 0.1);
-    expect(ch.performing('thien_kiem_vu')).toBe(true);
+    expect(ch.performing('phi_kiem_3')).toBe(true);
     step(ch, { ...STILL, airborne: true }, 0.15);
-    expect(ch.performing('thien_kiem_vu')).toBe(false);
+    expect(ch.performing('phi_kiem_3')).toBe(false);
     ch.dispose();
   });
 
   it('xếp lịch rồi hủy trước lúc ra đòn (chú bị phá)', () => {
     const { ch } = makeChar();
     step(ch, STILL, 0.1);
-    ch.perform('loi_dinh', { delay: 0.5 });
-    expect(ch.performing('loi_dinh')).toBe(true);
+    ch.perform('phi_kiem_3', { delay: 0.5 });
+    expect(ch.performing('phi_kiem_3')).toBe(true);
     step(ch, STILL, 0.3);
     ch.cancelPerform();
     step(ch, STILL, 0.5);
-    expect(ch.performing('loi_dinh')).toBe(false);
+    expect(ch.performing('phi_kiem_3')).toBe(false);
     // Hủy sau lúc ra đòn thì để chạy hết.
-    ch.perform('loi_dinh');
-    step(ch, STILL, releaseAt(SKILLS.find((s) => s.pose === 'loi_dinh')) + 0.05);
+    ch.perform('phi_kiem_3');
+    step(ch, STILL, BASIC_HIT + 0.05);
     ch.cancelPerform();
     step(ch, STILL, 0.2);
-    expect(ch.performing('loi_dinh')).toBe(true);
+    expect(ch.performing('phi_kiem_3')).toBe(true);
     ch.dispose();
   });
 
-  it('bay và niệm chú dùng clip nướng từ pose', () => {
-    const { ch } = makeChar();
-    step(ch, { ...STILL, flying: true }, 0.3);
-    expect(ch.actionOf(poseClipName(POSE_FLY))?.isRunning()).toBe(true);
-    step(ch, { ...STILL, casting: true }, 0.3);
-    expect(ch.actionOf(poseClipName(POSE_CAST))?.isRunning()).toBe(true);
-    ch.dispose();
-  });
-
-  it('pose không có trong thư viện thì trả false (gọi attack thay)', () => {
+  it('động tác không có trong thư viện thì trả false (gọi attack thay)', () => {
     const { ch } = makeChar();
     expect(ch.perform('khong_co')).toBe(false);
     ch.dispose();
@@ -223,29 +167,31 @@ describe('SkillPoses (khớp động tác với FX)', () => {
     expect(calls.length).toBe(2);
   });
 
-  it('người khác: bắt đầu gần lúc ra đòn; model khối thì attack()', () => {
+  it('người khác: bắt đầu gần lúc ra đòn; chiêu không có động tác hoặc model khối thì attack()', () => {
     const sp = new SkillPoses();
     const { m, calls } = fake();
-    expect(sp.onFx('slash', m, false, 0)).toBe(0);
-    const slash = SKILLS.find((s) => s.fx === 'slash')!;
-    expect(calls[0]!.pose).toBe(slash.pose);
-    expect(calls[0]!.o?.from).toBeCloseTo(releaseAt(slash) - FX_LEAD, 6);
+    expect(sp.onFx('sword', m, false, 0)).toBe(0);
+    expect(calls[0]!.pose).toBe('phi_kiem');
+    expect(calls[0]!.o?.from).toBeCloseTo(releaseAt(phi) - FX_LEAD, 6);
+    // chiêu thường (không chuỗi): không có động tác perform, model gọi attack() (sân khấu đè clip mượn qua clipApi)
+    sp.onFx('slash', m, false, 0);
+    expect(calls).toHaveLength(1);
+    expect(m.attack).toHaveBeenCalledTimes(1);
     const block = { attack: vi.fn() } as unknown as CharacterView;
     sp.onFx('rain', block, false, 0);
     sp.onFx('heal', block, false, 0);
     expect(block.attack).toHaveBeenCalledTimes(1);
   });
 
-  it('niệm chú: xếp lịch động tác chém để ra đòn đúng lúc niệm xong; FX tới thì không phát lại', () => {
+  it('niệm chú: chiêu niệm không có động tác perform nên không xếp lịch; FX tới thì attack(); chú phá thì hủy', () => {
     const sp = new SkillPoses();
     const { m, calls } = fake();
     const thunder = SKILLS.find((s) => s.cast > 0)!;
-    // Thời lượng lấy theo server (vd. đã giảm thời gian niệm), chiêu theo id chứ không đoán theo thời lượng.
     sp.onCast(m, thunder.id, 1.2);
-    expect(calls[0]!.pose).toBe(thunder.pose);
-    expect(calls[0]!.o?.delay).toBeCloseTo(1.2 - releaseAt(thunder), 6);
+    expect(calls.length).toBe(0);
     sp.onFx(thunder.fx, m, false, 0);
-    expect(calls.length).toBe(1);
+    expect(calls.length).toBe(0);
+    expect(m.attack).toHaveBeenCalledTimes(1);
     sp.onCastEnd(m);
     expect(m.cancelPerform).toHaveBeenCalled();
   });
@@ -307,15 +253,13 @@ describe('SkillPoses (khớp động tác với FX)', () => {
     expect(r[4]).toBe(0);
   });
 
-  it('FX của người khác mang đòn thứ n; chiêu niệm không có timing từ lúc bấm', () => {
+  it('FX của người khác mang đòn thứ n', () => {
     const sp = new SkillPoses();
     const { m, calls } = fake();
     sp.onFx('sword', m, false, 0, { n: 2, gap: 5 });
+    expect(calls[0]!.pose).toBe('phi_kiem_3');
     expect(calls[0]!.o?.combo).toBe(2);
     expect(calls[0]!.o?.from).toBeGreaterThan(0);
-    const loi = SKILLS.find((s) => s.fx === 'thunder')!;
-    sp.onCast(m, loi.id, 1.5);
-    expect(calls[1]!.o?.timing).toBeUndefined();
   });
 });
 
@@ -346,17 +290,5 @@ describe('dự đoán theo trạng thái thật của model', () => {
       expect(sp.holdLeft(1050)).toBe(0);
       ch.dispose();
     }
-  });
-});
-
-describe('chi phí', () => {
-  it('nướng thư viện pose cho một rig', () => {
-    const scene = buildMixamoFixture();
-    const t0 = performance.now();
-    const lib = bakePoseLibrary(scene, POSES)!;
-    const ms = performance.now() - t0;
-    console.info(`[perf] nướng ${lib.size} pose: ${ms.toFixed(1)}ms`);
-    expect(lib.size).toBe(POSES.length);
-    expect(new THREE.Vector3().copy(scene.position).length()).toBe(0);
   });
 });

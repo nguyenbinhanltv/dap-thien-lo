@@ -1,26 +1,26 @@
 // Nhân vật v4 (Tripo, `?chr=v4`): hai model Tripo 78 xương do người dùng sinh (nam `chr_v4_nam`, nữ `chr_v4_nu`) + thư viện clip chung `anim_tripo_v4`.
-// Dựng bằng cùng bộ máy với người chơi dạng `SkinnedPlayer` (clip nền theo `ClipMap`, động tác chiêu IK qua `withPoses`, kiếm lưng/tay, vệt kiếm), chỉ khác:
-//  - clip nền (đứng, thủ thế, đi, chạy, trúng đòn, chết, lướt) lấy từ clip Tripo;
-//  - ba đòn thường của kiếm tu (`phi_kiem`, `_2`, `_3`) dùng clip Tripo `attack`/`attack_2`/`attack_3` đã cắt + đổi nhịp cho khung trúng rơi đúng `hitAt` của dữ liệu chiêu;
-//  - chiêu khác (kể cả giọng công pháp khác) vẫn là pose IK của K-5 (xương Tripo đã có trong bảng tên của `IkRig`);
+// Dựng bằng cùng bộ máy với người chơi dạng `SkinnedPlayer` (clip nền theo `ClipMap`, kiếm lưng/tay, vệt kiếm). MỌI animation là clip Tripo (07/12: đã gỡ
+// pose IK `pose_*`, bộ kt `?animx` và dữ liệu packages/content/data/poses):
+//  - clip nền (đứng, thủ thế, đi, chạy, trúng đòn, chết, lướt) từ thư viện Tripo; clip riêng của model (Kiếm tu nữ `kt_*`, nam low-poly `kt_idle`) thay
+//    clip chung cùng vai khi thư viện có (`OWN_STATE_CLIPS`);
+//  - ba đòn thường (`perform('phi_kiem' | '_2' | '_3')`) là clip Tripo `attack`/`attack_2`/`attack_3` đã cắt + đổi nhịp cho khung trúng rơi đúng `hitAt`;
+//  - chiêu, tuyệt chiêu, lướt, vào sân, thắng phát qua `playClip` (sân khấu: `idle/clipApi.ts`; bảng clip + clip mượn tạm: `skillClips.ts`);
 //  - một trang phục duy nhất mỗi giới (từ 01/12): không có bộ khác, tủ đồ hay nhuộm.
 // Quy trình đưa clip mới vào: docs/handbook/chr-v4.md.
 import * as THREE from 'three/webgpu';
 import { clone as cloneSkinned } from 'three/addons/utils/SkeletonUtils.js';
-import type { PoseDef } from '@dtl/shared';
-import { POSE } from '@dtl/content';
 import { type AssetCache, type AssetHandle, assets } from '../core/assets';
 import { adoptGltfMaterials, rimLight } from '../../render/materials/world';
 import { tmHurtInk } from '../../render/style/thuymac/hurt';
 import { markVfxMask } from '../../render/post';
 import { FLAGS } from '../../base/flags';
 import { logger } from '../../base/log';
-import { bakePose, IkRig, maskClip, poseClipName } from './ikpose';
-import { fitPoseToHit, libraryClips, type PoseClips, type PoseLibrary, withPoses } from './poseLib';
-import { KT_OVERLAP, LT_OVERLAP, type OverlapDef, OverlapSecondary } from './overlap';
-import { BODY_CLIPS, type BodyOffset, ANIM_BODY, ANIM_CHEST, chestAim, KT_LUNGE, lungeBody, runBody, runLean, RUN_LEAN_BONES } from './ktBody';
+import { IkRig } from './ikpose';
+import { type MoveClips, type MoveLibrary, moveOfClip } from './moveLib';
+import { BASIC_HIT, BASIC_MOVES, OWN_STATE_CLIPS } from './skillClips';
+import { KT_OVERLAP, LT_OVERLAP, OverlapSecondary } from './overlap';
+import { type BodyOffset, ANIM_BODY, ANIM_CHEST, chestAim, KT_LUNGE, lungeBody, runBody, runLean, RUN_LEAN_BONES } from './ktBody';
 import { ANIM_LAYERS, type LayerRead, putLayer } from './animLayers';
-import { FLIGHTS, type FlightPlan, swordMatrix, swordPose, type SwordPose } from './swordFlight';
 import { type PlayerLook, SkinnedPlayer } from './playerSkins';
 import type { SkinnedOpts } from './skinned';
 import type { AnimState, ClipOpts, PerformOpts } from './view';
@@ -75,72 +75,9 @@ const CLIPS_BY = { m: CLIP_INFO.clips.nam, f: CLIP_INFO.clips.nu, lt: CLIP_INFO.
 export const clipsOf = (g: V4Key): Record<string, ClipMeta> => CLIPS_BY[g];
 export const CLIPS = CLIPS_BY.m;
 
-/** Đòn thường kiếm tu: id pose (giọng gốc) → clip Tripo (bộ quyền Thể tu `fist_*` và clip niệm hướng pháp `cast*` đã gỡ 07/12). */
-export const V4_BASIC_POSES: Readonly<Record<string, string>> = {
-  phi_kiem: 'attack',
-  phi_kiem_2: 'attack_2',
-  phi_kiem_3: 'attack_3',
-};
-
 /**
- * Bộ animation Tu Tiên của Kiếm tu nam (kế hoạch `anim-tutien`, tắt bằng `?animx=0`): clip `kt_*` dựng pose-to-pose bằng IK (packages/content/data/poses/kt_*.json, không phụ thuộc
- * khung quay xương của asset). Nền đứng thay clip Tripo; clip chiêu phát qua `playClip` (sân khấu idle, `idleClips.ts`); đòn thường `phi_kiem` thay bằng `kt_atk1`.
- * Đả tọa (`kt_meditate`) và chạy (`kt_run`) gỡ khỏi bảng 07/12: game idle không có trạng thái thiền, và cả nam lẫn nữ chạy bằng clip `run` của Tripo (lý do bên dưới).
- */
-export const KT_BASE = { idle: 'kt_idle' } as const;
-/**
- * Trạng thái nền mà bộ kt thay clip Tripo, theo model. Kiếm tu NAM giữ clip `run` của Tripo (#C54): `kt_run` của nam có sải 0,35 m (Tripo `run` 0,92 m),
- * phải phát ~6,5× mới khớp 6 m/s nên bị kẹp 2,2× và bàn chân chống trượt tới 140–155% tốc độ thân ("trượt băng"); pose IK `kt_run` (bản `?chr=hi`)
- * cũng không có số đo riêng. Đo tư thế đứng chân ở hệ model (#C54): Tripo `run` nam quét 3,56 m/s ở 1× (sải 0,95 m), `kt_run` nam 0,3–1,1 m/s.
- * Kiếm tu NỮ cũng dùng `run` của Tripo (#C63): `kt_run` nữ là dáng đi nhanh (luôn một chân chạm đất, thân gần thẳng ~5–7°, sải 0,6 m, phát kẹt ở trần 2,2× khi 6 m/s);
- * Tripo `run` nữ có pha bay, thân đổ 36–38° như nam, quét 2,75 m/s ở 1× (refSpeed 2,84 khớp, phát ~2,1×), chân trụ trôi ngang nam (đo #C63).
- */
-const KT_BASE_STATES: Record<V4Key, readonly (keyof typeof KT_BASE)[]> = {
-  m: ['idle'],
-  lp: ['idle'],
-  f: ['idle'],
-  flp: ['idle'],
-  lt: [],
-  ltlp: [],
-};
-export const KT_SKILL_POSES: readonly string[] = [
-  'kt_atk1',
-  'kt_atk2',
-  'kt_atk3',
-  'kt_cast_phi_kiem',
-  'kt_cast_kiem_khi',
-  'kt_cast_aoe',
-  'kt_cast_loi',
-  'kt_buff_ho_the',
-  'kt_heal',
-  'kt_ngu_tran',
-  'kt_nghich_phong',
-  'kt_kiem_anh_bo',
-  'kt_ult',
-  'kt_ult2',
-  'kt_ban_menh',
-  'kt_truy_hon',
-  'kt_phan_anh',
-  'kt_idle_rare',
-  'kt_idle_rare2',
-  'kt_dodge',
-  'kt_win',
-];
-/** Đòn thường kiếm tu: id pose game (giọng gốc) → pose kt_* thay thế; khung trúng căn về `KT_ATK_HIT`. */
-export const KT_BASIC: Readonly<Record<string, string>> = { phi_kiem: 'kt_atk1', phi_kiem_2: 'kt_atk2', phi_kiem_3: 'kt_atk3' };
-/** Trạng thái nền bị đòn/chết: pose kt_* thay clip Tripo `hit_light`/`death` (một lần, không cần số đo Tripo). */
-export const KT_STATE_POSES = { hit: 'kt_hit_l', death: 'kt_death', combatIdle: 'kt_idle_combat' } as const;
-/**
- * Clip Tripo của thư viện bị thay bằng pose kt_* CÙNG TÊN cho bộ kt (sân khấu idle gọi theo tên: vào sân, choáng, hất ngã/đứng dậy).
- * `getup` (không gạch) là tên mà `SkinnedCharacter.knockdown()` tìm để nối đứng dậy sau khi nằm; thư viện Tripo chỉ có `get_up` nên trước đây khâu đứng dậy không bao giờ phát.
- */
-export const KT_ALIASES: Readonly<Record<string, string>> = { enter_arena: 'kt_enter', stunned_loop: 'kt_stun', knockdown: 'kt_knock', get_up: 'kt_getup', getup: 'kt_getup' };
-/** Mốc trúng của đòn thường (giây) mà clip `kt_atk1` phải căn vào: trùng `skills.json` (windup 0,26). */
-const KT_ATK_HIT = 0.26;
-
-/**
- * Trạng thái nền → clip Tripo; chiêu/niệm chú/rút-tra kiếm dùng pose IK (xem `withPoses`). Nhảy/bay/thiền không có clip Tripo (gỡ 07/12: game idle
- * không vào các trạng thái đó): bay dùng pose IK của `withPoses`, nhảy/thiền lùi về đứng (`states.ts` FALLBACK).
+ * Trạng thái nền → clip Tripo chung (model có clip riêng cùng vai thì `OWN_STATE_CLIPS` thay). Nhảy/bay/thiền/niệm chú không có clip Tripo (game idle
+ * không vào các trạng thái đó): lùi về đứng / thủ thế (`states.ts` FALLBACK).
  */
 export const V4_CLIP_MAP: ClipMap = {
   idle: 'idle',
@@ -229,14 +166,33 @@ interface Template {
   bounds: THREE.Sphere;
   clips: THREE.AnimationClip[];
   clipMap: ClipMap;
-  poses: PoseLibrary | null;
+  /** Động tác `perform` (ba đòn thường từ clip Tripo); null nếu model không có rig người. */
+  moves: MoveLibrary | null;
   sword: SwordSocketDef | null;
   mat: THREE.MeshStandardNodeMaterial[];
-  /** Bộ animation Tu Tiên (kt_*) đang bật cho model này. */
-  kt: boolean;
+  /** Model Kiếm tu (nam/nữ): lò xo cổ/lưng `KT_OVERLAP`, lao thân vào đòn thường, đổ thân khinh công. Lâm Thồn: false (lò xo `LT_OVERLAP`). */
+  kiem: boolean;
 }
 
-const BASIC_DEF = (id: string, duration: number, hit: number): PoseDef => ({ id, duration, loop: false, hit: [hit, hit + 0.16], keys: [] });
+/** Ba đòn thường bằng clip Tripo `attack*` của thư viện, cắt + đổi nhịp cho khung trúng rơi đúng `BASIC_HIT` (giữ cùng thời gian chiêu với dữ liệu). */
+export function basicMoves(base: ReadonlyMap<string, THREE.AnimationClip>, CL: Record<string, ClipMeta>, rig: IkRig): Map<string, MoveClips> {
+  const out = new Map<string, MoveClips>();
+  for (const [id, clipName] of Object.entries(BASIC_MOVES)) {
+    const src = base.get(clipName);
+    const hitAt = CL[clipName]?.hitAt;
+    if (!src || hitAt === undefined) continue;
+    const full = basicAttackClip(src, `move_${id}`, hitAt, BASIC_HIT, V4_ATK_RATE);
+    out.set(id, moveOfClip({ id, duration: full.duration, hit: [BASIC_HIT, BASIC_HIT + 0.16] }, full, rig));
+  }
+  return out;
+}
+
+/** Bảng trạng thái nền → clip của model: `V4_CLIP_MAP`, rồi clip riêng cùng vai (`OWN_STATE_CLIPS`) nếu thư viện có. */
+export function clipMapOf(has: (name: string) => boolean): ClipMap {
+  const map: ClipMap = { ...V4_CLIP_MAP };
+  for (const [st, name] of Object.entries(OWN_STATE_CLIPS)) if (has(name)) map[st as keyof ClipMap] = name;
+  return map;
+}
 
 export function templateOf(handle: AssetHandle, lib: AssetHandle, g: V4Key): Template {
   const mats = adoptGltfMaterials(handle.scene);
@@ -269,84 +225,16 @@ export function templateOf(handle: AssetHandle, lib: AssetHandle, g: V4Key): Tem
 
   const base = new Map<string, THREE.AnimationClip>();
   for (const c of lib.animations) base.set(c.name, c);
-  const CL = clipsOf(g);
-
-  const extra = withPoses(handle.scene, V4_CLIP_MAP);
-  const poses = extra.poses ?? null;
-  const clipMap: ClipMap = { ...extra.clipMap };
+  const clipMap = clipMapOf((n) => base.has(n));
   const clips: THREE.AnimationClip[] = [...base.values()];
-  // Animation Tu Tiên cho Kiếm tu nam và nữ (bản thường + low-poly; nữ có clip Tripo riêng thay một phần pose kt_*); Lâm Thồn giữ clip Tripo.
-  const kt = FLAGS.animx && (g === 'm' || g === 'lp' || g === 'f' || g === 'flp') && !!poses && KT_POSES_READY();
-  if (poses) {
-    clips.push(...libraryClips(poses));
-    // Đòn thường kiếm tu bằng clip Tripo: giữ cùng thời gian chiêu (khung trúng 0,26 s) như pose IK mà chúng thay.
-    const rig = IkRig.from(handle.scene);
-    if (rig) {
-      for (const [pid, clipName] of Object.entries(V4_BASIC_POSES)) {
-        const src = base.get(clipName);
-        const meta = CL[clipName];
-        if (!src || meta?.hitAt === undefined) continue;
-        const full = basicAttackClip(src, `pose_${pid}`, meta.hitAt, KT_ATK_HIT, V4_ATK_RATE);
-        const pc: PoseClips = {
-          def: BASIC_DEF(pid, full.duration, KT_ATK_HIT),
-          full,
-          upper: maskClip(full, rig, 'upper'),
-          lower: maskClip(full, rig, 'lower'),
-        };
-        (poses as Map<string, PoseClips>).set(pid, pc);
-      }
-      if (kt) {
-        // S1: ba đòn thường kiếm tu = kt_atk1/2/3 (dồn → khựng → bùng), nén phần dồn lực để khung trúng đúng `KT_ATK_HIT`.
-        for (const [pid, kid] of Object.entries(KT_BASIC)) {
-          const src = POSE.get(kid);
-          if (!src) continue;
-          const def = fitPoseToHit(src, KT_ATK_HIT);
-          const full = bakePose(def, rig, { name: poseClipName(pid) });
-          (poses as Map<string, PoseClips>).set(pid, {
-            def: { ...def, id: pid },
-            full,
-            upper: maskClip(full, rig, 'upper'),
-            lower: maskClip(full, rig, 'lower'),
-          });
-        }
-      }
-      rig.reset();
-    }
-  } else log.warn('model v4 thiếu xương người để dựng động tác chiêu');
-  if (kt && poses) {
-    // Nền: clip Tripo `kt_*` của thư viện (nhóm low-poly, pipeline `chr-v4.ts` KT_EXTRA_CLIPS) nếu có, không thì pose IK cùng tên.
-    for (const [st, id] of Object.entries(KT_STATE_POSES)) if (poses.has(id)) clipMap[st as keyof ClipMap] = poseClipName(id);
-    for (const k of KT_BASE_STATES[g]) clipMap[k] = base.has(KT_BASE[k]) ? KT_BASE[k] : poseClipName(KT_BASE[k]);
-    for (const id of KT_SKILL_POSES) {
-      const pc = id.startsWith('kt_atk') ? null : poses.get(id);
-      if (pc) clips.push(pc.full);
-    }
-    // Clip Tripo riêng trùng tên pose kt_* (Kiếm tu nữ: `NU_EXTRA_CLIPS` của chr-v4.ts) thay pose IK, giữ tên `pose_<id>` để mọi chỗ gọi không đổi.
-    for (const [name, c] of base) {
-      if (!name.startsWith('kt_') || !poses.has(name)) continue;
-      const own = c.clone();
-      own.name = poseClipName(name);
-      // pose kt có thể đã vào `clips` hai lần (thư viện pose + KT_SKILL_POSES): bỏ hết bản cùng tên rồi thêm một clip Tripo
-      for (let i = clips.length - 1; i >= 0; i--) if (clips[i]!.name === own.name) clips.splice(i, 1);
-      clips.push(own);
-    }
-    for (const [name, id] of Object.entries(KT_ALIASES)) {
-      const pc = poses.get(id);
-      if (!pc) continue;
-      const alias = (base.get(id) ?? pc.full).clone();
-      alias.name = name;
-      const i = clips.findIndex((c) => c.name === name);
-      if (i >= 0) clips[i] = alias;
-      else clips.push(alias);
-    }
-  }
+  const rig = IkRig.from(handle.scene);
+  const moves = rig ? basicMoves(base, clipsOf(g), rig) : null;
+  if (!rig) log.warn('model v4 thiếu xương người để dựng đòn thường');
   const sword = addSwordBone(handle.scene);
   if (!sword) log.warn('model v4 không gắn được xương kiếm, kiếm giữ trên lưng');
-  return { handle, lib, g, height, bounds, clips, clipMap, poses, sword, mat: mats, kt };
+  const kiem = g === 'm' || g === 'lp' || g === 'f' || g === 'flp';
+  return { handle, lib, g, height, bounds, clips, clipMap, moves, sword, mat: mats, kiem };
 }
-
-/** Dữ liệu pose kt_* đã đăng ký đủ trong content (false: bản content cũ, giữ clip Tripo). */
-const KT_POSES_READY = (): boolean => [...Object.values(KT_BASE), ...KT_SKILL_POSES, ...Object.values(KT_STATE_POSES), ...Object.values(KT_ALIASES)].every((id) => POSE.has(id));
 
 const CURL_AXIS = new THREE.Vector3(-Math.SQRT1_2, 0, -Math.SQRT1_2);
 const DEG = Math.PI / 180;
@@ -369,16 +257,15 @@ const CURL_THUMB = 0.5;
 class TripoV4Player extends SkinnedPlayer {
   private fingers: Array<{ bone: THREE.Object3D; rest: THREE.Quaternion; angle: number }> = [];
   private curled = false;
-  /** Lò xo cổ/lưng trên của bộ kt (S2; tay áo/vạt bỏ ở #C65: xương Twist 0 trọng số da), null khi tắt `?animx=0` hoặc không phải bộ kt. */
-  private overlap: OverlapSecondary | null = null;
-  /** #C62: lò xo cổ/lưng trên cho model không phải bộ kt (Lâm Thồn, `LT_OVERLAP`); tách khỏi `overlap` vì `overlap` còn là cờ "bộ kt" cho lớp thân/chiêu. */
-  private sway: OverlapSecondary | null = null;
-  /** Ngự kiếm (S3) đang diễn: kế hoạch, giờ clip (giây, đã nhân nhịp), chỗ chuôi lúc rời tay và chỗ vỏ (m, hệ nhân vật). */
-  private flight: { plan: FlightPlan; u: number; rate: number; hand: THREE.Vector3 | null; sheath: THREE.Vector3; offset: THREE.Matrix4 | null } | null = null;
-  private flightPose: SwordPose = { pos: new THREE.Vector3(), tip: new THREE.Vector3(), edge: new THREE.Vector3() };
-  private flightM = new THREE.Matrix4();
-  /** Lớp thân bằng code (xoay/bật lùi/nâng, `ktBody.ts`) của clip đang phát và độ nghiêng khinh công đã làm mượt. */
-  private body: { fn: (u: number) => BodyOffset; u: number; rate: number; end: number; lunge?: boolean } | null = null;
+  /**
+   * Lò xo cổ/lưng trên (S2, #C62; tay áo/vạt bỏ ở #C65: xương Twist 0 trọng số da): `KT_OVERLAP` cho Kiếm tu, `LT_OVERLAP` cho Lâm Thồn. Lớp code độc lập
+   * với clip, luôn bật (trước đây đi sau cờ `?animx`, mặc định bật; cờ đã gỡ 07/12).
+   */
+  private readonly spring: OverlapSecondary;
+  /** Model Kiếm tu: lao thân vào đòn thường + đổ thân khinh công (`ktBody.ts`). */
+  private readonly kiem: boolean;
+  /** Lớp thân bằng code của đòn thường đang phát (lao tới, `lungeBody`). */
+  private body: { fn: (u: number) => BodyOffset; u: number; end: number } | null = null;
   /** Độ đổ thân trên lớp code đã làm mượt (rad, hệ hông): `leanNow` về trước, `leanSide` về +X (#C72: đổ theo hướng chạy so với ngực). */
   private leanNow = 0;
   private leanSide = 0;
@@ -392,26 +279,19 @@ class TripoV4Player extends SkinnedPlayer {
    * — vd. khựng đòn — nên cộng lại từ `base` cũ, không chồng góc).
    */
   private leanBones: Array<{ bone: THREE.Object3D; w: number; base: THREE.Quaternion; out: THREE.Quaternion }> = [];
-  /** Idle hiếm: giây đã đứng nghỉ liên tục, ngưỡng lần tới và biến thể kế (xen kẽ phất tay áo / kiếm xoay quanh người). */
-  private restFor = 0;
-  private restNext = 9;
-  private restPick = 0;
-  /** Tầm đích phía trước (m) của kiếm bay. */
-  flightReach = 5;
   private readonly scaleK: number;
 
-  constructor(o: SkinnedOpts, steps: number, sword: SwordSocketDef | null, blade: BladeMount | null, kt = false, sway?: readonly OverlapDef[]) {
+  constructor(o: SkinnedOpts, steps: number, sword: SwordSocketDef | null, blade: BladeMount | null, kiem: boolean) {
     super(o, steps, sword, blade);
     this.scaleK = o.scale ?? 1;
-    // #C65: bộ kt cũng dựng lại ma trận (độ trễ cổ/lưng lên lưới cả lúc đứng ra chiêu, không chỉ khi độ đổ khinh công dựng lại).
-    if (kt) this.overlap = new OverlapSecondary(this.rig, KT_OVERLAP, true);
-    else if (sway && FLAGS.animx) this.sway = new OverlapSecondary(this.rig, sway, true);
-    // #C72: Lâm Thồn (rig Tripo cùng tên xương) cũng nhận lớp đổ theo hướng chạy (không có độ đổ khinh công, chỉ chỉnh khi chạy lùi/ngang)
-    if (kt || sway)
-      for (const [name, w] of RUN_LEAN_BONES) {
-        const bone = this.rig.getObjectByName(name);
-        if (bone?.parent) this.leanBones.push({ bone, w, base: new THREE.Quaternion(), out: new THREE.Quaternion(0, 0, 0, 0) });
-      }
+    this.kiem = kiem;
+    // #C65: dựng lại ma trận (độ trễ cổ/lưng lên lưới cả lúc đứng ra chiêu, không chỉ khi độ đổ khinh công dựng lại).
+    this.spring = new OverlapSecondary(this.rig, kiem ? KT_OVERLAP : LT_OVERLAP, true);
+    // #C72: lớp đổ theo hướng chạy cho mọi model (Lâm Thồn không có độ đổ khinh công, chỉ chỉnh khi chạy lùi/ngang)
+    for (const [name, w] of RUN_LEAN_BONES) {
+      const bone = this.rig.getObjectByName(name);
+      if (bone?.parent) this.leanBones.push({ bone, w, base: new THREE.Quaternion(), out: new THREE.Quaternion(0, 0, 0, 0) });
+    }
     const head = this.rig.getObjectByName('Head');
     const hip = this.rig.getObjectByName('Hip');
     if (this.leanBones.length && head && hip) this.torsoBones = { head, hip };
@@ -422,64 +302,29 @@ class TripoV4Player extends SkinnedPlayer {
       }
   }
 
-  /** Đòn thường kiếm tu: thân lao tới vào đòn (lớp thân `lungeBody`), tính từ lúc bắt đầu động tác (kể cả `delay` chờ phát). */
+  /** Đòn thường Kiếm tu: thân lao tới vào đòn (lớp thân `lungeBody`), tính từ lúc bắt đầu động tác (kể cả `delay` chờ phát). */
   override perform(id: string, o?: PerformOpts): boolean {
     const ok = super.perform(id, o);
     // Chỉ khi đòn thật sự được xếp/phát (`perform` trả true cả khi đang bay/trên không mà không phát gì) và đồng hồ cùng mốc với clip: bắt đầu ở `from` (đòn đã phát dở, vd. `FX_LEAD`), chờ `delay`.
-    const L = ok && this.overlap && o?.lunge !== false && this.performing(id) ? KT_LUNGE[id] : undefined;
-    if (L !== undefined) this.body = { fn: (u) => lungeBody(u, KT_ATK_HIT, L), u: Math.max(0, o?.from ?? 0) - (o?.delay ?? 0), rate: 1, end: 0.9, lunge: true };
+    const L = ok && this.kiem && o?.lunge !== false && this.performing(id) ? KT_LUNGE[id] : undefined;
+    if (L !== undefined) this.body = { fn: (u) => lungeBody(u, BASIC_HIT, L), u: Math.max(0, o?.from ?? 0) - (o?.delay ?? 0), end: 0.9 };
     return ok;
   }
 
-  /** Clip chiêu của bộ kt: phát bằng `playClip`; clip có kế hoạch ngự kiếm thì kiếm rời tay bay theo `FLIGHTS` (client chỉ diễn). */
+  /** Clip chiêu / tuyệt chiêu / lướt (`playClip` của sân khấu): kiếm vào tay khi clip chiêu thật sự phát (trước đây động tác IK của chiêu làm việc này). */
   override playClip(name: string, rate = 1, o?: ClipOpts): boolean {
-    // Pose kt_* nằm sẵn trong thư viện của mọi model người (nướng cùng pose khác) nhưng chỉ hợp bộ kt (Kiếm tu nam, bật animx): model khác để bên gọi dùng fallback.
-    if (!this.overlap && name.startsWith('pose_kt_')) return false;
     const ok = super.playClip(name, rate, o);
-    const plan = ok && this.overlap ? FLIGHTS[name.replace(/^pose_/, '')] : undefined;
-    const bc = ok && this.overlap ? BODY_CLIPS[name] : undefined;
-    this.body = bc ? { fn: bc.fn, u: 0, rate, end: bc.end } : null;
-    if (plan) {
-      this.engage(true);
-      this.flight = { plan, u: 0, rate, hand: null, sheath: new THREE.Vector3(), offset: null };
+    if (ok && o?.cast) {
+      this.engage();
+      // clip chiêu thay đòn thường đang lao tới
+      this.body = null;
     }
     return ok;
-  }
-
-  private stepFlight(dt: number): void {
-    const f = this.flight;
-    if (!f) return;
-    f.u += dt * f.rate;
-    if (f.u >= f.plan.end) {
-      this.flight = null;
-      this.swordOverride = null;
-      this.setSwordDrawn(false); // kiếm đã bay về vỏ
-      return;
-    }
-    if (f.u < f.plan.detach) return;
-    if (!f.hand) {
-      const fr = this.swordFrames();
-      if (!fr) {
-        this.flight = null;
-        return;
-      }
-      f.hand = fr.grip.multiplyScalar(this.scaleK);
-      f.sheath.copy(fr.sheath).multiplyScalar(this.scaleK);
-      f.offset = fr.offset;
-    }
-    const p = swordPose(f.plan, f.u, f.hand, f.sheath, this.flightReach, this.flightPose);
-    this.swordOverride = p && f.offset ? swordMatrix(p, 1 / this.scaleK, this.flightM).multiply(f.offset) : null;
-  }
-
-  /** Ngự kiếm đang diễn (cho test/đo). */
-  get swordInFlight(): boolean {
-    return this.flight !== null && this.swordOverride !== null;
   }
 
   protected override postPose(dt: number, a: AnimState): void {
     super.postPose(dt, a);
-    const o = this.overlap ?? this.sway;
-    if (!o) return;
+    const o = this.spring;
     // S2: chỉ nhân vật gần (LOD0) đang hiện; xa/ẩn thì xóa trạng thái để lần sau không giật.
     if (this.lodLevel !== 0 || !this.inner.visible) {
       o.reset();
@@ -494,11 +339,11 @@ class TripoV4Player extends SkinnedPlayer {
 
   protected override readLayers(out: LayerRead): LayerRead {
     super.readLayers(out);
-    const o = this.overlap ?? this.sway;
+    const o = this.spring;
     const live = this.lodLevel === 0 && this.inner.visible;
     let max = 0;
-    for (const d of o === this.overlap ? KT_OVERLAP : LT_OVERLAP) max = Math.max(max, d.max);
-    const pk = o && live ? o.peak() * o.strength : 0;
+    for (const d of this.kiem ? KT_OVERLAP : LT_OVERLAP) max = Math.max(max, d.max);
+    const pk = live ? o.peak() * o.strength : 0;
     putLayer(out, 'spring', max > 0 ? pk / max : 0, (pk * 180) / Math.PI);
     const b = this.body;
     putLayer(out, 'body', b ? 1 : 0, b ? b.u : 0);
@@ -513,13 +358,12 @@ class TripoV4Player extends SkinnedPlayer {
    * #C75: ngực đúng hướng ngắm. Đo hướng trước của xương ngực sau độ đổ, quay thêm đốt ngực quanh trục đứng (`chestAim`): bù phần lệch độ đổ gây ra
    * cho ngực đã vặn (#C72 làm thân đứng thẳng hơn khi chạy lùi/ngang) và, lúc giữ hướng ngắm tới khung chém, một phần có trần của tư thế vai clip
    * Tay cầm kiếm quay ngược đúng góc đó: hướng kiếm / vệt kiếm giữ như trước lớp này (đo #C75: quay theo ngực làm kiếm lệch thêm 2–7°).
-   * Tắt khi chết / LOD xa / clip có lớp thân xoay riêng. Không cấp phát.
+   * Tắt khi chết / LOD xa. Không cấp phát.
    */
   private aimChestLayer(ik: IkRig | null, a: AnimState): void {
     this.chestRad = 0;
     if (!ik || a.dead || this.lodLevel !== 0 || !Number.isFinite(this.chestY0) || !ANIM_LAYERS.chest) return;
-    const b = this.body;
-    const w = b && !b.lunge ? 0 : this.chestAimW;
+    const w = this.chestAimW;
     const tw = this.twistRad;
     if (!(w > 0) && !(Math.abs(tw) > 1e-4)) return;
     const c = chestAim(this.chestY0, ik.chestYaw(), tw, w, _chestD);
@@ -534,7 +378,7 @@ class TripoV4Player extends SkinnedPlayer {
     this.leanNow = this.leanSide = 0;
     this.torso.ok = false;
     this.leanSpine(0);
-    if (this.overlap) this.inner.position.y = 0;
+    if (this.kiem) this.inner.position.y = 0;
   }
 
   /**
@@ -599,28 +443,11 @@ class TripoV4Player extends SkinnedPlayer {
   }
 
   /**
-   * Idle hiếm (N7): đứng nghỉ liên tục 9–15 s thì phát một động tác phụ (phất tay áo, hoặc kiếm tự bay xoay quanh người rồi về vỏ), xen kẽ hai biến thể.
-   * Chỉ khi đúng nền `idle` (không giao chiến, không đang diễn clip khác).
-   */
-  private rareIdle(dt: number, a: AnimState): void {
-    if (!this.overlap) return;
-    if (this.state !== 'idle' || a.dead || a.speed > 0.1 || a.casting || this.body || this.flight) {
-      this.restFor = 0;
-      return;
-    }
-    this.restFor += dt;
-    if (this.restFor < this.restNext) return;
-    this.restFor = 0;
-    this.restNext = 9 + Math.random() * 6;
-    this.playClip(this.restPick++ % 2 === 0 ? 'pose_kt_idle_rare' : 'pose_kt_idle_rare2');
-  }
-
-  /**
    * Lớp thân (`ktBody.ts`): xoay cả người, bật lùi, nâng thân theo clip chiêu; khinh công đổ thân trên khi chạy (xương eo/sống). Chỉ lệch hình trong `inner`/xương
    * (x/z/rotation.y của `inner` được `SkinnedCharacter.update` dựng lại mỗi khung nên cộng thẳng là đủ; position.y của người hai chân thì tự quản; rotation.x/z là độ nghiêng theo dốc của `SkinnedCharacter`, không ghi đè).
    */
   private applyBody(dt: number, a: AnimState): void {
-    const kt = this.overlap !== null;
+    const kt = this.kiem;
     if (!kt && !this.leanBones.length) return;
     if (a.dead || this.lodLevel !== 0) {
       // Chết / sang LOD xa: trả thân về nghỉ (position.y chỉ lớp này ghi, độ đổ xương eo/sống bỏ) để xác không nổi và LOD1 không chúi về trước.
@@ -631,12 +458,12 @@ class TripoV4Player extends SkinnedPlayer {
     let o: BodyOffset = { spin: 0, fwd: 0, lift: 0 };
     const b = this.body;
     if (b) {
-      b.u += dt * b.rate;
+      b.u += dt;
       if (b.u >= b.end) this.body = null;
       // lớp `body` tắt (phòng tập, DV2-2b): đồng hồ lớp thân vẫn chạy, không lệch hình
       else if (ANIM_LAYERS.body) o = b.fn(b.u);
     }
-    // Khinh công (#C59, chỉ bộ kt): đổ thêm `ANIM_BODY.runLean` về trước theo hông khi ở trạng thái `run`, tắt khi có lớp thân (đòn thường lao tới, chiêu xoay…).
+    // Khinh công (#C59, chỉ Kiếm tu): đổ thêm `ANIM_BODY.runLean` về trước theo hông khi ở trạng thái `run`, tắt khi có lớp thân (đòn thường lao tới, chiêu xoay…).
     const run01 = RUN_LIKE.has(this.state) ? Math.min(1, a.speed / 5) : 0;
     let lz = kt ? runBody(this.state === 'run' && !b ? run01 : 0).lean : 0;
     let lx = 0;
@@ -644,7 +471,7 @@ class TripoV4Player extends SkinnedPlayer {
     // Giữ cả lúc đòn thường lao tới / clip chiêu chồng lên (độ đổ đo trên pose nền đã gồm clip chồng, nên thân vẫn đứng thẳng khi vừa lùi vừa chém;
     // chạy thẳng thì `runLean` không đụng tới), tắt ở chiêu có lớp thân khác (xoay, nảy).
     this.measureTorso(dt);
-    if (run01 > 0 && (!b || b.lunge) && this.torso.ok) {
+    if (run01 > 0 && this.torso.ok) {
       runLean(a.moveAngle ?? 0, this.twistRad, this.torso, lz, Math.min(1, a.speed / 2.5), _leanD);
       lx = _leanD.x;
       lz = _leanD.z;
@@ -668,7 +495,6 @@ class TripoV4Player extends SkinnedPlayer {
     // #C75: gỡ lớp chỉnh ngực của khung trước TRƯỚC mọi lớp khác (lò xo `Spine02`, vặn ngực) để lớp nào cũng thấy đúng quay gốc của mình
     const ik = this.ikRig;
     if (ik?.aimChest(0)) this.rigChanged();
-    this.stepFlight(dt);
     super.update(dt, a);
     if (ik) {
       const L0 = this.leanBones[0];
@@ -676,7 +502,6 @@ class TripoV4Player extends SkinnedPlayer {
     }
     this.applyBody(dt, a);
     this.aimChestLayer(ik, a);
-    this.rareIdle(dt, a);
     const want = this.swordDrawn;
     if (want === this.curled) return;
     this.curled = want;
@@ -793,8 +618,9 @@ export class TripoV4Players {
         scale,
         refSpeed: meta.refSpeed,
         bounds: t.bounds,
-        rates: { idle: t.kt ? 1 : 1.4 } as Partial<Record<CharState, number>>,
-        poses: t.poses ?? undefined,
+        // clip đứng chung của Tripo phát nhanh 1,4× (thở chậm quá); clip đứng riêng (`kt_idle`) giữ nhịp gốc
+        rates: { idle: t.clipMap.idle === 'idle' ? 1.4 : 1 } as Partial<Record<CharState, number>>,
+        moves: t.moves ?? undefined,
         maxLocoScale: 2.2,
         sink: false,
         ground: 'biped',
@@ -803,8 +629,7 @@ export class TripoV4Players {
       runMeta.steps ?? 8,
       t.sword,
       blade,
-      t.kt,
-      k === 'lt' || k === 'ltlp' ? LT_OVERLAP : undefined,
+      t.kiem,
     );
     // Clip đi có số đo riêng (trước đây đi bị phát theo refSpeed của clip chạy: chân đi lướt chậm gấp 2,6 lần).
     const walkMeta = CL[t.clipMap.walk ?? 'walk'];

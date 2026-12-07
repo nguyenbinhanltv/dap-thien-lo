@@ -658,11 +658,6 @@ export interface SkillDef {
   radius?: number;
   duration?: number;
   fx: string;
-  /**
-   * Động tác của người ra chiêu (id trong `packages/content/data/poses`, client nướng thành clip). Một lần,
-   * dài không quá GCD; `hit[0]` của pose là lúc ra đòn, khớp với lúc hiệu ứng `fx` phóng đi.
-   */
-  pose?: string;
   /** Ngắt được chú boss đang niệm (chỉ với kind 'damage'). */
   interrupt?: boolean;
   /** Chỉ người theo công pháp này mới dùng được (chiêu đặc trưng/tối thượng). Chiêu chung không có trường này. */
@@ -692,10 +687,10 @@ export interface SkillDef {
   windup?: number;
   /**
    * Các mốc áp sát thương/hiệu quả, giây từ lúc bấm (chiêu không niệm; chiêu niệm áp lúc hết niệm, động tác xếp lịch
-   * trùng lúc đó). Mốc đầu trùng `hit[0]` của pose. Server áp tại mốc, hủy nếu mục tiêu chết/ra tầm.
+   * trùng lúc đó). Client căn khung trúng của clip chiêu vào mốc đầu. Server áp tại mốc, hủy nếu mục tiêu chết/ra tầm.
    */
   hitAt?: number[];
-  /** Thu về sau mốc cuối (giây): `hitAt` cuối + `recovery` ≈ độ dài pose. */
+  /** Thu về sau mốc cuối (giây): `hitAt` cuối + `recovery` ≈ độ dài động tác, không quá GCD với chiêu ngay. */
   recovery?: number;
   /** Cho đi lại trong lúc niệm (chưa hỗ trợ). */
   moveWhileCast?: boolean;

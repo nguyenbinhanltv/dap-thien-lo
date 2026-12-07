@@ -4,7 +4,6 @@
 
 import type { MarkId } from './marks';
 import type { MethodRole } from './methods';
-import type { PoseVoice } from './posestyle';
 
 /** Khóa hào quang cảnh giới và hình phân thân (client có bộ hình cho từng khóa). */
 type PathDao = 'kiem';
@@ -49,8 +48,6 @@ export interface PathDef {
   methods: string[];
   dao: PathDao;
   art: PathArt;
-  /** Bộ động tác K-5. */
-  voice: PoseVoice;
   /** Bí danh trong lệnh GM (`/gm kit <bậc> <bí danh>`). */
   gm: string;
   /** Loại vũ khí hướng này cầm (hiện chỉ để khai báo; model vũ khí vẫn theo trang bị). */
@@ -103,7 +100,6 @@ export function pathErrors(
   paths: readonly PathDef[],
   methods: readonly { id: string; role: MethodRole }[],
   markIds: ReadonlySet<string>,
-  voices: readonly string[],
 ): string[] {
   const errs: string[] = [];
   const ids = new Set<string>();
@@ -126,7 +122,6 @@ export function pathErrors(
     }
     if (!['kiem', 'ho', 'dan', 'hon'].includes(p.dao)) errs.push(`${at}: dao lạ`);
     if (p.art !== 'kiem') errs.push(`${at}: art lạ`);
-    if (!voices.includes(p.voice)) errs.push(`${at}: voice "${p.voice}" không phải bộ động tác`);
     for (const k of ['core', 'body', 'rim', 'accent', 'shadow'] as const)
       if (!HEX6.test(p.palette?.[k] ?? '')) errs.push(`${at}: palette.${k} phải là hex 6 ký tự`);
     if (!HEX6.test(p.tint ?? '')) errs.push(`${at}: tint phải là hex 6 ký tự`);
