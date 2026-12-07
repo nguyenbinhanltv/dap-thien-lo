@@ -52,7 +52,7 @@ export const KT_RIG = '3d/nhan-vat/chr_v4_nam/tripo/rig_lp.glb';
 /**
  * Clip riêng của Kiếm tu nữ (02/12): Tripo text_to_motion + retarget lên rig nữ low-poly `NU_RIG`, ở `3d/nhan-vat/chr_v4_nu/tripo/clips/<file>`.
  * Dùng cho cả hai nhóm nữ (`nulp`, `nu`), THAY clip cùng tên của nam (kt_idle của nam lp, walk của rig v4 cũ). Các tên kt_* không có trong
- * thư viện nam (kt_idle_combat, kt_enter, kt_win, kt_hit_l, kt_death) thì client ưu tiên hơn pose IK cùng tên (`tripoV4.ts` templateOf).
+ * thư viện nam (kt_idle_combat, kt_enter, kt_win, kt_hit_l, kt_death) thì client dùng thay clip chung cùng vai (`skillClips.ts#OWN_STATE_CLIPS`, `OWN_CUE_CLIPS`).
  */
 export const NU_EXTRA_CLIPS: Record<string, { file: string; from?: number; to?: number; noRoot?: boolean }> = {
   kt_idle: { file: 'kt_idle.glb' },
