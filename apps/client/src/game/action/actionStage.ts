@@ -1,6 +1,6 @@
 // Sân khấu chế độ chơi tay (`?play=action`, docs/handbook/action-mode.md): người chơi tự chạy (WASD / cần ảo), tung chiêu (phím 1–5, nút chạm,
 // hoặc Tự động), đòn thường tự đánh quái gần nhất; bầy quái + vạch cảnh báo của `ActionSim` (packages/shared/src/action).
-// Thay `IdleStage` ở `eng.idle` (cùng mặt `StageDriver`); dùng lại TOÀN BỘ lớp trình bày (`StagePresenter`: FxMsg/DmgMsg, clip v4, VFX, thanh máu,
+// Thay `IdleStage` ở `eng.idle` (cùng mặt `StageDriver`); dùng lại TOÀN BỘ lớp trình bày (`StagePresenter`: FxMsg/DmgMsg, clip nhân vật, VFX, thanh máu,
 // banner) qua nguồn trận sống `LiveSource`. Camera bám theo `FollowCam`. Trận kế: `next` (PR8 nối server `action.start/finish`; mặc định dựng
 // kế hoạch cục bộ, chỉ để chơi thử, không ghi gì lên server).
 import { ACTION_DT, ACTION_SLOTS, ACTION_ULT_SLOT, actionSlotRules, autopilot, collisionOf, hordeAutopilot, IDLE_LT_MODEL, isHordePlan, slideOut, type ActionInput, type ActionPlan, type ActionSim, type ActionSummary } from '@dtl/shared';

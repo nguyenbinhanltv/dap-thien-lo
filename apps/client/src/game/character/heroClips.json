@@ -1,7 +1,7 @@
 {
   "_doc": "Sinh bởi tools/asset-pipeline/src/chr-build.ts, đừng sửa tay. hitAt/refSpeed ở tỉ lệ model gốc (cao ~0,98 m).",
   "clips": {
-    "lp": {
+    "m": {
       "base_guard": {
         "duration": 2.967,
         "loop": true,
@@ -288,7 +288,7 @@
         "turn": -90
       }
     },
-    "ltlp": {
+    "lt": {
       "base_guard": {
         "duration": 2.967,
         "loop": true,
@@ -575,7 +575,7 @@
         "turn": -90
       }
     },
-    "nulp": {
+    "f": {
       "base_guard": {
         "duration": 2.967,
         "loop": true,

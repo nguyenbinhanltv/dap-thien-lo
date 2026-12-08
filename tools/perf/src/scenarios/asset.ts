@@ -28,7 +28,7 @@ export default {
     // Trang xem đặt camera cho vật cao ≥ 1 m; vật nhỏ (kiếm, pháp bảo) dùng --zoom < 1 để kéo camera lại gần.
     const zoom = num('--zoom', 1.35);
     const want = list('--clips', '');
-    // `--lib ual`: model Mannequin (quái hai chân Dị Vực, nhân vật v3) phát clip UAL từ anim_ual_native, tên clip là tên UAL (Idle_Loop, Jog_Fwd_Loop, Sword_Attack...).
+    // `--lib ual`: model Mannequin (quái hai chân Dị Vực) phát clip UAL từ anim_ual_native, tên clip là tên UAL (Idle_Loop, Jog_Fwd_Loop, Sword_Attack...).
     const lib = opt('--lib', '');
     const ctx = await r.browser.newContext({ viewport: { width: 640, height: 640 }, deviceScaleFactor: 1 });
     const page = await ctx.newPage();

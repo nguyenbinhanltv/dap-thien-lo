@@ -1,7 +1,7 @@
 import { Document } from '@gltf-transform/core';
 import { describe, expect, it } from 'vitest';
 import { TRIPO_FACE_DEG, bakeFacing, yawQ } from './chr-tripo-facing.js';
-import { type Q, type V, qmul, qrot } from './chr-v4-math.js';
+import { type Q, type V, qmul, qrot } from './chr-math.js';
 
 /** Skin tối thiểu: Root (xoay lệch) → Hip (cách Root 1 theo X). */
 function mini(): Document {

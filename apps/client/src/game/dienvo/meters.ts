@@ -21,18 +21,16 @@ export function budgetTone(v: number, limit: number): Tone {
   return v >= limit ? 'over' : v >= limit * 0.85 ? 'near' : 'ok';
 }
 
-/** Lựa chọn hiển thị ĐANG chạy (để đánh dấu nút): renderer thật (WebGPU có thể đã tự lùi WebGL2), chất lượng VFX đang dùng (cờ URL hoặc Thiết Lập), model. */
+/** Lựa chọn hiển thị ĐANG chạy (để đánh dấu nút): renderer thật (WebGPU có thể đã tự lùi WebGL2), chất lượng VFX đang dùng (cờ URL hoặc Thiết Lập). */
 export interface DvDisplay {
   renderer: 'webgpu' | 'webgl2';
   fxq: 'low' | 'medium' | 'high';
-  chr: 'lowpoly' | 'hi';
 }
 
-export function activeDisplay(backend: Meters['backend'], fxq: string, chrHi: boolean): DvDisplay {
+export function activeDisplay(backend: Meters['backend'], fxq: string): DvDisplay {
   return {
     renderer: backend === 'WebGPU' ? 'webgpu' : 'webgl2',
     fxq: fxq === 'low' || fxq === 'medium' ? fxq : 'high',
-    chr: chrHi ? 'hi' : 'lowpoly',
   };
 }
 

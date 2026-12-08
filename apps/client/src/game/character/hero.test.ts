@@ -7,7 +7,8 @@ function rig(): THREE.Object3D {
   const root = new THREE.Group();
   const hips = new THREE.Bone();
   hips.name = 'pelvis';
-  const names = ['clavicle_l', 'clavicle_r', 'Head', 'hand_l', 'hand_r', 'thigh_l'];
+  // tên xương rig Tripo của người chơi
+  const names = ['L_Clavicle', 'R_Clavicle', 'Head', 'L_Hand', 'R_Hand', 'L_Thigh'];
   for (const n of names) {
     const b = new THREE.Bone();
     b.name = n;
@@ -18,23 +19,22 @@ function rig(): THREE.Object3D {
 }
 
 describe('tỉ lệ đọc từ trên (C2)', () => {
-  it('bảng tỉ lệ trong 10–15% và chỉ chạm vai, đầu, bàn tay', () => {
-    for (const [k, s] of Object.entries(HERO_PROPORTIONS)) {
+  it('bảng tỉ lệ trong 5–15%, chỉ đầu', () => {
+    expect(Object.keys(HERO_PROPORTIONS)).toEqual(['head']);
+    for (const s of Object.values(HERO_PROPORTIONS)) {
       expect(s).toBeGreaterThanOrEqual(1.05);
       expect(s).toBeLessThanOrEqual(1.15);
-      expect(/clavicle|shoulder|head|hand/.test(k)).toBe(true);
     }
   });
-  it('tìm đúng xương UE5 và áp scale; xương khác (đùi) giữ nguyên; k=0 trả về 1', () => {
+  it('rig Tripo: chỉ xương Head được phóng; vai, bàn tay, đùi giữ nguyên; k=0 trả về 1', () => {
     const r = rig();
     const list = proportionBones(r, boneKey);
-    expect(list.map((e) => e.bone.name).sort()).toEqual(['Head', 'clavicle_l', 'clavicle_r', 'hand_l', 'hand_r']);
+    expect(list.map((e) => e.bone.name)).toEqual(['Head']);
     applyProportions(list);
-    expect(r.getObjectByName('clavicle_l')!.scale.x).toBeCloseTo(1.12);
-    expect(r.getObjectByName('hand_r')!.scale.x).toBeCloseTo(1.14);
-    expect(r.getObjectByName('thigh_l')!.scale.x).toBe(1);
+    expect(r.getObjectByName('Head')!.scale.x).toBeCloseTo(1.06);
+    for (const n of ['L_Clavicle', 'R_Hand', 'L_Thigh']) expect(r.getObjectByName(n)!.scale.x, n).toBe(1);
     applyProportions(list, 0);
-    expect(r.getObjectByName('clavicle_l')!.scale.x).toBe(1);
+    expect(r.getObjectByName('Head')!.scale.x).toBe(1);
   });
 });
 

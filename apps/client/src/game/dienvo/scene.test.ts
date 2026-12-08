@@ -213,10 +213,10 @@ describe('Chia sẻ kịch bản: URL đi về đúng kịch bản (Đ2)', () =>
     expect(scenarioToQuery({ ...DEFAULT_SCENARIO, arena: 'stage' }).has('lab')).toBe(false);
   });
   it('shareUrl ở trang /dienvo, giữ tham số hiển thị, bỏ tham số kịch bản cũ, luôn có mute=1', () => {
-    const u = new URL(shareUrl('http://localhost:5191/dienvo?renderer=webgl2&chr=hi&lab=boss&tier=20&arena=boss#x', { ...DEFAULT_SCENARIO, arena: 'tower' }));
+    const u = new URL(shareUrl('http://localhost:5191/dienvo?renderer=webgl2&fxq=low&lab=boss&tier=20&arena=boss#x', { ...DEFAULT_SCENARIO, arena: 'tower' }));
     expect(u.pathname).toBe('/dienvo');
     expect(u.searchParams.get('renderer')).toBe('webgl2');
-    expect(u.searchParams.get('chr')).toBe('hi');
+    expect(u.searchParams.get('fxq')).toBe('low');
     expect(u.searchParams.has('dienvo')).toBe(false);
     expect(u.searchParams.get('mute')).toBe('1');
     expect(u.searchParams.get('arena')).toBe('tower');

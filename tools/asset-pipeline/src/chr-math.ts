@@ -1,4 +1,4 @@
-// Toán nhỏ cho chr-v4.ts (không kéo three vào pipeline): quaternion [x,y,z,w], vec3, FK theo cây xương.
+// Toán nhỏ cho chr-build.ts (không kéo three vào pipeline): quaternion [x,y,z,w], vec3, FK theo cây xương.
 
 export type Q = [number, number, number, number];
 export type V = [number, number, number];

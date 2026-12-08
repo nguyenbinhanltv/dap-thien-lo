@@ -41,17 +41,17 @@ export const CLIP_RENAME_0812: Readonly<Record<string, string>> = {
 export const CLIP_RENAME_MARK = 'dtl.dienvo.clipNames';
 const MARK_VALUE = '0812';
 const NOTE_PREFIX = 'dtl.dienvo.note.';
-/** Chủ mục clip nhân vật v4 (`clipCatalog.ts#CLIP_OWNER`); clip của quái (`attack`, `run`… của roster quái) giữ tên. */
-const V4_OWNERS: ReadonlySet<string> = new Set(['kiem_tu', 'kiem_tu_nu', 'lam_thon']);
+/** Chủ mục clip nhân vật (`clipCatalog.ts#CLIP_OWNER`); clip của quái (`attack`, `run`… của roster quái) giữ tên. */
+const HERO_OWNERS: ReadonlySet<string> = new Set(['kiem_tu', 'kiem_tu_nu', 'lam_thon']);
 
 type Store = Pick<Storage, 'getItem' | 'setItem' | 'removeItem' | 'key' | 'length'>;
 
-/** `clip:<chủ>:<tên>` (có thể kèm tiền tố) → khóa với tên mới; khóa khác, chủ không phải nhân vật v4 hoặc tên không đổi → null. */
+/** `clip:<chủ>:<tên>` (có thể kèm tiền tố) → khóa với tên mới; khóa khác, chủ không phải nhân vật hoặc tên không đổi → null. */
 export function renameClipKey(key: string, prefix = ''): string | null {
   if (!key.startsWith(prefix + 'clip:')) return null;
   const rest = key.slice(prefix.length + 5);
   const i = rest.lastIndexOf(':');
-  if (i < 0 || !V4_OWNERS.has(rest.slice(0, i))) return null;
+  if (i < 0 || !HERO_OWNERS.has(rest.slice(0, i))) return null;
   const to = CLIP_RENAME_0812[rest.slice(i + 1)];
   return to ? `${prefix}clip:${rest.slice(0, i + 1)}${to}` : null;
 }
@@ -71,7 +71,7 @@ export function migrateClipNames(st?: Store | null): number {
     if (store.getItem(CLIP_RENAME_MARK) === MARK_VALUE) return 0;
     // lựa chọn đang nhớ
     const sel = JSON.parse(store.getItem('dtl.dienvo.sel') ?? 'null') as { kind?: unknown; id?: unknown; owner?: unknown } | null;
-    if (sel && sel.kind === 'clip' && typeof sel.id === 'string' && V4_OWNERS.has(String(sel.owner)) && CLIP_RENAME_0812[sel.id]) {
+    if (sel && sel.kind === 'clip' && typeof sel.id === 'string' && HERO_OWNERS.has(String(sel.owner)) && CLIP_RENAME_0812[sel.id]) {
       store.setItem('dtl.dienvo.sel', JSON.stringify({ ...sel, id: CLIP_RENAME_0812[sel.id] }));
       n++;
     }

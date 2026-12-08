@@ -9,7 +9,7 @@ import { disposeLabel, Humanoid, makeLabel } from '../core/models';
 import { type CharacterView, type MonsterView, type SkillEvent } from '../character/view';
 import { MonsterSkins } from '../character/monsterSkins';
 import type { PlayerLook } from '../character/playerSkins';
-import type { PlayerSkinsV4 } from '../character/tripoV4';
+import type { PlayerSkins } from '../character/heroModels';
 import { BAR_ALLY, BAR_BOSS, BAR_ELITE, BAR_ENEMY } from './headBars';
 import { HpTrail } from './hpTrail';
 import { markLabelSpec } from './markLabel';
@@ -136,7 +136,7 @@ export class PlayerVis {
     public sid: string,
     public s: PState,
     public local: boolean,
-    skins: PlayerSkinsV4,
+    skins: PlayerSkins,
   ) {
     this.look = lookOf(s, local);
     this.model = skins.create(this.look);

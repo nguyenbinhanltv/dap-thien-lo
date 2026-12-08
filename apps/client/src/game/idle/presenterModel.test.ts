@@ -18,7 +18,7 @@ vi.hoisted(() => {
 
 import { StagePresenter } from './stagePresenter';
 
-// Lâm Thồn chỉ là model (08/12): khóa v4 của mình/đối thủ theo thứ tự liveModel (hub, trận chơi tay) → match.model → myModel.
+// Lâm Thồn chỉ là model (08/12): khóa model của mình/đối thủ theo thứ tự liveModel (hub, trận chơi tay) → match.model → myModel.
 type Ctx = {
   meIdx: number;
   match: { model?: string; pvp?: { oppModel?: string; oppGender?: string } };

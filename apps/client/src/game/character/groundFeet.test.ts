@@ -41,7 +41,7 @@ const anim = (o: Partial<AnimState> = {}): AnimState => ({
 const BASE = { idle: 'idle', run: 'run', attack: 'attack', hit: 'hit_light', death: 'death' };
 
 /**
- * Chân bám đất của người chơi chỉ bật khi model có thư viện động tác (`SkinnedOpts.performs`, như `TripoV4Player`): dựng thư viện một đòn từ clip
+ * Chân bám đất của người chơi chỉ bật khi model có thư viện động tác (`SkinnedOpts.performs`, như `HeroPlayer`): dựng thư viện một đòn từ clip
  * `attack` của chính model (thay `withPoses` đã gỡ 07/12).
  */
 function withMoves(scene: THREE.Object3D, clips: readonly THREE.AnimationClip[]) {

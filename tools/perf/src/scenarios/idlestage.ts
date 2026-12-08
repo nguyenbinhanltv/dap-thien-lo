@@ -366,7 +366,7 @@ export default {
       }
     }
     if (opt('--playclip', '')) {
-      // Phát tay một clip của thư viện v4 lên nhân vật của mình (xem `SkinnedCharacter.playClip`) và chụp 6 khung 0,25 s
+      // Phát tay một clip của thư viện Tripo lên nhân vật của mình (xem `SkinnedCharacter.playClip`) và chụp 6 khung 0,25 s
       await pg.waitForTimeout(5000);
       const ok = await pg.evaluate((n) => {
         const g = window.__game as unknown as Record<string, any>;

@@ -21,7 +21,7 @@ export interface PlayerLook {
 }
 
 /**
- * Asset cần tải trước cho nhân vật mình lúc vào game: model v4 của giới tính + thư viện clip riêng (`tripoV4.ts` giữ cùng tên: tripoV4.test.ts kiểm khớp).
+ * Asset cần tải trước cho nhân vật mình lúc vào game: model của giới tính (`HERO_MODELS`) + thư viện clip riêng (`heroModels.ts` giữ cùng tên: heroModels.test.ts kiểm khớp).
  */
 export function playerPrefetchIds(g: string): string[] {
   if (g === 'f') return ['chr_kiem_tu_nu', 'anim_kiem_tu_nu'];
@@ -201,7 +201,7 @@ export class SkinnedPlayer extends SkinnedCharacter {
   }
 
   /**
-   * Đổi kiếm theo mốc trong clip (rút ở `cue_enter`, tra ở `cue_win`; `TripoV4Player`): rút = vào giao chiến như `engage`; tra = kiếm lên lưng ngay
+   * Đổi kiếm theo mốc trong clip (rút ở `cue_enter`, tra ở `cue_win`; `HeroPlayer`): rút = vào giao chiến như `engage`; tra = kiếm lên lưng ngay
    * (đồng hồ rảnh giữ nguyên, không tự rút lại).
    */
   protected setSwordDrawn(drawn: boolean): void {

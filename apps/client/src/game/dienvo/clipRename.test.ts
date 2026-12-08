@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import CLIP_INFO from '../character/tripoV4Clips.json';
+import CLIP_INFO from '../character/heroClips.json';
 import { CLIP_RENAME_0812, CLIP_RENAME_MARK, migrateClipNames, renameClipKey } from './clipRename';
 
 /** Kho giả đủ `key`/`length` để duyệt ghi chú. */
@@ -25,7 +25,7 @@ describe('đổi tên clip 08/12: chuyển phần nhớ của Diễn Võ', () =>
       expect(all.has(from), from).toBe(false);
     }
   });
-  it('khóa clip: chỉ chủ mục nhân vật v4, tên có trong bảng', () => {
+  it('khóa clip: chỉ chủ mục nhân vật, tên có trong bảng', () => {
     expect(renameClipKey('lib:clip:kiem_tu:idle_combat', 'lib:')).toBe('lib:clip:kiem_tu:base_guard');
     expect(renameClipKey('clip:kiem_tu_nu:kt_win')).toBe('clip:kiem_tu_nu:cue_win');
     expect(renameClipKey('clip:mon_soi_xam:attack')).toBeNull();

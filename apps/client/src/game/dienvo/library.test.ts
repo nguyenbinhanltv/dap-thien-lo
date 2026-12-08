@@ -101,7 +101,7 @@ describe('Thư viện: dữ liệu thật', () => {
     expect(withFx.length).toBeGreaterThan(5);
     for (const { item } of withFx) for (const id of item.fx!) expect(FX_TIMELINE.has(id), id).toBe(true);
   });
-  it('Nhân vật: hai nhân vật v4, rồi cây ba cấp nhân vật → nhóm clip → clip (đủ clip Tripo đang hiển thị, dòng có độ dài)', () => {
+  it('Nhân vật: hai nhân vật, rồi cây ba cấp nhân vật → nhóm clip → clip (đủ clip Tripo đang hiển thị, dòng có độ dài)', () => {
     expect(lib.char[0]!.items.map((i) => `${i.kind}:${i.id}`)).toEqual(['char:kiem_tu', 'char:lam_thon']);
     expect(lib.char.slice(1).map((g) => g.key)).toEqual(LAB_MODELS.map((g) => charNodeKey(CLIP_OWNER[g])));
     for (const g of LAB_MODELS) {

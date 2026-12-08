@@ -9,7 +9,7 @@ import { CritThreads } from '../../render/crowd/critThreads';
 import { sfx } from '../audio/audio';
 import { moveOf } from '../combat/skillPose';
 import { MOVE_MIN } from '../character/states';
-import { v4KeyOf } from '../character/tripoV4';
+import { heroKeyOf } from '../character/heroModels';
 import type { PerformOpts } from '../character/view';
 import type { Game } from '../engine';
 import { hitStopScale } from '../fx/fxSettings';
@@ -48,7 +48,7 @@ export interface FeelLink {
   punch(amp: number): void;
   /** Hướng tu của mình (chọn clip chiêu như `clipApi`). */
   path(): string | undefined;
-  /** Khóa model v4 của mình (`m` | `f` | `lt` = Lâm Thồn): số đo clip theo model đang nạp; không có thì theo giới nhân vật. */
+  /** Khóa model của mình (`HeroKey`: `m` | `f` | `lt` = Lâm Thồn): số đo clip theo model đang nạp; không có thì theo giới nhân vật. */
   g?(): 'm' | 'f' | 'lt';
 }
 
@@ -160,7 +160,7 @@ export class HordeFeelFx {
       if (c.k !== 'cast' || c.idx !== 0) continue;
       const def = SKILL.get(c.skill);
       const path = this.link.path() ?? 'kiem_tu';
-      const g = v4KeyOf(this.link.g?.() ?? (this.eng.me()?.g === 'f' ? 'f' : 'm'));
+      const g = heroKeyOf(this.link.g?.() ?? (this.eng.me()?.g === 'f' ? 'f' : 'm'));
       this.castLeft = castHoldSec(c.skill, path, g, !!def?.ult);
     }
   }

@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import {
+  flinchDirOf,
   FLINCH_BY_TIER,
   KNOCK_CANCEL_SPEED,
   KNOCK_COOLDOWN_S,
@@ -18,6 +19,14 @@ import {
 
 // Người bị đánh nhìn về +z (yaw 0).
 describe('trúng đòn theo hướng (C3b)', () => {
+  it('flinchDirOf: đòn từ trước → ngửa, từ sau → cúi, từ trái → đẩy sang phải', () => {
+    expect(flinchDirOf(0, 0, -1).pitch).toBeCloseTo(-1);
+    expect(flinchDirOf(0, 0, 1).pitch).toBeCloseTo(1);
+    expect(flinchDirOf(0, 1, 0).roll).toBeCloseTo(1);
+    expect(flinchDirOf(0, -1, 0).roll).toBeCloseTo(-1);
+    expect(flinchDirOf(Math.PI / 2, -1, 0)).toEqual({ pitch: expect.closeTo(-1, 5), roll: expect.closeTo(0, 5) });
+    expect(flinchDirOf(0, 0, 0)).toEqual({ pitch: -1, roll: 0 });
+  });
   it('đòn từ phía trước (người đánh ở +z, đẩy về −z), sau, trái, phải', () => {
     expect(hitSideOf(0, 0, -1)).toBe('front');
     expect(hitSideOf(0, 0, 1)).toBe('back');

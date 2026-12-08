@@ -22,7 +22,7 @@ Danh sách suy từ chính các bảng game dùng để phát clip (07/12, sau #
 
 | Nguồn | Cho ra |
 | --- | --- |
-| `apps/client/src/game/character/tripoV4.ts` (`V4_CLIP_MAP`, `clipMapOf`) + `skillClips.ts` (`OWN_STATE_CLIPS`) | trạng thái nền: đứng, thủ thế, đi, chạy, trúng đòn, chết, lướt, đánh |
+| `apps/client/src/game/character/heroModels.ts` (`HERO_CLIP_MAP`, `clipMapOf`) + `skillClips.ts` (`OWN_STATE_CLIPS`) | trạng thái nền: đứng, thủ thế, đi, chạy, trúng đòn, chết, lướt, đánh |
 | `apps/client/src/game/character/idleClips.ts` (`idleClipFor`, cue `enter/idle/ready/basic/skill/hurt/stun/knockdown/getUp/death/win`) + `OWN_CUE_CLIPS` | vào sân, thắng, choáng, hất ngã → đứng dậy |
 | `apps/client/src/game/idle/clipApi.ts` (`castClipOf`, `castHoldSec`, dùng chung cho Chơi tay, Biển Quái, phát lại) | clip chiêu và nhịp phát (`idleClipTiming`: nhịp = khung trúng clip / `hitAt` chiêu, kẹp ×0,8–2,2) |
 | `skillClips.ts` (`BASIC_MOVES`, `DASH_CLIP`, `ULT_CLIP`, `SKILL_CLIP_BORROW`) | đòn thường, lướt, tuyệt chiêu, 19 chiêu đang mượn |
@@ -30,7 +30,7 @@ Danh sách suy từ chính các bảng game dùng để phát clip (07/12, sau #
 | `packages/content/src/idleBuild.ts` (`idleSkillPool`, `GENERIC_FILL`), `packages/content/data/idle/tactics.json` (Pháp Lệnh mẫu), `packages/content/data/idle/hordeKit.json` (`HORDE_KITS`) | chiêu hay thấy nhất → ưu tiên |
 | `packages/shared/src/idle/adapt.ts` (`idleSkillFrom`) | khung trúng THẬT của mô phỏng: `cast > 0` thì trúng ở `cast`; khóa người `lock = max(hitAt, windup) + recovery` |
 | `apps/client/src/game/dienvo/clipCatalog.ts` (danh mục clip Diễn Võ) | đối chiếu: mọi clip trong thư viện model có chỗ dùng |
-| `apps/client/src/game/character/tripoV4Clips.json` | độ dài, khung trúng clip hiện tại |
+| `apps/client/src/game/character/heroClips.json` | độ dài, khung trúng clip hiện tại |
 
 Lâm Thồn (`tuyet_thuc`) nằm ngoài plan này; năm chiêu chung (Kiếm Khí Trảm, Thiên Kiếm Vũ, Lôi Đình Nhất Kiếm, Linh Khí Hộ Thể, Hồi Nguyên Thuật) có thể dùng lại motion mới cho Lâm Thồn qua retarget của pipeline (0 credit) ở bước sau.
 
@@ -258,14 +258,14 @@ Text_to_motion không tất định: mỗi motion một lần; không đạt (kh
 ### Tích hợp một clip
 
 1. **Tripo** (Studio MCP): `tripo_text_to_motion` (segments mục 7, idempotency `dtl-kt-<clip>-v01`) → `tripo_retarget_model` lên model rig nam lp (motion riêng nữ: rig nữ lp, model `01a236a8-7aa5-7262-ac28-078f7f39f1c1` theo `lp_tasks.txt`) → tải GLB về `<DTL_ASSET_SOURCE>/3d/nhan-vat/chr_v4_nam/tripo/clips/<clip>.glb` (nữ: `chr_v4_nu/tripo/clips/`), ghi task id vào `clips/tasks.txt`.
-2. **Pipeline** (`tools/asset-pipeline/src/chr-build.ts`): thêm vào `KT_EXTRA_CLIPS` (`file`, `from`, `to`, `noRoot`), `HIT_CLIPS` (clip có khung trúng), `TWO_HAND_HITS` (đỉnh ở tay trái: `skill_phi_kiem_truy_hon`, `skill_kiem_dan`, `skill_tran_kiem`), `LOOP_CLIPS` (clip lặp mới); mở clip `KT_EXTRA_CLIPS` cho nhóm `nam` (bản hi; hiện chỉ `lp` + nữ). Chạy `chr-v4`, đọc báo cáo `hitAt`, chỉnh `from` tới khi khung trúng = `hitAt` chiêu ± 1/30 s. `assets:optimize` sáu thư viện, `assets:push`, commit `tripoV4Clips.json` + manifest + sổ khóa (chỉ dòng của mình).
+2. **Pipeline** (`tools/asset-pipeline/src/chr-build.ts`): thêm vào `KT_EXTRA_CLIPS` (`file`, `from`, `to`, `noRoot`), `HIT_CLIPS` (clip có khung trúng), `TWO_HAND_HITS` (đỉnh ở tay trái: `skill_phi_kiem_truy_hon`, `skill_kiem_dan`, `skill_tran_kiem`), `LOOP_CLIPS` (clip lặp mới); mở clip `KT_EXTRA_CLIPS` cho nhóm `nam` (bản hi; hiện chỉ `lp` + nữ). Chạy `chr-v4`, đọc báo cáo `hitAt`, chỉnh `from` tới khi khung trúng = `hitAt` chiêu ± 1/30 s. `assets:optimize` sáu thư viện, `assets:push`, commit `heroClips.json` + manifest + sổ khóa (chỉ dòng của mình).
 3. **Client**:
    - chiêu: sửa đúng **một dòng** `SKILL_CLIP_BORROW` thành clip mới (từ 08/12 mọi thư viện có cùng danh sách clip, pipeline dừng nếu thiếu; chiêu không có dòng phát `atk_1`);
    - đòn thường: `BASIC_MOVES` → `atk_1..3`, phát nhịp 1 (`basicMoveClip`; xong 08/12, `basicAttackClip` cắt + `V4_ATK_RATE` 1,7 gỡ cùng `atk_old_*`);
    - tuyệt chiêu: `ULT_CLIP` = `ult_van_kiem` (mọi hướng tu từ 08/12);
    - lướt: `idleClipFor` trả `DASH_CLIP` cho mọi `kind: 'dash'` TRƯỚC khi tra bảng → cho bảng thắng để Kiếm Ảnh Bộ / Nghịch Kiếm Chuyển Phong có clip riêng (từ 08/12 Phong Ảnh Bộ của Lâm Thồn phát `skill_kiem_anh_bo`);
    - vai nền nam (`base_idle`, `base_guard`, `react_hit`, `react_death`, `cue_enter`, `cue_win`): không sửa code (clip riêng mang cùng tên clip chung, thay trong thư viện; `base_idle` có thì trạng thái nghỉ tự dùng);
-   - `cue_enter`/`cue_win` rút/tra kiếm: cần một mốc đổi kiếm lưng ↔ tay theo clip trong `TripoV4Player` (hiện kiếm chỉ vào tay khi clip đòn/chiêu phát);
+   - `cue_enter`/`cue_win` rút/tra kiếm: cần một mốc đổi kiếm lưng ↔ tay theo clip trong `HeroPlayer` (hiện kiếm chỉ vào tay khi clip đòn/chiêu phát);
    - sửa `clipApi.ts` lấy `hitAt` theo `idleSkillFrom` (mục 9) trước khi thay Lôi Đình Nhất Kiếm.
 4. Diễn Võ Trường tự nhận clip mới trong danh mục (nhãn "(mượn tạm)" gỡ 08/12).
 
@@ -273,7 +273,7 @@ Text_to_motion không tất định: mỗi motion một lần; không đạt (kh
 
 | Cổng | Đo | Đạt |
 | --- | --- | --- |
-| G-nhịp | `tripoV4Clips.json` + test `clipApi`/`idleClips` | \|khung trúng clip − `hitAt` chiêu\| ≤ 1/30 s ở mọi model; `castClipOf(...).rate` = 1,00 ± 0,05 (không còn ×2,2) |
+| G-nhịp | `heroClips.json` + test `clipApi`/`idleClips` | \|khung trúng clip − `hitAt` chiêu\| ≤ 1/30 s ở mọi model; `castClipOf(...).rate` = 1,00 ± 0,05 (không còn ×2,2) |
 | G-khớp | báo cáo `chr-v4` + Diễn Võ Thanh tra | lệch tư thế khung đầu/cuối so với `base_guard` trung bình ≤ 15°; clip lặp seam Hip ≤ 5° |
 | G-ngắm | `pnpm shots dienvo --suite` (kịch bản `castAim`, `castAimD`, `castAimWD`, `castRing`, `kite*`) | lưỡi kiếm − mục tiêu khi chém chạy ≤ 25° (đang 61–79°, trước khi mượn 16–22°); ngực − mục tiêu không tệ hơn mốc trước #1547; trôi chân không tăng quá 0,03, độ đổ không tăng quá 1,5° (`REGRESS_TOL`) |
 | G-hình | ảnh khung đỉnh ở camera chéo 720p + `pnpm shots idlestage --playclip <clip>`, so với tấm concept | đọc được tay/kiếm/hướng chém, không xuyên kiếm qua thân, không trượt chân thấy được |

@@ -6,7 +6,7 @@ import { beforeAll, describe, expect, it } from 'vitest';
 import { MONSTER } from '@dtl/content';
 import { AssetCache, type Manifest } from '../core/assets';
 import type { SkinnedPlayer } from '../character/playerSkins';
-import { PlayerSkinsV4 } from '../character/tripoV4';
+import { PlayerSkins } from '../character/heroModels';
 import { MonsterSkins } from '../character/monsterSkins';
 import type { SkinnedCharacter } from '../character/skinned';
 import { MS_IDLE } from '@dtl/shared';
@@ -41,9 +41,9 @@ function testCache(): AssetCache {
   });
 }
 
-async function skins(): Promise<PlayerSkinsV4> {
+async function skins(): Promise<PlayerSkins> {
   const cache = testCache();
-  const s = new PlayerSkinsV4(cache);
+  const s = new PlayerSkins(cache);
   const look = { g: 'm' };
   for (let i = 0; i < 100 && s.pending(look); i++) await new Promise((r) => setTimeout(r, 10));
   return s;
@@ -77,7 +77,7 @@ beforeAll(async () => {
 describe('EntityManager: LOD theo camera (M3-9)', () => {
   it('người chơi ngoài khung nhìn không chạy mixer qua EntityManager.update; người trong khung vẫn chạy', async () => {
     const em = new EntityManager(new THREE.Scene(), 'me', 'kiem_trung');
-    (em as unknown as { playerSkins: PlayerSkinsV4 }).playerSkins = await skins();
+    (em as unknown as { playerSkins: PlayerSkins }).playerSkins = await skins();
     const cam = new THREE.PerspectiveCamera(55, 16 / 9, 0.3, 9000);
     cam.position.set(0, 2, 8);
     cam.lookAt(0, 1, 0);
@@ -97,7 +97,7 @@ describe('EntityManager: LOD theo camera (M3-9)', () => {
     const local = { x: 0, y: 0, z: 0, yaw: 0, speed: 0, airborne: false };
     for (let i = 0; i < 3; i++) em.update(1 / 60, view, local, '', 1);
     const model = (sid: string) => em.players.get(sid)!.model as SkinnedPlayer;
-    expect(model('behind').constructor.name).toBe('TripoV4Player');
+    expect(model('behind').constructor.name).toBe('HeroPlayer');
     const idleOf = (m: SkinnedPlayer) => m.actionOf('base_idle')!; // Kiếm tu nam low-poly: đứng nghỉ = `base_idle` riêng (T2 08/12)
     const behind = idleOf(model('behind'));
     const front = idleOf(model('front'));
@@ -117,10 +117,10 @@ describe('EntityManager: LOD theo camera (M3-9)', () => {
     em.dispose();
   });
 
-  it('suất LOD1 của nhân vật v4: hết 12 suất thì LOD2; từ 24 thể trong khung nhìn suất LOD0 giảm còn 6 (N-7)', async () => {
-    const run = async (others: number, v3 = true) => {
+  it('suất LOD0: 30 người chơi trong khung nhìn thì mình + 11 người gần nhất được LOD0, không ai bị ép LOD2', async () => {
+    const run = async (others: number) => {
       const em = new EntityManager(new THREE.Scene(), 'me', 'kiem_trung');
-      (em as unknown as { playerSkins: PlayerSkinsV4 }).playerSkins = await skins();
+      (em as unknown as { playerSkins: PlayerSkins }).playerSkins = await skins();
       const cam = new THREE.PerspectiveCamera(55, 16 / 9, 0.3, 9000);
       cam.position.set(0, 2, 8);
       cam.lookAt(0, 1, -10);
@@ -133,16 +133,7 @@ describe('EntityManager: LOD theo camera (M3-9)', () => {
       em.update(1 / 60, view, local, '', 1);
       const got = new Map<string, { minLod?: number; allowLod0: boolean }>();
       for (const [sid, v] of em.players) {
-        // Giả model v3 bậc cao: 3 suất LOD0 (~99k tam giác), 2 suất LOD1 (~24k).
-        const m = v.model as unknown as {
-          lod0Cost: number;
-          lod1Cost: number;
-          setView: (x: { minLod?: number; allowLod0: boolean }) => void;
-        };
-        if (v3) {
-          m.lod0Cost = 3;
-          m.lod1Cost = 2;
-        }
+        const m = v.model as unknown as { setView: (x: { minLod?: number; allowLod0: boolean }) => void };
         m.setView = (x) => void got.set(sid, x);
       }
       em.update(1 / 60, view, local, '', 1);
@@ -150,20 +141,10 @@ describe('EntityManager: LOD theo camera (M3-9)', () => {
       const ids = [...Array(others).keys()];
       return { me: got.get('me')!, minLod: ids.map((i) => got.get(`p${i}`)!.minLod), lod0: ids.filter((i) => got.get(`p${i}`)!.allowLod0) };
     };
-    const few = await run(12);
-    expect(few.me).toMatchObject({ minLod: 0, allowLod0: true });
-    // 12 suất LOD1, mỗi model 2 suất: 6 người gần nhất; suất LOD0 thường (12): mình + 3 người.
-    expect(few.minLod).toEqual([0, 0, 0, 0, 0, 0, 2, 2, 2, 2, 2, 2]);
-    expect(few.lod0).toEqual([0, 1, 2]);
-    // Đông người (≥ 24 trong khung nhìn): suất LOD0 còn 6 = mình + 1 người.
     const crowd = await run(30);
-    expect(crowd.me.allowLod0).toBe(true);
-    expect(crowd.lod0).toEqual([0]);
-    expect(crowd.minLod.filter((x) => x === 0)).toHaveLength(6);
-    // 30 thể không phải v3 (model v1/quái: không khai `lod1Cost`) trong khung nhìn: suất LOD0 vẫn 12 (mình + 11), không ai bị ép LOD2.
-    const old = await run(30, false);
-    expect(old.lod0).toHaveLength(11);
-    expect(old.minLod.every((x) => x === 0)).toBe(true);
+    expect(crowd.me).toMatchObject({ minLod: 0, allowLod0: true });
+    expect(crowd.lod0).toEqual([...Array(11).keys()]);
+    expect(crowd.minLod.every((x) => x === 0)).toBe(true);
   });
 
   it('quái có xương cũng đi qua suất LOD: ngoài khung nhìn không chạy mixer', async () => {

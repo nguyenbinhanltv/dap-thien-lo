@@ -1,6 +1,6 @@
-// Danh mục clip nhân vật của Diễn Võ Trường (mô-đun Nhân vật, Thư viện + Thanh tra): MỌI clip animation của từng model v4 (Kiếm tu nam, Kiếm tu nữ,
+// Danh mục clip nhân vật của Diễn Võ Trường (mô-đun Nhân vật, Thư viện + Thanh tra): MỌI clip animation của từng model nhân vật (Kiếm tu nam, Kiếm tu nữ,
 // Lâm Thồn) kèm nguồn (clip Tripo chung / clip Tripo riêng model), độ dài, lặp hay một lần và NƠI game dùng nó. Từ 07/12 mọi clip là clip Tripo
-// (đã gỡ pose IK `pose_*` và bộ kt): tên clip = đúng thư viện Tripo của model (`tripoV4Clips.json`, như `templateOf`), dạng `<nhóm>_<tên>` (08/12);
+// (đã gỡ pose IK `pose_*` và bộ kt): tên clip = đúng thư viện Tripo của model (`heroClips.json`, như `templateOf`), dạng `<nhóm>_<tên>` (08/12);
 // vai trò suy từ chính các bảng game dùng (`clipMapOf`, `BASIC_MOVES`, `castClipOf` của sân khấu, `idleClipFor`). Từ 08/12 ba model có cùng danh sách
 // clip và một bảng clip (Lâm Thồn phát clip Kiếm tu). Thanh tra còn đối chiếu với bảng clip THẬT của model đã nạp (`ClipLab.clipsOf`),
 // test đối chiếu với `templateOf` trên asset thật (clipCatalog.test.ts). Thuần dữ liệu, chỉ phòng tập dev.
@@ -9,7 +9,7 @@
 // chiêu / tuyệt chiêu / lướt đi `clipApi` → `playClip(castClipOf(...))`.
 import { t } from '@dtl/content';
 import { idleSkillPool } from '@dtl/content/idle-build';
-import { clipMapOf, clipsOf, v4KeyOf } from '../character/tripoV4';
+import { clipMapOf, clipsOf, heroKeyOf } from '../character/heroModels';
 import { hasIdleClip, idleClipFor, type IdleClipPlan } from '../character/idleClips';
 import { BASIC_MOVES } from '../character/skillClips';
 import type { CharState } from '../character/states';
@@ -21,7 +21,7 @@ export type ClipCat = 'base' | 'basic' | 'skill' | 'ult' | 'react' | 'stage';
 export const CLIP_CATS: readonly ClipCat[] = ['base', 'basic', 'skill', 'ult', 'react', 'stage'];
 
 /**
- * Nguồn của clip: `tripo` clip Tripo chung (retarget từ rig v4 nam cũ); `tripo_own` clip Tripo riêng của model (cờ `own` của `tripoV4Clips.json`: clip
+ * Nguồn của clip: `tripo` clip Tripo chung (retarget từ rig nguồn clip chung của pipeline); `tripo_own` clip Tripo riêng của model (cờ `own` của `heroClips.json`: clip
  * riêng Kiếm tu, cả khi retarget sang rig Lâm Thồn; clip nữ cùng vai).
  */
 export type ClipSrc = 'tripo' | 'tripo_own';
@@ -58,7 +58,7 @@ const REACT_STATES: ReadonlySet<CharState> = new Set(['dash']);
 
 /** Tên clip của model `g` đúng như `templateOf` dựng (thư viện Tripo của model). */
 export function expectedClipNames(g: LabModel): string[] {
-  return Object.keys(clipsOf(v4KeyOf(g)));
+  return Object.keys(clipsOf(heroKeyOf(g)));
 }
 
 interface RoleAcc {
@@ -73,7 +73,7 @@ const stateLabel = (st: CharState): string => t(`dienvo.clipcat.state.${st}`);
 const ROLES = new Map<string, Map<string, RoleAcc>>();
 /** Vai trò của mọi clip trên model `g` (nhớ theo model + khóa thật). */
 function rolesOf(g: LabModel): Map<string, RoleAcc> {
-  const k = `${g}:${v4KeyOf(g)}`;
+  const k = `${g}:${heroKeyOf(g)}`;
   let r = ROLES.get(k);
   if (!r) ROLES.set(k, (r = buildRoles(g)));
   return r;
@@ -81,7 +81,7 @@ function rolesOf(g: LabModel): Map<string, RoleAcc> {
 
 /** Vai trò của mọi clip trên model `g`: tên clip → chỗ dùng + nhóm. */
 function buildRoles(g: LabModel): Map<string, RoleAcc> {
-  const key = v4KeyOf(g);
+  const key = heroKeyOf(g);
   const path = pathOfModel(g);
   const has = (n: string): boolean => hasIdleClip(n, key);
   const roles = new Map<string, RoleAcc>();
@@ -134,7 +134,7 @@ export function clipCatalog(
   names: readonly string[] = expectedClipNames(g),
   durOf?: (name: string) => number | undefined,
 ): ClipEntry[] {
-  const tripo = clipsOf(v4KeyOf(g));
+  const tripo = clipsOf(heroKeyOf(g));
   const roles = rolesOf(g);
   const out: ClipEntry[] = names.map((name) => {
     const meta = tripo[name];
@@ -171,7 +171,7 @@ const LIVE = new Map<string, ClipEntry[]>();
  * Nhớ theo danh sách tên (Thanh tra vẽ lại vài lần mỗi giây).
  */
 export function liveCatalog(g: LabModel, real: readonly { name: string; dur: number }[]): ClipEntry[] {
-  const k = `${g}:${v4KeyOf(g)}:${real.map((c) => c.name).join('|')}`;
+  const k = `${g}:${heroKeyOf(g)}:${real.map((c) => c.name).join('|')}`;
   let out = LIVE.get(k);
   if (!out) {
     const dur = new Map(real.map((c) => [c.name, c.dur]));

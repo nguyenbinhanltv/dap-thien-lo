@@ -33,31 +33,30 @@ import { createLongUyen } from '../../render/weapons/longUyen/sword';
 import { bindLongUyenStyle } from './longUyenStyle';
 import type { CharState, ClipMap } from './states';
 import type { CharacterView } from './view';
-import CLIP_INFO from './tripoV4Clips.json';
+import CLIP_INFO from './heroClips.json';
 
 const log = logger('models');
 
 /**
- * Khóa người chơi v4: `lp` = Kiếm tu nam, `flp` = Kiếm tu nữ, `ltlp` = Lâm Thồn. Mỗi khóa một model + thư viện clip riêng (rig Tripo mỗi lần khác khung quay),
- * không có bộ trang phục. 08/12 bỏ bản chi tiết `?chr=hi`: `m`, `f`, `lt` chỉ còn là bí danh của `lp`, `flp`, `ltlp` (cùng asset; bước C gỡ hẳn).
+ * Khóa model người chơi (trùng mã giới `PlayerLook.g`): `m` = Kiếm tu nam, `f` = Kiếm tu nữ, `lt` = Lâm Thồn. Mỗi khóa một model + thư viện clip riêng
+ * (rig Tripo mỗi lần khác khung quay), không có bộ trang phục. Cùng khóa với nhóm của pipeline `chr-build.ts` và `heroClips.json`.
  */
-export type V4Key = 'm' | 'f' | 'lt' | 'lp' | 'ltlp' | 'flp';
-export const V4_MODELS = { m: 'chr_kiem_tu_nam', f: 'chr_kiem_tu_nu', lt: 'chr_lam_thon', lp: 'chr_kiem_tu_nam', ltlp: 'chr_lam_thon', flp: 'chr_kiem_tu_nu' } as const;
-/** Thư viện clip riêng từng giới (khung quay xương nam/nữ khác nhau nên không dùng chéo). */
-export const V4_LIBS = { m: 'anim_kiem_tu_nam', f: 'anim_kiem_tu_nu', lt: 'anim_lam_thon', lp: 'anim_kiem_tu_nam', ltlp: 'anim_lam_thon', flp: 'anim_kiem_tu_nu' } as const;
+export type HeroKey = 'm' | 'f' | 'lt';
+export const HERO_MODELS = { m: 'chr_kiem_tu_nam', f: 'chr_kiem_tu_nu', lt: 'chr_lam_thon' } as const;
+/** Thư viện clip riêng từng model (khung quay xương mỗi rig khác nhau nên không dùng chéo). */
+export const HERO_LIBS = { m: 'anim_kiem_tu_nam', f: 'anim_kiem_tu_nu', lt: 'anim_lam_thon' } as const;
 /**
- * Khóa v4 của model THỰC SỰ được nạp cho giới `g` (`'m'` | `'f'` | `'lt'`; `?chr=hi` đã bỏ 08/12, rơi về mặc định).
- * Mọi chỗ đọc số đo clip (`clipsOf`, `idleClipTiming`) phải đi qua hàm này để hitAt khớp rig đang hiển thị.
+ * Khóa model của giới `g` (chuỗi lạ rơi về Kiếm tu nam). Mọi chỗ đọc số đo clip (`clipsOf`, `idleClipTiming`) đi qua hàm này để hitAt khớp rig đang hiển thị.
  */
-export function v4KeyOf(g: string): V4Key {
-  return g === 'f' ? 'flp' : g === 'lt' ? 'ltlp' : 'lp';
+export function heroKeyOf(g: string): HeroKey {
+  return g === 'f' ? 'f' : g === 'lt' ? 'lt' : 'm';
 }
-/** Chiều cao hiển thị (m) theo giới: model gốc cao ~0,98 nên `SkinnedCharacter` phóng theo tỉ lệ này. */
-export const V4_HEIGHT = { m: 1.78, f: 1.68, lt: 1.78, lp: 1.78, ltlp: 1.78, flp: 1.68 } as const;
+/** Chiều cao hiển thị (m) theo model: model gốc cao ~0,98 nên `SkinnedCharacter` phóng theo tỉ lệ này. */
+export const HERO_HEIGHT = { m: 1.78, f: 1.68, lt: 1.78 } as const;
 /** Chiều dài lưỡi kiếm hiển thị (m, thế giới). */
-export const V4_BLADE_LEN = 0.95;
-/** Nhân albedo vật liệu thân (Tripo sáng hơn áo v3). */
-export const V4_ALBEDO = 0.72;
+export const HERO_BLADE_LEN = 0.95;
+/** Nhân albedo vật liệu thân (vải Tripo sáng, hạ cho khỏi cháy dưới nắng sân khấu). */
+export const HERO_ALBEDO = 0.72;
 
 interface ClipMeta {
   duration: number;
@@ -66,7 +65,7 @@ interface ClipMeta {
   refSpeed: number;
   steps?: number;
   hitAt?: number;
-  /** Clip Tripo riêng của model (sinh cho đúng nhân vật này), không phải clip chung retarget từ rig v4 nam cũ. */
+  /** Clip Tripo riêng của model (sinh cho đúng nhân vật này), không phải clip chung retarget từ rig nguồn clip chung (`NAM_DONOR`). */
   own?: boolean;
   /**
    * Mốc đổi kiếm trong clip (giây ở nhịp 1, clip riêng Kiếm tu `cue_enter`/`cue_win`, `KT_SWORD_CUES` của pipeline): clip bắt đầu với kiếm ở chỗ ngược lại,
@@ -80,15 +79,15 @@ interface ClipMeta {
    */
   turn?: number;
 }
-const CLIPS_BY = { m: CLIP_INFO.clips.lp, f: CLIP_INFO.clips.nulp, lt: CLIP_INFO.clips.ltlp, lp: CLIP_INFO.clips.lp, ltlp: CLIP_INFO.clips.ltlp, flp: CLIP_INFO.clips.nulp } as unknown as Record<V4Key, Record<string, ClipMeta>>;
+const CLIPS_BY = CLIP_INFO.clips as unknown as Record<HeroKey, Record<string, ClipMeta>>;
 /** Số đo clip theo giới (hitAt, refSpeed, số bước chân). */
-export const clipsOf = (g: V4Key): Record<string, ClipMeta> => CLIPS_BY[g];
+export const clipsOf = (g: HeroKey): Record<string, ClipMeta> => CLIPS_BY[g];
 export const CLIPS = CLIPS_BY.m;
 
 /**
  * Trạng thái nền → clip Tripo (tên chung của mọi thư viện; clip riêng của model mang cùng tên). Nhảy/bay/thiền/niệm chú không có clip Tripo (game idle không vào các trạng thái đó): lùi về đứng / thủ thế (`states.ts` FALLBACK).
  */
-export const V4_CLIP_MAP: ClipMap = {
+export const HERO_CLIP_MAP: ClipMap = {
   idle: BASE_IDLE,
   combatIdle: BASE_GUARD,
   walk: 'base_walk',
@@ -125,7 +124,7 @@ export function addSwordBone(scene: THREE.Object3D): SwordSocketDef | null {
     return new THREE.Matrix4().makeBasis(x, y, t).setPosition(p);
   };
   // Tư thế tra (hệ asset, lúc nghỉ; model nhìn +Z, bên phải của nhân vật là -X, cao ~0,98).
-  const h = scene.userData.v4Height as number | undefined;
+  const h = scene.userData.heroHeight as number | undefined;
   const k = (h ?? 0.98) / 0.98;
   // Sát lưng: mặt lưng ở z ≈ -0,07; chuôi z -0,09, mũi chéo xuống hông trái không rời thân (trước đây z -0,12 và -0,12 làm kiếm lơ lửng cách lưng khi thân cúi).
   const gBack = basis(V(1, 0, 0.05), V(0.4, -0.9, 0.02), V(-0.08 * k, 0.8 * k, -0.09 * k));
@@ -153,7 +152,7 @@ export function addSwordBone(scene: THREE.Object3D): SwordSocketDef | null {
 interface Template {
   handle: AssetHandle;
   lib: AssetHandle;
-  g: V4Key;
+  g: HeroKey;
   /** Chiều cao thô (m ở tỉ lệ model). */
   height: number;
   bounds: THREE.Sphere;
@@ -209,20 +208,20 @@ export function dirLocoRefs(CL: Readonly<Record<string, ClipMeta>>): Partial<Rec
   return out;
 }
 
-/** Bảng trạng thái nền → clip của model: `V4_CLIP_MAP` (mọi thư viện cùng danh sách clip từ 08/12, không lùi theo model). */
+/** Bảng trạng thái nền → clip của model: `HERO_CLIP_MAP` (mọi thư viện cùng danh sách clip từ 08/12, không lùi theo model). */
 export function clipMapOf(): ClipMap {
-  return { ...V4_CLIP_MAP };
+  return { ...HERO_CLIP_MAP };
 }
 
-export function templateOf(handle: AssetHandle, lib: AssetHandle, g: V4Key): Template {
+export function templateOf(handle: AssetHandle, lib: AssetHandle, g: HeroKey): Template {
   const mats = adoptGltfMaterials(handle.scene);
   for (const m of mats) {
     // Tripo: metallic mặc định 1 làm da/vải ra như nhựa dưới nắng, game không có envMap để kim loại phản chiếu.
     m.metalness = 0;
     m.roughness = Math.max(m.roughness, 0.8);
-    // Áo trắng ngà của Tripo (albedo ~0,85) bị nắng + rim + hero light thổi cháy; hạ về mức như áo v3.
-    m.color.multiplyScalar(V4_ALBEDO);
-    // Mọi model đều low-poly (08/12 bỏ bản chi tiết; `m`/`f`/`lt` là bí danh): đổ bóng phẳng theo mặt để ra mảng phẳng, cạnh rõ như concept low-poly.
+    // Áo trắng ngà của Tripo (albedo ~0,85) bị nắng + rim + hero light thổi cháy; hạ albedo (`HERO_ALBEDO`).
+    m.color.multiplyScalar(HERO_ALBEDO);
+    // Mọi model đều low-poly: đổ bóng phẳng theo mặt để ra mảng phẳng, cạnh rõ như concept low-poly.
     m.flatShading = true;
     rimLight(m);
     // Nhân vật người chơi hiển thị chất liệu Tripo gốc dưới ánh sáng sân khấu thường: KHÔNG tô bậc kiểu mực (`toonBands`), không viền mực.
@@ -238,7 +237,7 @@ export function templateOf(handle: AssetHandle, lib: AssetHandle, g: V4Key): Tem
   });
   if (box.isEmpty()) box.set(new THREE.Vector3(-0.4, 0, -0.3), new THREE.Vector3(0.4, 0.98, 0.3));
   const height = box.max.y;
-  handle.scene.userData.v4Height = height;
+  handle.scene.userData.heroHeight = height;
   // Thủy Mặc: trúng đòn thấm mực từ viền thân (thay chớp be phẳng che hết chất liệu); hạt nhiễu theo chiều cao model.
   if (FLAGS.thuymac) for (const m of mats) tmHurtInk(m, height);
   const bounds = new THREE.Sphere(new THREE.Vector3(0, height * 0.5, 0), height * 1.2);
@@ -249,10 +248,10 @@ export function templateOf(handle: AssetHandle, lib: AssetHandle, g: V4Key): Tem
   const clips: THREE.AnimationClip[] = [...base.values()];
   const rig = IkRig.from(handle.scene);
   const moves = rig ? basicMoves(base, clipsOf(g), rig) : null;
-  if (!rig) log.warn('model v4 thiếu xương người để dựng đòn thường');
+  if (!rig) log.warn('model nhân vật thiếu xương người để dựng đòn thường');
   const sword = addSwordBone(handle.scene);
-  if (!sword) log.warn('model v4 không gắn được xương kiếm, kiếm giữ trên lưng');
-  const kiem = g === 'm' || g === 'lp' || g === 'f' || g === 'flp';
+  if (!sword) log.warn('model nhân vật không gắn được xương kiếm, kiếm giữ trên lưng');
+  const kiem = g !== 'lt';
   return { handle, lib, g, height, bounds, clips, clipMap, moves, sword, mat: mats, kiem };
 }
 
@@ -271,10 +270,10 @@ const CURL_FINGER = 0.9;
 const CURL_THUMB = 0.5;
 
 /**
- * Người chơi v4: bàn tay Tripo luôn xòe (clip không có kênh ngón), nên khi kiếm ở tay thì nắm các ngón tay phải quanh chuôi
+ * Người chơi: bàn tay Tripo luôn xòe (clip không có kênh ngón), nên khi kiếm ở tay thì nắm các ngón tay phải quanh chuôi
  * (quay quanh trục hàng khớp ngón, cùng trục với hướng mũi kiếm trong `addSwordBone`).
  */
-class TripoV4Player extends SkinnedPlayer {
+class HeroPlayer extends SkinnedPlayer {
   private fingers: Array<{ bone: THREE.Object3D; rest: THREE.Quaternion; angle: number }> = [];
   private curled = false;
   /**
@@ -567,24 +566,24 @@ class TripoV4Player extends SkinnedPlayer {
 }
 
 /**
- * Người chơi `?chr=v4`: mỗi giới một model, nạp lười lúc dựng (cùng khuôn `MannequinPlayers`). `create` trả null khi asset chưa nạp xong
+ * Người chơi: mỗi khóa (`HeroKey`) một model, nạp lười lúc dựng. `create` trả null khi asset chưa nạp xong
  * (bên gọi dùng hình tạm và hỏi lại bằng `pending`).
  */
-export class TripoV4Players {
+export class HeroPlayers {
   private tpl = new Map<string, Template | 'loading' | 'failed'>();
   private disposed = false;
 
   constructor(private cache: AssetCache = assets) {}
 
-  private static gOf(g: string): V4Key {
-    return v4KeyOf(g);
+  private static gOf(g: string): HeroKey {
+    return heroKeyOf(g);
   }
 
-  private get(g: V4Key, id: string): Template | null {
+  private get(g: HeroKey, id: string): Template | null {
     const cur = this.tpl.get(id);
     if (cur) return typeof cur === 'string' ? null : cur;
     this.tpl.set(id, 'loading');
-    Promise.all([this.cache.acquire(id, { priority: 1 }), this.cache.acquire(V4_LIBS[g], { priority: 1 })]).then(
+    Promise.all([this.cache.acquire(id, { priority: 1 }), this.cache.acquire(HERO_LIBS[g], { priority: 1 })]).then(
       ([h, lib]) => {
         if (this.disposed) {
           h.release();
@@ -613,32 +612,32 @@ export class TripoV4Players {
     return proceduralSwordTemplate(id);
   }
 
-  /** Model gốc của giới này nạp lỗi (cả đường lùi cũng hỏng) -> bên ngoài rơi về v3. */
+  /** Model của giới này nạp lỗi (bên ngoài giữ model khối). */
   failed(g: string): boolean {
-    return this.tpl.get(V4_MODELS[TripoV4Players.gOf(g)]) === 'failed';
+    return this.tpl.get(HERO_MODELS[HeroPlayers.gOf(g)]) === 'failed';
   }
 
   pending(g: string, _w?: string): boolean {
-    const k = TripoV4Players.gOf(g);
-    this.get(k, V4_MODELS[k]);
-    return this.tpl.get(V4_MODELS[k]) === 'loading';
+    const k = HeroPlayers.gOf(g);
+    this.get(k, HERO_MODELS[k]);
+    return this.tpl.get(HERO_MODELS[k]) === 'loading';
   }
 
   create(g: string, w?: string): CharacterView | null {
-    const k = TripoV4Players.gOf(g);
-    const id = V4_MODELS[k];
+    const k = HeroPlayers.gOf(g);
+    const id = HERO_MODELS[k];
     const t = this.get(k, id);
     if (!t) return null;
     const scene = cloneSkinned(t.handle.scene);
-    const worldH = V4_HEIGHT[k];
+    const worldH = HERO_HEIGHT[k];
     const scale = worldH / t.height;
     let blade: BladeMount | null = null;
     if (t.sword) {
-      // Kiếm có độ dài mét thật (chuẩn SWORD_BASE_LEN, bậc cao dài hơn chút); thân model nhỏ (cao ~0,98) rồi mới phóng lên `scale`, nên mesh phải thu theo V4_BLADE_LEN / scale.
+      // Kiếm có độ dài mét thật (chuẩn SWORD_BASE_LEN, bậc cao dài hơn chút); thân model nhỏ (cao ~0,98) rồi mới phóng lên `scale`, nên mesh phải thu theo HERO_BLADE_LEN / scale.
       // `bladeScale` kẹp k ≥ 0,75: thu sẵn vào lưới và số đo, để `old` đúng bằng độ dài lưỡi thu ⇒ k = 1.
-      const pre = V4_BLADE_LEN / scale / SWORD_BASE_LEN;
+      const pre = HERO_BLADE_LEN / scale / SWORD_BASE_LEN;
       const scaled = (i: BladeInfo): BladeInfo => ({ len: i.len * pre, grip: i.grip * pre, guard: i.guard * pre, bladeStart: i.bladeStart * pre });
-      if (k === 'lt' || k === 'ltlp') {
+      if (k === 'lt') {
         // Lâm Thồn giữ kiếm jian thủ tục của mình (+ vỏ).
         const st = this.sword(w);
         const mesh = st.mesh.clone();
@@ -661,7 +660,7 @@ export class TripoV4Players {
     const CL = clipsOf(k);
     const runMeta = CL[t.clipMap.run ?? 'base_run'] ?? CL.base_run!; // số đo của clip chạy ĐANG dùng (một model đổi clip chạy thì có refSpeed riêng)
     const meta = runMeta;
-    const player = new TripoV4Player(
+    const player = new HeroPlayer(
       {
         scene,
         clips: t.clips,
@@ -706,24 +705,24 @@ export class TripoV4Players {
 
 /**
  * Dựng người chơi (kể cả mình) bằng model Tripo, nạp lười. Trong lúc nạp asset hiện model khối và `pending` báo để EntityManager dựng lại khi xong;
- * asset v4 lỗi thì giữ model khối (không còn đường lùi sang model Mixamo cũ, 01/12).
+ * asset lỗi thì giữ model khối (không còn đường lùi sang model Mixamo cũ, 01/12).
  */
-export class PlayerSkinsV4 {
-  private v4: TripoV4Players;
+export class PlayerSkins {
+  private heroes: HeroPlayers;
 
   constructor(cache: AssetCache = assets) {
-    this.v4 = new TripoV4Players(cache);
+    this.heroes = new HeroPlayers(cache);
   }
 
   pending(look: PlayerLook): boolean {
-    return this.v4.pending(look.g, look.w);
+    return this.heroes.pending(look.g, look.w);
   }
 
   create(look: PlayerLook): CharacterView {
-    return this.v4.create(look.g, look.w) ?? new Humanoid({ robe: 0x3b6584, trim: 0x22364e, sword: true });
+    return this.heroes.create(look.g, look.w) ?? new Humanoid({ robe: 0x3b6584, trim: 0x22364e, sword: true });
   }
 
   dispose(): void {
-    this.v4.dispose();
+    this.heroes.dispose();
   }
 }

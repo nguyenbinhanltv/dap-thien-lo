@@ -3,7 +3,7 @@ import { type IkRig, maskClip } from './ikpose';
 
 /**
  * Động tác `perform` (đòn có mốc thời gian chiêu: sự kiện windup/hit/recovery, lao người, thân trên khi chạy): một clip Tripo `atk_*` phát nhịp 1
- * (`tripoV4.ts#basicMoveClip`) cùng hai nửa thân lọc sẵn. Thay thư viện pose IK cũ (`poseLib.ts`, gỡ 07/12): không còn nướng clip từ dữ liệu.
+ * (`heroModels.ts#basicMoveClip`) cùng hai nửa thân lọc sẵn. Thay thư viện pose IK cũ (`poseLib.ts`, gỡ 07/12): không còn nướng clip từ dữ liệu.
  */
 export interface MoveDef {
   /** Id động tác (`skillClips.ts#BASIC_MOVES`, vd. `phi_kiem_2`). */

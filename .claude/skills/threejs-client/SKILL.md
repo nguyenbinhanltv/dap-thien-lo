@@ -58,7 +58,7 @@ Current state (2026-12): the client is the idle game (`pnpm dev`, `?game=` was r
 
 ## URL flags and lint
 
-- URL parameters are read only through `base/flags.ts` (`FLAGS`, `FLAG_DOCS`); never `new URLSearchParams(location.search)` elsewhere. New flag: add to `Flags`, `readFlags`, `FLAG_DOCS` (scope `user|diag|test|viewer`). Flags that change defaults must keep the fallback (`?room=v1`, `?tmActor=1`, `?fxsh=0`, `?chr=v3`, `?style=goc`).
+- URL parameters are read only through `base/flags.ts` (`FLAGS`, `FLAG_DOCS`); never `new URLSearchParams(location.search)` elsewhere. New flag: add to `Flags`, `readFlags`, `FLAG_DOCS` (scope `user|diag|test|viewer`). Flags that change defaults must keep the fallback (`?room=v1`, `?tmActor=1`, `?fxsh=0`, `?style=goc`).
 - `pnpm lint` (ESLint): no cross-package relative imports, `render/`/`base/` do not import `game/`/`ui/`, the client does not import `@dtl/content/loot` (`no-server-data.test.ts` guards `monsters.json`). TypeScript has `noUnusedLocals`, `noUnusedParameters`, `noImplicitOverride` (intentionally unused parameters are named `_x`).
 
 ## Before you finish

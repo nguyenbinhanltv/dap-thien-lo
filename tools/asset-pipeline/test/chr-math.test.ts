@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { type Q, inverseRigid, qangle, qnorm, qrot, qslerp } from '../src/chr-v4-math.js';
+import { type Q, inverseRigid, qangle, qnorm, qrot, qslerp } from '../src/chr-math.js';
 import { closeLoop } from '../src/chr-build.js';
 
 const mul4 = (a: number[], b: number[]) => {
@@ -16,7 +16,7 @@ const axisQ = (ax: [number, number, number], deg: number): Q => {
   return qnorm([ax[0] * s, ax[1] * s, ax[2] * s, Math.cos(h)]);
 };
 
-describe('chr-v4-math', () => {
+describe('chr-math', () => {
   it('inverseRigid nhân với ma trận gốc ra đơn vị', () => {
     const q = axisQ([0.3, 0.8, 0.5], 57);
     const m = mul4(inverseRigid(q, [0.2, -1, 0.7]), compose(q, [0.2, -1, 0.7]));

@@ -1,12 +1,12 @@
 // Thư viện của Diễn Võ Trường (DV2-0b): cây đối tượng theo mô-đun, dựng từ dữ liệu THẬT (không liệt kê cứng) — chiêu theo hướng tu
-// (`idleSkillPool` + bộ chiêu Biển Quái `HORDE_KITS` + timeline FX `FX_TIMELINE`), nhân vật v4 + mọi clip của ba model (`clipCatalog.ts`), quái/tinh anh/đầu lĩnh
+// (`idleSkillPool` + bộ chiêu Biển Quái `HORDE_KITS` + timeline FX `FX_TIMELINE`), nhân vật + mọi clip của ba model (`clipCatalog.ts`), quái/tinh anh/đầu lĩnh
 // (monsters.json) + Ải Chủ (`IDLE_BOSSES`), Đồ Phổ theo ô / phẩm chất / bộ (blueprints.json, qualities.json, sets.json), đấu trường + Ải của phòng tập.
 // Chọn một mục = đặt `dvSelection` (selection.ts); riêng `scene` thì áp cảnh luôn qua `Scene.set` có sẵn. Logic thuần, UI ở ui/dienvo/shell/Library.tsx.
 import { GLOSSARY, ITEM_SYS, MONSTERS, SETS, t } from '@dtl/content';
 import { HORDE_KITS, IDLE_BLUEPRINTS, IDLE_BOSSES, IDLE_STAGES } from '@dtl/content/idle';
 import { idleSkillPool } from '@dtl/content/idle-build';
 import { IDLE_GEAR_SLOTS } from '@dtl/shared';
-import CLIP_INFO from '../character/tripoV4Clips.json';
+import CLIP_INFO from '../character/heroClips.json';
 import { FLAGS } from '../../base/flags';
 import { timelineIdsOf } from './layers';
 import { CLIP_CATS, CLIP_OWNER, clipCatalog, entrySub, useText } from './clipCatalog';
@@ -136,14 +136,14 @@ function skillTree(): LibGroup[] {
   });
 }
 
-/** Thư viện clip Tripo của nhân vật (khớp `v4KeyOf` của tripoV4.ts; `?chr=hi` đã bỏ 08/12). */
-const CLIP_LIB: Record<DvPath, () => keyof typeof CLIP_INFO.clips> = {
-  kiem_tu: () => 'lp',
-  lam_thon: () => 'ltlp',
+/** Thư viện clip Tripo của nhân vật (khóa `HeroKey` của heroModels.ts). */
+const CLIP_LIB: Record<DvPath, keyof typeof CLIP_INFO.clips> = {
+  kiem_tu: 'm',
+  lam_thon: 'lt',
 };
 
 export function clipNamesOf(p: DvPath): { name: string; dur: number; loop: boolean }[] {
-  const lib = CLIP_INFO.clips[CLIP_LIB[p]()] as Record<string, { duration: number; loop: boolean }>;
+  const lib = CLIP_INFO.clips[CLIP_LIB[p]] as Record<string, { duration: number; loop: boolean }>;
   return Object.entries(lib).map(([name, c]) => ({ name, dur: c.duration, loop: c.loop }));
 }
 
@@ -154,7 +154,7 @@ export const charNodeKey = (owner: string): string => `char:${owner}`;
 const clipDur = (dur: number, loop: boolean): string => `${loop ? '↻ ' : ''}${t('dienvo.lib.dur', { s: dur.toFixed(1).replace('.', ',') })}`;
 
 /**
- * Nhân vật: nhóm đầu là hai nhân vật (Soi trận thử), rồi cây ba cấp chứa MỌI clip của từng model v4: nút nhân vật (Kiếm tu nam, nữ, Lâm Thồn)
+ * Nhân vật: nhóm đầu là hai nhân vật (Soi trận thử), rồi cây ba cấp chứa MỌI clip của từng model: nút nhân vật (Kiếm tu nam, nữ, Lâm Thồn)
  * → nhóm của danh mục clip (`clipCatalog.ts`: trạng thái nền / đòn thường / chiêu / tuyệt chiêu / phản ứng / vào sân–thắng) → clip (tên + độ dài;
  * dòng phụ = chỗ game dùng). Chủ mục clip = `CLIP_OWNER`.
  */

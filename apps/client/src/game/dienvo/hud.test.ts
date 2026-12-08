@@ -27,10 +27,10 @@ describe('dmgMsg', () => {
 });
 
 describe('nhóm Hiển thị đánh dấu lựa chọn đang chạy', () => {
-  it('renderer theo backend thật, VFX theo chất lượng đang dùng, model theo cờ', () => {
-    expect(activeDisplay('WebGPU', 'high', false)).toEqual({ renderer: 'webgpu', fxq: 'high', chr: 'lowpoly' });
-    expect(activeDisplay('WebGL2', 'low', true)).toEqual({ renderer: 'webgl2', fxq: 'low', chr: 'hi' });
-    expect(activeDisplay('WebGL2', 'medium', false).fxq).toBe('medium');
-    expect(activeDisplay('WebGL2', 'xx', false).fxq).toBe('high');
+  it('renderer theo backend thật, VFX theo chất lượng đang dùng', () => {
+    expect(activeDisplay('WebGPU', 'high')).toEqual({ renderer: 'webgpu', fxq: 'high' });
+    expect(activeDisplay('WebGL2', 'low')).toEqual({ renderer: 'webgl2', fxq: 'low' });
+    expect(activeDisplay('WebGL2', 'medium').fxq).toBe('medium');
+    expect(activeDisplay('WebGL2', 'xx').fxq).toBe('high');
   });
 });

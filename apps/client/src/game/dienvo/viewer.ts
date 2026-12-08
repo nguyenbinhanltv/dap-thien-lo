@@ -2,7 +2,7 @@
 // Cách làm (spike, chọn (a)): chạy trên chính `IdleStage` của phòng tập với trận thử "đứng yên" do client dựng, KHÔNG dựng thực thể riêng:
 //   - nhân vật/clip/món đồ/quái: trận thử bình thường (`buildRuns` của scene.ts) rồi chỉ giữ sự kiện vào sân (đợt, sinh) → mọi người đứng yên idle một giờ;
 //   - chiêu: đúng đường phòng thử `lab` (`mockLab` ép chiêu, hình nộm không đánh); Lặp tắt = cắt nhật ký trước lần ra chiêu thứ hai;
-//   - clip (DV2-2a): nhân vật của trận bị ẩn, hàng soi `ClipLab` (clipLab.ts) dựng ba model v4 cạnh nhau cùng chạy clip theo một playhead;
+//   - clip (DV2-2a): nhân vật của trận bị ẩn, hàng soi `ClipLab` (clipLab.ts) dựng ba model nhân vật cạnh nhau cùng chạy clip theo một playhead;
 //   - quái (DV2-4a, monLab.ts): model của trận ẩn (`Entities.monSwap`, cả bảng tên + thanh máu), hàng soi `ClipLab` một model dựng từ skin của game
 //     đứng trên bệ: danh sách clip thật ở Thanh tra, phát/tua/hòa như clip nhân vật, số đo từ hộp bao thật, khung camera game (bật/tắt).
 // Nhờ vậy model, VFX, animation, Dừng/Bước/Tốc độ (eng.timeScale/stepLeft) đi nguyên đường ống của game. Bộ cảnh đo (sàn lưới, vòm, bệ, bóng người,
@@ -18,7 +18,7 @@ import type { IdleRun } from '../idle/mock';
 import type { AnimBench } from './anim';
 import { LINEUP_GAP, modelOfPath, type LabModel } from './clipLab';
 import { MON_G, MonBench, frameBox, gameCamDist, gameCamPose, gameProbe, monDef, soiFrameFov, type GameCam, type MonG } from './monLab';
-import { clipsOf, v4KeyOf } from '../character/tripoV4';
+import { clipsOf, heroKeyOf } from '../character/heroModels';
 import { BASE_GUARD, BASE_IDLE } from '../character/skillClips';
 import type { ClipMark } from './clipMarks';
 import type { DvCamera } from './camera';
@@ -971,7 +971,7 @@ export class DvViewer {
     if (k === 'clip') {
       const lab = this.anim.lab;
       const st = lab.state();
-      const rows = clipTrackRows(st, lab.marks(), (g, c) => clipsOf(v4KeyOf(g))[c]?.duration ?? 0);
+      const rows = clipTrackRows(st, lab.marks(), (g, c) => clipsOf(heroKeyOf(g))[c]?.duration ?? 0);
       return { kind: k, dur: st.dur, t: st.t, rows, active: '', scrub: true, marks: true };
     }
     if (isFoeKind(k)) {

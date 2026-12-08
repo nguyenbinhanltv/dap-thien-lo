@@ -47,7 +47,7 @@ export interface SkinnedOpts {
   crispLoco?: boolean;
   /** Xác chìm xuống đất sau khi chết (quái: có; người chơi nằm chờ hồi sinh: không). Mặc định true. */
   sink?: boolean;
-  /** Động tác `perform` (đòn thường người chơi v4: clip Tripo cắt nhịp, `moveLib.ts`); có thư viện này thì model chồng clip theo phần thân (#C58). */
+  /** Động tác `perform` (đòn thường người chơi: clip Tripo cắt nhịp, `moveLib.ts`); có thư viện này thì model chồng clip theo phần thân (#C58). */
   performs?: MoveLibrary;
   /** Xương lò xo (vạt áo, M3-10): mô phỏng ở LOD0 khi trong khung nhìn. */
   springs?: readonly SpringDef[];
@@ -777,11 +777,11 @@ export class SkinnedCharacter implements CharacterView {
     }
   }
 
-  /** Bị hất ngã rồi đứng dậy (K-3 `knockdown` → `getup`, nhân vật v4 `react_knockdown` → `react_getup`). Thiếu clip thì bỏ qua. */
+  /** Bị hất ngã rồi đứng dậy (K-3 `knockdown` → `getup`, nhân vật người chơi `react_knockdown` → `react_getup`). Thiếu clip thì bỏ qua. */
   knockdown(): void {
     if (this.dead) return;
     if (ANIM_FX.ragdoll && this.lodLevel === 0) this.ragOf()?.down(this.root.rotation.y, this.lastHitDir.dx, this.lastHitDir.dz);
-    // Clip ngã/đứng dậy: nhân vật v4 Tripo (`react_knockdown`/`react_getup`), bộ K-3 (`knockdown`/`getup`) hoặc UAL gốc của quái hình người Mannequin
+    // Clip ngã/đứng dậy: nhân vật người chơi Tripo (`react_knockdown`/`react_getup`), bộ K-3 (`knockdown`/`getup`) hoặc UAL gốc của quái hình người Mannequin
     // (`Hit_Knockback`/`LayToIdle`).
     const down = ['react_knockdown', 'knockdown', 'Hit_Knockback'].find((n) => this.clips.has(n)) ?? null;
     if (!down) return;
@@ -1050,7 +1050,7 @@ export class SkinnedCharacter implements CharacterView {
           this.current.timeScale =
             (this.backRun ? -1 : 1) *
             Math.min(want === 'walk' || want === 'run' ? this.maxLoco : 2.2, locomotionScale(a.speed, this.locoRef[want] ?? this.refSpeed));
-        // thủ thế lùi về clip đứng (asset thiếu clip thủ thế): phát nhanh hơn. Không áp khi chính đứng nghỉ dùng clip thủ thế (v4 chưa có `base_idle`).
+        // thủ thế lùi về clip đứng (asset thiếu clip thủ thế): phát nhanh hơn. Không áp khi chính đứng nghỉ dùng clip thủ thế (thư viện chưa có `base_idle`).
         else if (want === 'combatIdle' && this.map.combatIdle !== this.map.idle && clipFor('combatIdle', this.map, this.hasClip) === this.map.idle)
           this.current.timeScale = COMBAT_IDLE_RATE * (this.rates.idle ?? 1);
         else this.current.timeScale = this.rates[want] ?? 1;

@@ -60,14 +60,10 @@ describe('bản VFX AAA (mặc định BẬT từ 01/12)', () => {
   });
 });
 
-
-describe('cờ ?chr (bản chi tiết ?chr=hi đã bỏ 08/12)', () => {
-  it('mọi giá trị, kể cả =hi, giữ model mặc định', () => {
-    expect(readFlags('').chrHi).toBe(false);
-    expect(readFlags('?chr=hi').chrHi).toBe(false);
-    expect(readFlags('?chr=lp').chrHi).toBe(false);
-    expect(readFlags('?chr=v4').chrHi).toBe(false);
-    expect(FLAG_DOCS.chr?.scope).toBe('diag');
+describe('cờ ?chr đã gỡ (08/12: một model mỗi nhân vật)', () => {
+  it('không còn trong bảng cờ', () => {
+    expect(FLAG_DOCS.chr).toBeUndefined();
+    expect('chrHi' in readFlags('?chr=hi')).toBe(false);
   });
 });
 

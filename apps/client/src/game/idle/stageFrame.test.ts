@@ -1,8 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import { locoMix } from '../character/mannequinAnim';
 import { Director, DIRECTOR_DEFAULT } from './director';
 import { frameFor, frameForInset, FRAME_FULL, PAGE_COLUMN_PX } from './stageFrame';
-import { WALK_SPEED } from './replay';
 
 describe('stageFrame', () => {
   it('không có trang → khung toàn cảnh; desktop → hai bên; ≤ 700 px → đẩy lên', () => {
@@ -64,13 +62,5 @@ describe('Director.setFrame', () => {
     d.setFrame(frameFor(600, 900), 600 / 900);
     settle(d);
     expect(d.pose.tz).toBeGreaterThan(0);
-  });
-});
-
-describe('đi bộ về', () => {
-  it('WALK_SPEED còn trọn clip đi bộ (không phải clip chạy phát chậm)', () => {
-    const m = locoMix(WALK_SPEED);
-    expect(m.walk).toBe(1);
-    expect(m.jog).toBe(0);
   });
 });
