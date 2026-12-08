@@ -1,5 +1,5 @@
-// Gán clip chiến đấu v4 (toàn clip Tripo) cho sự kiện trận trên sân khấu idle (StageClipApi): `ult_kiem` cho tuyệt chiêu Kiếm tu, `dodge` cho chiêu lướt,
-// clip đòn MƯỢN TẠM cho chiêu chưa có clip riêng (`character/skillClips.ts`), vào sân / thắng (clip riêng của nữ nếu có), knockdown + get_up khi Ải Chủ
+// Gán clip chiến đấu v4 (toàn clip Tripo) cho sự kiện trận trên sân khấu idle (StageClipApi): `kt_ult_van_kiem` (thiếu thì `ult_kiem`) cho tuyệt chiêu
+// Kiếm tu, `dodge` cho chiêu lướt, clip riêng `kt_*` của chiêu hoặc clip đòn MƯỢN TẠM cho chiêu chưa có clip riêng (`character/skillClips.ts`), vào sân / thắng (clip riêng của nữ nếu có), knockdown + get_up khi Ải Chủ
 // đánh trúng nặng. Bảng ánh xạ ở `character/idleClips.ts` (SSOT docs/handbook/chr-v4.md). Chỉ BỔ SUNG lên đường cũ (FxMsg/hit-react/chết): luôn trả
 // false nên số/VFX/banner vẫn chạy như trước; chạy SAU đường cũ để clip chiêu thay động tác dự phòng (`attack()`) mà FxMsg vừa gọi.
 import { METHOD_SKILLS, SKILLS } from '@dtl/content';
@@ -7,7 +7,7 @@ import type { Cue } from './replay';
 import type { StageClipApi } from './stagePresenter';
 import { hasIdleClip, idleClipFor, idleClipSeconds, idleClipTiming, type IdleSchool } from '../character/idleClips';
 import type { V4Key } from '../character/tripoV4';
-import type { IdleSkillKind } from '@dtl/shared';
+import { idleSkillFrom, type IdleSkillKind } from '@dtl/shared';
 
 /**
  * Hướng tu mà tuyệt chiêu CHƯA phát clip trên sân khấu: Lâm Thồn (`tuyet_thuc`) không phát `ult_co_chi` (lỗi đã biết, người dùng hẹn sửa sau: bỏ dòng
@@ -17,8 +17,15 @@ const NO_ULT_CLIP: ReadonlySet<string> = new Set(['tuyet_thuc']);
 
 const CAST = { cast: true } as const;
 
+/**
+ * Chiêu → loại và khung trúng THẬT của mô phỏng (`idleSkillFrom`: chiêu có `cast` > 0 trúng ở `cast`, vd. Lôi Đình Nhất Kiếm 1,5 s; còn lại `hitAt[0]`).
+ * Chiêu mô phỏng không hỗ trợ (vd. `kind: buff`) lấy `hitAt[0]` của dữ liệu.
+ */
 const DEF = new Map<string, { kind: string; hitAt: number }>();
-for (const s of [...SKILLS, ...METHOD_SKILLS]) DEF.set(s.id, { kind: s.kind, hitAt: s.hitAt?.[0] ?? 0.5 });
+for (const s of [...SKILLS, ...METHOD_SKILLS]) DEF.set(s.id, { kind: s.kind, hitAt: idleSkillFrom(s)?.hitAt ?? s.hitAt?.[0] ?? 0.5 });
+
+/** Khung trúng (giây kể từ lúc ra chiêu) mà clip chiêu được căn vào: đúng khung trúng của mô phỏng. */
+export const castHitSec = (skill: string): number => DEF.get(skill)?.hitAt ?? 0.5;
 
 /** Clip chiêu cùng nhịp phát của một cue `cast`; null = chiêu này không phát clip (giữ động tác dự phòng). */
 export interface CastClip {
@@ -40,7 +47,7 @@ export function castClipOf(skill: string, school: IdleSchool, g: V4Key, ult: boo
   const fellBack = !hasIdleClip(plan.clip, g) && !!plan.fallback;
   const clip = fellBack ? plan.fallback! : plan.clip;
   if (!hasIdleClip(clip, g)) return null;
-  return { clip, rate: idleClipTiming(clip, g, d?.hitAt ?? 0.5).rate, ...(fellBack ? { fellBack } : {}) };
+  return { clip, rate: idleClipTiming(clip, g, castHitSec(skill)).rate, ...(fellBack ? { fellBack } : {}) };
 }
 
 /**

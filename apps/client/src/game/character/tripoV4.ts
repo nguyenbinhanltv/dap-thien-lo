@@ -3,7 +3,8 @@
 // pose IK `pose_*`, bộ kt `?animx` và dữ liệu packages/content/data/poses):
 //  - clip nền (đứng, thủ thế, đi, chạy, trúng đòn, chết, lướt) từ thư viện Tripo; clip riêng của model (Kiếm tu nữ `kt_*`, nam low-poly `kt_idle`) thay
 //    clip chung cùng vai khi thư viện có (`OWN_STATE_CLIPS`);
-//  - ba đòn thường (`perform('phi_kiem' | '_2' | '_3')`) là clip Tripo `attack`/`attack_2`/`attack_3` đã cắt + đổi nhịp cho khung trúng rơi đúng `hitAt`;
+//  - ba đòn thường (`perform('phi_kiem' | '_2' | '_3')`) là clip Tripo riêng Kiếm tu `kt_atk_1..3` (nhịp 1); model thiếu (Lâm Thồn) dùng `attack*` đã
+//    cắt + đổi nhịp cho khung trúng rơi đúng `hitAt`;
 //  - chiêu, tuyệt chiêu, lướt, vào sân, thắng phát qua `playClip` (sân khấu: `idle/clipApi.ts`; bảng clip + clip mượn tạm: `skillClips.ts`);
 //  - một trang phục duy nhất mỗi giới (từ 01/12): không có bộ khác, tủ đồ hay nhuộm.
 // Quy trình đưa clip mới vào: docs/handbook/chr-v4.md.
@@ -17,7 +18,7 @@ import { FLAGS } from '../../base/flags';
 import { logger } from '../../base/log';
 import { IkRig } from './ikpose';
 import { type MoveClips, type MoveLibrary, moveOfClip } from './moveLib';
-import { BASIC_HIT, BASIC_MOVES, OWN_STATE_CLIPS } from './skillClips';
+import { BASIC_FALLBACK, BASIC_HIT, BASIC_MOVES, OWN_STATE_CLIPS } from './skillClips';
 import { KT_OVERLAP, LT_OVERLAP, OverlapSecondary } from './overlap';
 import { type BodyOffset, ANIM_BODY, ANIM_CHEST, chestAim, KT_LUNGE, lungeBody, runBody, runLean, RUN_LEAN_BONES } from './ktBody';
 import { ANIM_LAYERS, type LayerRead, putLayer } from './animLayers';
@@ -174,15 +175,38 @@ interface Template {
   kiem: boolean;
 }
 
-/** Ba đòn thường bằng clip Tripo `attack*` của thư viện, cắt + đổi nhịp cho khung trúng rơi đúng `BASIC_HIT` (giữ cùng thời gian chiêu với dữ liệu). */
+/**
+ * Clip đòn thường (động tác `perform`) của một id trong `BASIC_MOVES`: clip Tripo riêng `kt_atk_*` (soạn ở nhịp thật, khung trúng ≈ `BASIC_HIT` ở nhịp 1)
+ * phát NGUYÊN clip ở nhịp 1; model thiếu clip riêng (Lâm Thồn) lùi clip chung `attack*` (`BASIC_FALLBACK`) cắt + phát nhanh `V4_ATK_RATE` để khung
+ * trúng rơi đúng `BASIC_HIT`. Trả clip nguồn đã chọn (`src`) để test/Diễn Võ biết đường nào được dùng.
+ */
+export function basicMoveClip(
+  base: ReadonlyMap<string, THREE.AnimationClip>,
+  CL: Record<string, ClipMeta>,
+  id: string,
+): { clip: THREE.AnimationClip; src: string; rate: number } | null {
+  const own = BASIC_MOVES[id];
+  if (!own) return null;
+  const ownSrc = base.get(own);
+  if (ownSrc && CL[own]?.hitAt !== undefined) {
+    const clip = ownSrc.clone();
+    clip.name = `move_${id}`;
+    return { clip, src: own, rate: 1 };
+  }
+  const fb = BASIC_FALLBACK[own];
+  const src = fb ? base.get(fb) : undefined;
+  const hitAt = fb ? CL[fb]?.hitAt : undefined;
+  if (!fb || !src || hitAt === undefined) return null;
+  return { clip: basicAttackClip(src, `move_${id}`, hitAt, BASIC_HIT, V4_ATK_RATE), src: fb, rate: V4_ATK_RATE };
+}
+
+/** Ba đòn thường (`basicMoveClip`: clip Tripo riêng `kt_atk_*` nhịp 1, hoặc `attack*` cắt + đổi nhịp), giữ cùng mốc trúng `BASIC_HIT` với dữ liệu. */
 export function basicMoves(base: ReadonlyMap<string, THREE.AnimationClip>, CL: Record<string, ClipMeta>, rig: IkRig): Map<string, MoveClips> {
   const out = new Map<string, MoveClips>();
-  for (const [id, clipName] of Object.entries(BASIC_MOVES)) {
-    const src = base.get(clipName);
-    const hitAt = CL[clipName]?.hitAt;
-    if (!src || hitAt === undefined) continue;
-    const full = basicAttackClip(src, `move_${id}`, hitAt, BASIC_HIT, V4_ATK_RATE);
-    out.set(id, moveOfClip({ id, duration: full.duration, hit: [BASIC_HIT, BASIC_HIT + 0.16] }, full, rig));
+  for (const id of Object.keys(BASIC_MOVES)) {
+    const m = basicMoveClip(base, CL, id);
+    if (!m) continue;
+    out.set(id, moveOfClip({ id, duration: m.clip.duration, hit: [BASIC_HIT, BASIC_HIT + 0.16] }, m.clip, rig));
   }
   return out;
 }

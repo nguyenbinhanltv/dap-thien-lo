@@ -128,6 +128,8 @@ export interface CharacterView {
   readonly grounded?: boolean;
   /** Cổng soi mixer cho xưởng animation của phòng thử; model khối không có. */
   labAnim?(): LabAnimPort;
+  /** Phòng thử: giữ kiếm trong tay (hàng soi clip đòn/chiêu, như lúc game phát clip đó); gọi mỗi khung. */
+  holdSword?(): void;
 }
 
 /**

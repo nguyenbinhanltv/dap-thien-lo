@@ -243,9 +243,11 @@ Giá tham khảo (Tripo Studio MCP, ghi 30/11, chưa kiểm trên hóa đơn): t
 | --- | --- | --- | --- |
 | C0 (PR này) | plan + `motions.json` + 6 ảnh mẫu | – | 0 (Codex) |
 | C1 | người dùng duyệt phong cách ảnh mẫu → sinh nốt 19 ảnh lõi (sau đó 15 ảnh tùy chọn nếu làm) | – | 0 (Codex) |
-| T1 (cần duyệt) | P1: `kt_atk_1..3`, `kt_kiem_khi_tram`, `kt_thien_kiem_vu`, `kt_phi_kiem_truy_hon`, `kt_hoanh_kiem`, `kt_loi_dinh`, `kt_ult_van_kiem` | 9 | ~270 (+ dự phòng làm lại ~30%: ≤ 360) |
+| T1 **xong 08/12** (đã vào game) | P1: `kt_atk_1..3`, `kt_kiem_khi_tram`, `kt_thien_kiem_vu`, `kt_phi_kiem_truy_hon`, `kt_hoanh_kiem`, `kt_loi_dinh`, `kt_ult_van_kiem` | 9 | ~270 (+ dự phòng làm lại ~30%: ≤ 360) |
 | T2 (cần duyệt) | P2: 10 chiêu + 5 vai nền riêng nam | 15 | ~450 |
 | T3 (tùy chọn) | `kt_phan_anh` + mục 4 (8 chung) + 7 nữ | 16 | ~480 |
+
+**Kết quả T1 (08/12)**: 9 clip đã cắt + nối vào game ở cả bốn model Kiếm tu (`docs/handbook/chr-v4.md` mục "Clip riêng P1"). Tripo ra đòn **sớm** (khung trúng 0,2–0,5 s, Lôi Đình ~1,5 s, không phải ~1,0 s như prompt) nên cắt bằng `from` nhỏ hoặc âm (giữ khung đầu). Soát hình ở Diễn Võ: `kt_kiem_khi_tram` đạt; `kt_atk_1`, `kt_thien_kiem_vu` (giơ trời nhưng không chém xuống chỉ đất), `kt_hoanh_kiem` (kiếm dựng đứng trước mặt thay vì quét ngang), `kt_loi_dinh` (không giơ kiếm qua đầu, chỉ bật bước + hạ thấp) tạm dùng được; **nên làm lại**: `kt_atk_2` (không có nhát chém, kiếm đứng yên), `kt_atk_3` (không rõ nhát đâm), `kt_phi_kiem_truy_hon` (thế đứng yên tay trái duỗi từ khung đầu, kiếm dựng xuyên vai), `kt_ult_van_kiem` (không giơ trời/chỉ, thân xoay ~60° không trở lại, kiếm cuối clip xuyên thân).
 
 Text_to_motion không tất định: mỗi motion một lần; không đạt (khung trúng không rõ, thân vặn, xuyên kiếm) thì báo trước khi chạy lại (một lần chạy lại = một lần trả phí mới).
 

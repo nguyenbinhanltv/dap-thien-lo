@@ -34,7 +34,23 @@ export const PROMPT_PREFIX: Array<[string, string]> = [
 
 /** Clip lặp (khép vòng) và clip có khoảnh khắc đánh (hitAt). */
 export const LOOP_CLIPS = new Set(['idle', 'idle_combat', 'walk', 'run', 'stunned_loop', 'kt_idle', 'kt_idle_combat']);
-export const HIT_CLIPS = new Set(['attack', 'attack_2', 'attack_3', 'ult_kiem', 'ult_co_chi']);
+export const HIT_CLIPS = new Set([
+  'attack',
+  'attack_2',
+  'attack_3',
+  'ult_kiem',
+  'ult_co_chi',
+  // clip Tripo P1 của Kiếm tu (08/12, docs/prompts/kiem-tu-anim.md): khung trúng đo ở nhịp 1,0 phải trùng `hitAt` chiêu ± 1/30 s
+  'kt_atk_1',
+  'kt_atk_2',
+  'kt_atk_3',
+  'kt_kiem_khi_tram',
+  'kt_thien_kiem_vu',
+  'kt_phi_kiem_truy_hon',
+  'kt_hoanh_kiem',
+  'kt_loi_dinh',
+  'kt_ult_van_kiem',
+]);
 /**
  * Lâm Thồn (`lt`): clip riêng sinh bằng Tripo text_to_motion + retarget lên đúng rig của nhân vật, ở `3d/nhan-vat/chr_lam_thon/tripo/clips/<file>`. Tên clip game → file.
  * 07/12 thôi xuất `fly_hover` (hover.glb) và `tam_anh` (tam_anh.glb): game không phát; file nguồn giữ nguyên.
@@ -42,11 +58,23 @@ export const HIT_CLIPS = new Set(['attack', 'attack_2', 'attack_3', 'ult_kiem', 
 export const LT_EXTRA_CLIPS: Record<string, string> = { ult_co_chi: 'co_chi.glb' };
 /**
  * Bộ animation Tu Tiên của Kiếm tu (nhóm `lp`): clip Tripo text_to_motion + retarget thẳng lên rig `rig_lp.glb` (cùng rig với model, khung chưa xoay hướng nên retarget sang rig đã `bakeFacing`),
- * ở `3d/nhan-vat/chr_v4_nam/tripo/clips/<file>`. `from`/`to`: cắt đoạn (giây); `noRoot`: bỏ chuyển dịch ngang của Hip (clip chạy của Tripo đi xa dần).
+ * ở `3d/nhan-vat/chr_v4_nam/tripo/clips/<file>`. `from`/`to`: cắt đoạn (giây); `from` âm = giữ khung đầu thêm |from| giây (đẩy khung trúng về `hitAt` của chiêu
+ * khi Tripo ra đòn sớm); `noRoot`: bỏ chuyển dịch ngang của Hip (clip chạy của Tripo đi xa dần).
+ * Xuất sang `lp`, `nam` (hi) và hai nhóm nữ `nu`/`nulp` (retarget theo góc thế giới; nhóm nữ giữ clip nữ cùng tên nếu có); `lpOnly`: chỉ nhóm `lp`
+ * (kt_idle: hi dùng idle riêng, nữ có kt_idle của nữ). Clip P1 (08/12): cắt sao cho khung trúng đo = `hitAt` chiêu ± 1/30 s, độ dài = độ dài đích (+1 khung).
  */
-export const KT_EXTRA_CLIPS: Record<string, { file: string; from?: number; to?: number; noRoot?: boolean }> = {
-  kt_idle: { file: 'kt_idle.glb' },
+export const KT_EXTRA_CLIPS: Record<string, { file: string; from?: number; to?: number; noRoot?: boolean; lpOnly?: boolean }> = {
+  kt_idle: { file: 'kt_idle.glb', lpOnly: true },
   // 07/12 thôi xuất `kt_run` (kt_run.glb, noRoot; Kiếm tu chạy bằng `run` của Tripo từ #C54) và `kt_meditate` (kt_meditate.glb, from 2,2 s; game idle không thiền).
+  kt_atk_1: { file: 'kt_atk_1.glb', from: -0.06, to: 0.69, noRoot: true },
+  kt_atk_2: { file: 'kt_atk_2.glb', from: 0.07, to: 0.82, noRoot: true },
+  kt_atk_3: { file: 'kt_atk_3.glb', from: 0.07, to: 0.97, noRoot: true },
+  kt_kiem_khi_tram: { file: 'kt_kiem_khi_tram.glb', from: -0.06, to: 1.04, noRoot: true },
+  kt_thien_kiem_vu: { file: 'kt_thien_kiem_vu.glb', from: 0.11, to: 1.26, noRoot: true },
+  kt_phi_kiem_truy_hon: { file: 'kt_phi_kiem_truy_hon.glb', from: 0.0, to: 1.1, noRoot: true },
+  kt_hoanh_kiem: { file: 'kt_hoanh_kiem.glb', from: -0.03, to: 1.17, noRoot: true },
+  kt_loi_dinh: { file: 'kt_loi_dinh.glb', from: -0.07, to: 2.13, noRoot: true },
+  kt_ult_van_kiem: { file: 'kt_ult_van_kiem.glb', from: -0.32, to: 0.88, noRoot: true },
 };
 export const KT_RIG = '3d/nhan-vat/chr_v4_nam/tripo/rig_lp.glb';
 /**
@@ -65,8 +93,8 @@ export const NU_EXTRA_CLIPS: Record<string, { file: string; from?: number; to?: 
   kt_death: { file: 'kt_death.glb' },
 };
 export const NU_RIG = '3d/nhan-vat/chr_v4_nu/tripo/rig_lp.glb';
-/** Clip đánh bằng hai tay: hitAt lấy theo tay nhanh nhất trong hai tay (còn lại: chỉ tay phải). Trống từ 07/12 (clip niệm/quyền hai tay đã gỡ). */
-export const TWO_HAND_HITS = new Set<string>();
+/** Clip đánh bằng hai tay: hitAt lấy theo tay nhanh nhất trong hai tay (còn lại: chỉ tay phải). Phi Kiếm Truy Hồn: đỉnh là kiếm chỉ tay trái. */
+export const TWO_HAND_HITS = new Set<string>(['kt_phi_kiem_truy_hon']);
 const FPS_DEFAULT = 30;
 const FPS_BY_CLIP: Record<string, number> = { idle: 15 };
 /** Track quay chỉ giữ khi lệch thế nghỉ quá ngưỡng này (độ). */
@@ -326,7 +354,7 @@ export async function buildChrV4(opts: { srcRoot: string; outDir: string; clipsP
     const own = nu ? new Set(Object.keys(NU_EXTRA_CLIPS)) : new Set<string>();
     const chosen = pickMap(cfile, names).filter(([k]) => !own.has(k));
     if (lt) for (const k of Object.keys(LT_EXTRA_CLIPS)) chosen.push([k, -2]);
-    if (g === 'lp' || nu) for (const k of Object.keys(KT_EXTRA_CLIPS)) if (!own.has(k)) chosen.push([k, -3]);
+    if (g === 'lp' || g === 'nam' || nu) for (const [k, v] of Object.entries(KT_EXTRA_CLIPS)) if (!own.has(k) && (g === 'lp' || !v.lpOnly)) chosen.push([k, -3]);
     if (nu) for (const k of own) chosen.push([k, -4]);
     report.push(`== ${g}`);
   const hipIdx = src0.rig.names.indexOf('Hip');
@@ -351,6 +379,8 @@ export async function buildChrV4(opts: { srcRoot: string; outDir: string; clipsP
     n.listChildren().forEach(walk);
   };
   walk(armature);
+  /** Khung đầu/cuối từng clip: đo độ lệch tư thế vào/ra của clip Tripo `kt_*` so với thế thủ (cổng G-khớp). */
+  const ends = new Map<string, [Frame, Frame]>();
 
   for (const [game, e] of chosen) {
     const ex =
@@ -424,6 +454,7 @@ export async function buildChrV4(opts: { srcRoot: string; outDir: string; clipsP
       }
     }
 
+    ends.set(game, [frames[0]!, frames[n - 1]!]);
     const anim = lib.createAnimation(game);
     const times = new Float32Array(n).map((_, i) => i / fps);
     const tin = lib.createAccessor().setArray(times).setType('SCALAR').setBuffer(buf);
@@ -451,6 +482,14 @@ export async function buildChrV4(opts: { srcRoot: string; outDir: string; clipsP
     anim.setExtras(info);
     report.push(`${game}: ${rt ? `retarget từ ${rt}` : '#' + e} ${D.toFixed(2)}s ${n} khung ${fps}fps, ${kept} track quay${loop ? `, khép vòng (seam gốc ${seam.toFixed(1)}° Hip)` : ''}${hitAt !== undefined ? `, hitAt ${hitAt.toFixed(2)}s` : ''}${refSpeed ? `, refSpeed ${refSpeed.toFixed(2)}` : ''}`);
   }
+  // G-khớp: độ lệch quay trung bình (độ, mọi xương) của khung đầu/cuối clip đánh Tripo `kt_*` so với khung đầu thế thủ của thư viện
+  const stance = ends.get(nu ? 'kt_idle_combat' : 'idle_combat')?.[0];
+  if (stance)
+    for (const [game, [f0, f1]] of ends) {
+      if (!game.startsWith('kt_') || !HIT_CLIPS.has(game)) continue;
+      const dev = (f: Frame) => f.q.reduce((a, q, b) => a + qangle(q, stance.q[b]!), 0) / f.q.length;
+      report.push(`  G-khớp ${game}: vào ${dev(f0).toFixed(1)}°, ra ${dev(f1).toFixed(1)}° so với ${nu ? 'kt_idle_combat' : 'idle_combat'}`);
+    }
   fs.mkdirSync(opts.outDir, { recursive: true });
   await io.write(path.join(opts.outDir, `${G.lib}.glb`), lib);
     infoAll[g] = clipInfo;

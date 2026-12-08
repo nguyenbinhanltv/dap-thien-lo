@@ -361,6 +361,8 @@ export class ClipLab<K extends string = LabModel> {
       // Dừng (dt = 0): vẫn cho mixer chạy để mốc vừa tua hiện ngay (mixer chỉ cập nhật khi dt > 0). Lúc Dừng playhead vẫn nhích theo dt rất nhỏ
       // của vòng khung, và PHẢI nhích: `PropertyMixer.apply` của three chỉ ghi xương khi giá trị đổi, playhead đứng yên hẳn thì mixer không ghi lại
       // xương nên các lớp sau mixer cộng dồn lên tư thế khung trước (đo ở DV2-2b: tay lệch ~20 cm mỗi khung).
+      // clip đòn/chiêu (có mốc trúng): kiếm ở tay như khi game phát (`playClip(…, { cast })` / `perform`)
+      if (s.a && this.roster.meta(g, s.a.name)?.hitAt !== undefined) s.view.holdSword?.();
       s.view.update(Math.max(dt, 1e-4), d ? this.driveState : IDLE);
     });
   }

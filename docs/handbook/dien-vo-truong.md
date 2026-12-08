@@ -280,17 +280,18 @@ Soi một clip (`sel=clip:<tên>&owner=<hướng tu>`, `__dienvo.pick.clip(tên,
 
 ### Danh mục clip (07/12)
 
-Mục cuối Thanh tra mô-đun Nhân vật (`ui/dienvo/inspect/ClipCatalog.tsx`, hiện cả khi chưa soi clip) và Thư viện Nhân vật liệt kê **MỌI clip** của Kiếm tu nam (17), Kiếm tu nữ (22), Lâm Thồn (17), số đếm ở bản low-poly mặc định. Từ 07/12 mọi clip là clip Tripo (đã gỡ pose IK `pose_*` và bộ kt, `docs/handbook/chr-v4.md` mục "Chỉ clip Tripo"). Danh sách không viết tay: `game/dienvo/clipCatalog.ts` lấy đúng thư viện Tripo của model như `templateOf`. Test `clipCatalog.test.ts` đối chiếu với `templateOf` trên asset thật; Thanh tra dùng bảng clip thật của model đã nạp.
+Mục cuối Thanh tra mô-đun Nhân vật (`ui/dienvo/inspect/ClipCatalog.tsx`, hiện cả khi chưa soi clip) và Thư viện Nhân vật liệt kê **MỌI clip** của Kiếm tu nam (26), Kiếm tu nữ (31), Lâm Thồn (17), số đếm ở bản low-poly mặc định. Từ 07/12 mọi clip là clip Tripo (đã gỡ pose IK `pose_*` và bộ kt, `docs/handbook/chr-v4.md` mục "Chỉ clip Tripo"). Danh sách không viết tay: `game/dienvo/clipCatalog.ts` lấy đúng thư viện Tripo của model như `templateOf`. Test `clipCatalog.test.ts` đối chiếu với `templateOf` trên asset thật; Thanh tra dùng bảng clip thật của model đã nạp.
 
-- **Nhóm**: Trạng thái nền · Đòn thường · Chiêu · Tuyệt chiêu · Phản ứng · Vào sân – Thắng (nhóm rỗng thì ẩn; hiện mọi chiêu đều mượn clip đòn nên nhóm Chiêu thường rỗng).
+- **Nhóm**: Trạng thái nền · Đòn thường · Chiêu · Tuyệt chiêu · Phản ứng · Vào sân – Thắng (nhóm rỗng thì ẩn; từ 08/12 nhóm Chiêu có 5 clip riêng P1 `kt_*` của Kiếm tu, Lâm Thồn vẫn rỗng vì mọi chiêu mượn clip đòn).
 - **Mỗi dòng**: tên (bấm = soi trên hàng soi), nguồn (clip Tripo / clip Tripo riêng model), độ dài, lặp hay một lần, cột Nam/Nữ/LT, và chỗ game dùng.
   - Cột Nam/Nữ/LT: gạch = không có, viền đứt = có nhưng game không phát.
   - Dòng mờ = game không phát trên model này.
-  - Chiêu chưa có clip riêng ghi **"(mượn tạm)"** ở chỗ dùng (bảng `SKILL_CLIP_BORROW` của `apps/client/src/game/character/skillClips.ts`); clip mượn vẫn nằm ở nhóm của vai chính (vd. `attack` ở Đòn thường).
+  - Chiêu chưa có clip riêng ghi **"(mượn tạm)"** ở chỗ dùng (bảng `SKILL_CLIP_BORROW` của `apps/client/src/game/character/skillClips.ts`); clip mượn vẫn nằm ở nhóm của vai chính (vd. `attack` ở Đòn thường). Clip riêng `kt_*` không ghi mượn (`isBorrowed`).
 - **Vai trò suy từ chính đường phát của sân khấu**, không ghi tay:
-  - **Đòn thường**: FxMsg → `perform('phi_kiem*')` = clip Tripo attack* cắt nhịp.
+  - **Đòn thường**: FxMsg → `perform('phi_kiem*')` = `kt_atk_1..3` nhịp 1 (Kiếm tu) hoặc clip Tripo attack* cắt nhịp (model thiếu clip, Lâm Thồn).
   - **Chiêu / tuyệt chiêu / lướt**: `clipApi` → `playClip(castClipOf(...))` (Kiếm tu và Lâm Thồn; tuyệt chiêu Lâm Thồn chưa phát).
   - Các nguồn còn lại: `clipMapOf` (trạng thái nền, clip riêng cùng vai), `idleClipFor` (vào sân, thắng, choáng, hất ngã, đứng dậy).
+- Soi clip có `hitAt` (clip đòn/chiêu) thì nhân vật cầm kiếm trên tay (`holdSword`, `clipLab.ts`), như lúc ra chiêu trong game.
 - **Phát lần lượt** (`game/dienvo/clipTour.ts`): soi lần lượt mọi clip của nhân vật đang chọn, mỗi clip chạy hết một lượt theo playhead của phòng tập (Dừng/tốc độ vẫn áp). Clip model không có thì bỏ qua sau 0,5 s. Hàng soi chỉ hiện model đó, xong trả về chế độ hiện cũ.
 - Agent: `__dienvo.read.clips('m'|'f'|'lt')`, `__dienvo.run.clipTour('lt', { names? })`.
 - Đã thấy khi dựng danh mục:

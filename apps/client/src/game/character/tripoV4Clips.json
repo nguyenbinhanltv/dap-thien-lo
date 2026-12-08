@@ -103,6 +103,69 @@
         "loop": false,
         "fps": 30,
         "refSpeed": 0.526
+      },
+      "kt_atk_1": {
+        "duration": 0.8,
+        "loop": false,
+        "fps": 30,
+        "refSpeed": 0.493,
+        "hitAt": 0.267
+      },
+      "kt_atk_2": {
+        "duration": 0.8,
+        "loop": false,
+        "fps": 30,
+        "refSpeed": 0.494,
+        "hitAt": 0.267
+      },
+      "kt_atk_3": {
+        "duration": 0.933,
+        "loop": false,
+        "fps": 30,
+        "refSpeed": 0.24,
+        "hitAt": 0.267
+      },
+      "kt_kiem_khi_tram": {
+        "duration": 1.133,
+        "loop": false,
+        "fps": 30,
+        "refSpeed": 0.402,
+        "hitAt": 0.267
+      },
+      "kt_thien_kiem_vu": {
+        "duration": 1.2,
+        "loop": false,
+        "fps": 30,
+        "refSpeed": 0.278,
+        "hitAt": 0.433
+      },
+      "kt_phi_kiem_truy_hon": {
+        "duration": 1.133,
+        "loop": false,
+        "fps": 30,
+        "refSpeed": 0.176,
+        "hitAt": 0.3
+      },
+      "kt_hoanh_kiem": {
+        "duration": 1.233,
+        "loop": false,
+        "fps": 30,
+        "refSpeed": 0.369,
+        "hitAt": 0.4
+      },
+      "kt_loi_dinh": {
+        "duration": 2.233,
+        "loop": false,
+        "fps": 30,
+        "refSpeed": 0.29,
+        "hitAt": 1.5
+      },
+      "kt_ult_van_kiem": {
+        "duration": 1.233,
+        "loop": false,
+        "fps": 30,
+        "refSpeed": 0.115,
+        "hitAt": 0.733
       }
     },
     "lp": {
@@ -213,6 +276,69 @@
         "loop": true,
         "fps": 30,
         "refSpeed": 0.008
+      },
+      "kt_atk_1": {
+        "duration": 0.8,
+        "loop": false,
+        "fps": 30,
+        "refSpeed": 0.486,
+        "hitAt": 0.267
+      },
+      "kt_atk_2": {
+        "duration": 0.8,
+        "loop": false,
+        "fps": 30,
+        "refSpeed": 0.486,
+        "hitAt": 0.267
+      },
+      "kt_atk_3": {
+        "duration": 0.933,
+        "loop": false,
+        "fps": 30,
+        "refSpeed": 0.205,
+        "hitAt": 0.267
+      },
+      "kt_kiem_khi_tram": {
+        "duration": 1.133,
+        "loop": false,
+        "fps": 30,
+        "refSpeed": 0.373,
+        "hitAt": 0.267
+      },
+      "kt_thien_kiem_vu": {
+        "duration": 1.2,
+        "loop": false,
+        "fps": 30,
+        "refSpeed": 0.264,
+        "hitAt": 0.433
+      },
+      "kt_phi_kiem_truy_hon": {
+        "duration": 1.133,
+        "loop": false,
+        "fps": 30,
+        "refSpeed": 0.176,
+        "hitAt": 0.3
+      },
+      "kt_hoanh_kiem": {
+        "duration": 1.233,
+        "loop": false,
+        "fps": 30,
+        "refSpeed": 0.356,
+        "hitAt": 0.4
+      },
+      "kt_loi_dinh": {
+        "duration": 2.233,
+        "loop": false,
+        "fps": 30,
+        "refSpeed": 0.158,
+        "hitAt": 1.5
+      },
+      "kt_ult_van_kiem": {
+        "duration": 1.233,
+        "loop": false,
+        "fps": 30,
+        "refSpeed": 0.277,
+        "hitAt": 0.733
       }
     },
     "lt": {
@@ -533,6 +659,69 @@
         "fps": 30,
         "refSpeed": 0.336
       },
+      "kt_atk_1": {
+        "duration": 0.8,
+        "loop": false,
+        "fps": 30,
+        "refSpeed": 0.474,
+        "hitAt": 0.267
+      },
+      "kt_atk_2": {
+        "duration": 0.8,
+        "loop": false,
+        "fps": 30,
+        "refSpeed": 0.492,
+        "hitAt": 0.267
+      },
+      "kt_atk_3": {
+        "duration": 0.933,
+        "loop": false,
+        "fps": 30,
+        "refSpeed": 0.191,
+        "hitAt": 0.267
+      },
+      "kt_kiem_khi_tram": {
+        "duration": 1.133,
+        "loop": false,
+        "fps": 30,
+        "refSpeed": 0.371,
+        "hitAt": 0.267
+      },
+      "kt_thien_kiem_vu": {
+        "duration": 1.2,
+        "loop": false,
+        "fps": 30,
+        "refSpeed": 0.275,
+        "hitAt": 0.433
+      },
+      "kt_phi_kiem_truy_hon": {
+        "duration": 1.133,
+        "loop": false,
+        "fps": 30,
+        "refSpeed": 0.16,
+        "hitAt": 0.3
+      },
+      "kt_hoanh_kiem": {
+        "duration": 1.233,
+        "loop": false,
+        "fps": 30,
+        "refSpeed": 0.331,
+        "hitAt": 0.4
+      },
+      "kt_loi_dinh": {
+        "duration": 2.233,
+        "loop": false,
+        "fps": 30,
+        "refSpeed": 0.308,
+        "hitAt": 1.5
+      },
+      "kt_ult_van_kiem": {
+        "duration": 1.233,
+        "loop": false,
+        "fps": 30,
+        "refSpeed": 0.089,
+        "hitAt": 0.733
+      },
       "kt_idle": {
         "duration": 3.967,
         "loop": true,
@@ -672,6 +861,69 @@
         "loop": false,
         "fps": 30,
         "refSpeed": 0.325
+      },
+      "kt_atk_1": {
+        "duration": 0.8,
+        "loop": false,
+        "fps": 30,
+        "refSpeed": 0.309,
+        "hitAt": 0.267
+      },
+      "kt_atk_2": {
+        "duration": 0.8,
+        "loop": false,
+        "fps": 30,
+        "refSpeed": 0.477,
+        "hitAt": 0.267
+      },
+      "kt_atk_3": {
+        "duration": 0.933,
+        "loop": false,
+        "fps": 30,
+        "refSpeed": 0.145,
+        "hitAt": 0.267
+      },
+      "kt_kiem_khi_tram": {
+        "duration": 1.133,
+        "loop": false,
+        "fps": 30,
+        "refSpeed": 0.325,
+        "hitAt": 0.267
+      },
+      "kt_thien_kiem_vu": {
+        "duration": 1.2,
+        "loop": false,
+        "fps": 30,
+        "refSpeed": 0.26,
+        "hitAt": 0.433
+      },
+      "kt_phi_kiem_truy_hon": {
+        "duration": 1.133,
+        "loop": false,
+        "fps": 30,
+        "refSpeed": 0.342,
+        "hitAt": 0.3
+      },
+      "kt_hoanh_kiem": {
+        "duration": 1.233,
+        "loop": false,
+        "fps": 30,
+        "refSpeed": 0.36,
+        "hitAt": 0.4
+      },
+      "kt_loi_dinh": {
+        "duration": 2.233,
+        "loop": false,
+        "fps": 30,
+        "refSpeed": 0.264,
+        "hitAt": 1.5
+      },
+      "kt_ult_van_kiem": {
+        "duration": 1.233,
+        "loop": false,
+        "fps": 30,
+        "refSpeed": 0.045,
+        "hitAt": 0.733
       },
       "kt_idle": {
         "duration": 3.967,
