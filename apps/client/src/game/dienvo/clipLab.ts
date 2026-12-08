@@ -89,7 +89,7 @@ interface Slot<K extends string> {
   port: LabAnimPort | null;
   a: Bound | null;
   b: Bound | null;
-  /** Tên clip A/B đã thử gắn ('' = chưa); model không có clip (Lâm Thồn không có clip riêng Kiếm tu) thì `a`/`b` null: game tự diễn idle. */
+  /** Tên clip A/B đã thử gắn ('' = chưa); model không có clip (từ 08/12 ba model cùng danh sách clip: chỉ khi tên lạ) thì `a`/`b` null: game tự diễn idle. */
   aKey: string;
   bKey: string;
   muted: Set<THREE.AnimationAction>;

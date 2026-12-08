@@ -318,7 +318,7 @@ class TripoV4Player extends SkinnedPlayer {
     this.kiem = kiem;
     // #C65: dựng lại ma trận (độ trễ cổ/lưng lên lưới cả lúc đứng ra chiêu, không chỉ khi độ đổ khinh công dựng lại).
     this.spring = new OverlapSecondary(this.rig, kiem ? KT_OVERLAP : LT_OVERLAP, true);
-    // #C72: lớp đổ theo hướng chạy cho mọi model (Lâm Thồn không có độ đổ khinh công, chỉ chỉnh khi chạy lùi/ngang)
+    // #C72: lớp đổ theo hướng chạy cho mọi model (từ 08/12 mọi model có cả độ đổ khinh công)
     for (const [name, w] of RUN_LEAN_BONES) {
       const bone = this.rig.getObjectByName(name);
       if (bone?.parent) this.leanBones.push({ bone, w, base: new THREE.Quaternion(), out: new THREE.Quaternion(0, 0, 0, 0) });
