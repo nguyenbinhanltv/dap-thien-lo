@@ -7,7 +7,7 @@ description: "Project conventions for shaders and VFX in TSL (Three Shading Lang
 
 Read in order: principles → style → VFX architecture → adding an effect → spec template → budget → traps → checks.
 
-Current state (2026-12): the game is an idle auto-battler (battle replays on the idle stage, `apps/client/src/game/` + `ui/idle`) plus the client-only test lab (`?idle=mock&lab=…`). Default style is **Thủy Mặc** (ink-wash, `?style=thuymac`); characters, monsters and bosses render their original materials with no ink treatment (no ink hulls, banding or dissolve; removed 2026-12-01, see `docs/handbook/chr-v4.md`); the **shader-first FX path (`fxsh`) is on by default** (`?fxsh=0` falls back to sprites). VFX only draws what the server/battle log already decided.
+Current state (2026-12): the game is an idle auto-battler (battle replays on the idle stage, `apps/client/src/game/` + `ui/idle`) plus the client-only test lab (`?idle=mock&lab=…`). Default style is **Thủy Mặc** (ink-wash, `?style=thuymac`); characters, monsters and bosses render their original materials with no ink treatment (no ink hulls, banding or dissolve; removed 2026-12-01, see `docs/handbook/nhan-vat.md`); the **shader-first FX path (`fxsh`) is on by default** (`?fxsh=0` falls back to sprites). VFX only draws what the server/battle log already decided.
 
 Companion skills (third-party, English, MIT, copied 2026-11-28): `threejs-aaa-vfx-builder` (5-beat timing, SDF rings/flashes/sigils, fbm smoke + erosion, ribbons, optical post; `.claude/skills/threejs-aaa-vfx-builder/assets/vfx-kit/*.ts` is GLSL, reference only), `threejs-aaa-graphics-builder` (materials, 10-category scorecard), `threejs-debug-profiler` (NaN/black bloom, measuring). This file owns the project conventions; those skills only add technique.
 
@@ -75,7 +75,7 @@ Two layers, do not mix.
 
 ## Adding an effect for a new skill
 
-1. The skill must exist in `skills.json`/`methods.json` with `hitAt`, `windup`, `recovery`. The character move is a Tripo clip (no dedicated clip yet: add a line to `SKILL_CLIP_BORROW` in `apps/client/src/game/character/skillClips.ts`, otherwise it plays `atk_1` (`SKILL_CLIP_DEFAULT`); every character has the same clip set; v4 clip names follow `<group>_<name>`, see `docs/handbook/chr-v4.md` section "Tên clip").
+1. The skill must exist in `skills.json`/`methods.json` with `hitAt`, `windup`, `recovery`. The character move is a Tripo clip (no dedicated clip yet: add a line to `SKILL_CLIP_BORROW` in `apps/client/src/game/character/skillClips.ts`, otherwise it plays `atk_1` (`SKILL_CLIP_DEFAULT`); every character has the same clip set; clip names follow `<group>_<name>`, see `docs/handbook/nhan-vat.md` section "Tên clip").
 2. Write a one-paragraph spec using the template below. Do it before writing JSON.
 3. Create `packages/content/data/fx/<skill id>.json`. For a skill family, add a recipe in `tools/vfx/recipes_*.py` then run `python tools/vfx/gen-fx-kiem.py`.
 4. Build in order: telegraph (if any) → gather → burst at `t: 0` → aftermath. Give decorative parts a `tier` (1–2) so the Low preset keeps only the readable part.

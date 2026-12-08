@@ -5,7 +5,7 @@ description: "Run Blender headless (bpy scripts) to generate, export and optimis
 
 # Blender → glTF pipeline
 
-Characters (v4 Tripo male/female, `docs/handbook/chr-v4.md`) and the older v3 workflow (Tripo → Mannequin rig, mesh splitting, robe clips, rigstretch measurement) are covered by skill `character-3d`; not repeated here.
+Player characters (three Tripo models + one shared clip library, built by `pnpm chr:build`, `docs/handbook/nhan-vat.md`) are covered by skill `character-3d`; not repeated here.
 
 ## Current state (2026-12)
 
@@ -69,7 +69,7 @@ pnpm --filter @dtl/asset-pipeline test
 - Node/mesh/material names: no diacritics, no spaces (validate warns).
 - Units: 1 unit = 1 metre, Y up on export (`export_yup`), origin at the object's feet.
 - Apply scale/rotation before export (`bpy.ops.object.transform_apply`).
-- Humanoids share the **common rig** `rig_human_base` (max 60 bones) so every animation is reusable; the v4 Tripo characters have their own per-gender clip libraries (`docs/handbook/chr-v4.md`); non-humanoid monsters/bosses have a per-species rig with the clip table in `game/character/monsterSkins.ts`.
+- Humanoids share the **common rig** `rig_human_base` (max 60 bones) so every animation is reusable; the player characters (Tripo rigs) have one clip library per model with the same clip list (`docs/handbook/nhan-vat.md`); non-humanoid monsters/bosses have a per-species rig with the clip table in `game/character/monsterSkins.ts`.
 - Each asset needs `assets/source/<type>/<id>/meta.json` (per `assets/meta.schema.json`) and a row in `assets/LICENSES.md`.
 
 **Budget**: the only source is `assets/budgets.json` (from `docs/art-bible.md` section 6). Summary at the time of writing: player 15–25k triangles LOD0, 1024 textures; NPC 10–15k; monster 5–10k; boss 20–50k, 2048 textures; prop 500–5k with 2 LODs; architecture up to 300k, no LODs generated. The JSON wins if it differs.

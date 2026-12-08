@@ -4,7 +4,7 @@
 //   pnpm chr:build -- --list  → liệt kê clip khác nhau của rig nguồn clip (gộp bản trùng bit) và gợi ý ánh xạ theo tiền tố prompt
 // Sau đó: pnpm assets:optimize --only <id> (từng id trên), pnpm assets:push.
 // Nguồn: <DTL_ASSET_SOURCE>/3d/nhan-vat/{chr_kiem_tu_nam,chr_kiem_tu_nu,chr_lam_thon}/tripo/rig_lp.glb; clip chung từ `chr_kiem_tu_nam/tripo/rig_v04.glb`
-// (`NAM_DONOR`), ánh xạ clip theo TÊN trong tools/asset-pipeline/data/chr-clips.json. Xem docs/handbook/chr-v4.md.
+// (`NAM_DONOR`), ánh xạ clip theo TÊN trong tools/asset-pipeline/data/chr-clips.json. Xem docs/handbook/nhan-vat.md.
 // 08/12: tên asset, khóa nhóm và tên file không còn số phiên bản (asset `chr_kiem_tu_nam`…, nhóm `m`/`f`/`lt`); bản chi tiết đã bỏ.
 //
 // Mỗi giới: model (bỏ clip, giữ lưới + skin gốc) và thư viện clip riêng: cây xương trần + clip chọn lọc đặt tên theo clip game, lấy mẫu lại
@@ -36,7 +36,7 @@ export const PROMPT_PREFIX: Array<[string, string]> = [
  * Tên clip game (08/12): MỘT cấu trúc `<nhóm>_<tên>` cho mọi thư viện. Thư viện theo nhân vật nên tên không chứa giới/nhân vật; clip riêng của model
  * và clip chung cùng vai MANG CÙNG TÊN, clip riêng thắng trong thư viện của model đó. Nhóm: `base_` nền (`base_idle` đứng nghỉ: dành chỗ, chưa có
  * clip; `base_guard` thủ thế, `base_walk`, `base_run`), `atk_` đòn thường, `move_` di chuyển, `skill_` chiêu,
- * `ult_` tuyệt chiêu, `react_` phản ứng, `cue_` vào sân/thắng. Bảng đổi tên: docs/handbook/chr-v4.md mục "Tên clip".
+ * `ult_` tuyệt chiêu, `react_` phản ứng, `cue_` vào sân/thắng. Quy ước: docs/handbook/nhan-vat.md mục "Tên clip"; bảng đổi tên cũ → mới: apps/client/src/game/dienvo/clipRename.ts.
  */
 /** Clip lặp (khép vòng) và clip có khoảnh khắc đánh (hitAt). */
 export const LOOP_CLIPS = new Set(['base_idle', 'base_guard', 'base_walk', 'base_run', 'react_stun', 'move_run_back', 'move_strafe_l', 'move_strafe_r']);
@@ -80,14 +80,14 @@ export const HIT_CLIPS = new Set([
  * Clip P1 (08/12): cắt sao cho khung trúng đo = `hitAt` chiêu ± 1/30 s, độ dài = độ dài đích (+1 khung). 08/12 bỏ `kt_idle.glb` (lỗi; file nguồn giữ
  * nguyên): đứng nghỉ dùng thế thủ `base_guard` cho tới khi có `base_idle` mới.
  * `atk_2`, `skill_phi_kiem_truy_hon` dùng bản v03 (08/12, prompt ngắn): `atk_2_v03.glb` giơ kiếm qua đầu + bước dài rồi quét ngang (đỉnh tay phải 0,83 s),
- * `phi_kiem_truy_hon_v03.glb` kéo tay trái rồi đâm kiếm chỉ thẳng trước ngang vai (đỉnh 0,53 s). Bản v01 (`kt_atk_2.glb`, `kt_phi_kiem_truy_hon.glb`) và
- * v02 (bị loại) còn trong thư mục nguồn.
+ * `phi_kiem_truy_hon_v03.glb` kéo tay trái rồi đâm kiếm chỉ thẳng trước ngang vai (đỉnh 0,53 s). Bản v01 (`kt_atk_2.glb`, `kt_phi_kiem_truy_hon.glb`) còn trong thư mục nguồn;
+ * v02 (bị loại) chuyển sang `<DTL_ASSET_SOURCE>/luu-tru/nhan-vat/` (08/12).
  * Cắt lại 08/12 sau sửa hướng rig nguồn (`loadSource(..., TRIPO_FACE_DEG)`): khung trúng đo dời nên `atk_3`, `skill_thien_kiem_vu`, `skill_loi_dinh` dời `from`/`to`
  * (giữ độ dài) để `hitAt` lại trùng chiêu ± 1/30 s.
  * Đợt T2 (08/12): 10 chiêu P2 (cắt như P1; `hitMax`: chỉ tìm khung trúng TRƯỚC giây này, cho clip nhiều nhát mà nhát chiêu căn vào không phải nhát nhanh nhất)
  * và năm vai nền/phản ứng/sân khấu MANG CÙNG TÊN clip chung (`base_idle`, `react_hit`, `react_death`, `cue_enter`, `cue_win`): thư viện Kiếm tu bỏ clip chung
  * cùng tên (`buildChr`, không có hai animation trùng tên). `base_guard` GIỮ clip chung cũ (thế chuẩn của cổng G-khớp; bản T2 dáng quyền anh, không retarget).
- * Đợt T3 (08/12, docs/handbook/chr-v4.md mục "Clip riêng T3"): `skill_phan_anh`, cặp `react_knockdown` / `react_getup` (thay clip chung cùng tên, bỏ
+ * Đợt T3 (08/12, docs/handbook/nhan-vat.md mục "Bảng 37 clip"): `skill_phan_anh`, cặp `react_knockdown` / `react_getup` (thay clip chung cùng tên, bỏ
  * `reverse`), ba clip chạy lặp `move_run_back` / `move_strafe_l` / `move_strafe_r` và hai clip quay tại chỗ `move_turn_l` / `move_turn_r`. Trường mới:
  * `rate` (lấy mẫu nguồn nhanh `rate` lần: clip chạy ngang Tripo bước ngắn, nhịp 1 chỉ ~1 đơn vị/s nên nén để nhịp phát ở 6 m/s không vượt trần 2,2);
  * `unYaw` (bỏ phần quay quanh trục đứng của Hip theo từng khung: clip quay tại chỗ thành "thân luôn nhìn +Z, chân bước xoay", hướng mặt do game quay
@@ -118,7 +118,7 @@ export const KT_EXTRA_CLIPS: Record<string, KtClip> = {
   // Lôi Đình: tay phải có ba đỉnh tốc độ gần bằng nhau (~1,2 / 1,37 / 1,5 s sau cắt); nhát chém là đỉnh cuối, `hitMin` bỏ hai đỉnh đầu (nữ hi chọn nhầm 1,2 s).
   skill_loi_dinh: { file: 'kt_loi_dinh.glb', from: 0.06, to: 2.26, noRoot: true, hitMin: 1.4 },
   ult_van_kiem: { file: 'kt_ult_van_kiem.glb', from: -0.32, to: 0.88, noRoot: true },
-  // ---- T2 (08/12): clip nguồn 1,97 s; khung trúng nguồn (đo tay, xem docs/handbook/chr-v4.md mục "Clip riêng T2") − `hitAt` chiêu = `from`
+  // ---- T2 (08/12): clip nguồn 1,97 s; khung trúng nguồn (đo tay, xem docs/handbook/nhan-vat.md mục "Bảng 37 clip") − `hitAt` chiêu = `from`
   // Hộ Thể: đẩy tay trái ra ~1,07 s (hai tay); tay phải có đỉnh nhỏ hơn ~0,83 s nằm trong 15% đầu cửa sổ
   skill_ho_the: { file: 'kt_skill_ho_the.glb', from: 0.69, to: 1.79, noRoot: true },
   // Hồi Nguyên: lật lòng bàn tay trái ra ~0,6 s (hai tay); đỉnh tay trái nhỏ hơn ~0,37 s bỏ bằng `hitMin`
@@ -148,7 +148,7 @@ export const KT_EXTRA_CLIPS: Record<string, KtClip> = {
   cue_enter: { file: 'kt_cue_enter.glb', noRoot: true },
   // thắng: kiếm vòng trên đầu, tra kiếm qua vai phải (tay rời vai ~1,6 s), chào kiếm chỉ
   cue_win: { file: 'kt_cue_win.glb', noRoot: true },
-  // ---- T3 (08/12): clip nguồn 1,47–1,97 s, mã task ở `t3_raw/tasks_t3.txt` cùng thư mục
+  // ---- T3 (08/12): clip nguồn 1,47–1,97 s, mã task ở `<DTL_ASSET_SOURCE>/luu-tru/nhan-vat/chr_kiem_tu_nam-tripo-raw/t3_raw/tasks_t3.txt`
   // Phân Anh Kiếm Ảnh: bước tạt sang phải, quét kiếm (đỉnh tay phải ~0,47 s nguồn; chiêu `hitAt` 0,4 → `from` 0,07), kết ở thế thấp chỉ kiếm về trước
   skill_phan_anh: { file: 'kt_skill_phan_anh.glb', from: 0.07, to: 1.27, noRoot: true },
   // hất ngã: ngã ngửa, chân hất lên, nằm yên từ ~1,5 s; cắt bớt đoạn nằm. `noRoot` (khác clip chung giữ dịch lùi ~0,5 đơn vị): nguồn đứng dậy bắt đầu
@@ -404,13 +404,6 @@ function copyTree(doc: Document, rig: Rig): GNode {
   return root!;
 }
 
-/** File rig của một thư mục nguồn: bản mới nhất có mặt (`rig_v04.glb` > `rig_v03.glb` > `rig_v02.glb`; thư mục nguồn chỉ thêm, không đè). */
-export function rigPath(srcRoot: string, dir: string): string {
-  const d = path.join(srcRoot, '3d/nhan-vat', dir, 'tripo');
-  const hit = ['rig_v04.glb', 'rig_v03.glb', 'rig_v02.glb', 'rig_v01.glb'].find((f) => fs.existsSync(path.join(d, f)));
-  return path.join(d, hit ?? 'rig_v02.glb');
-}
-
 /** Rig nguồn clip chung (rig Tripo nam đời đầu, 51 clip do người dùng sinh, ở `chr_kiem_tu_nam/tripo/`): nguồn clip chung cho mọi rig Tripo (Kiếm tu nam/nữ, Lâm Thồn), retarget theo quay thế giới. */
 export const NAM_DONOR = 'rig_v04.glb';
 /** Nhóm model người chơi dựng thư viện clip: khóa (= `HeroKey` của client, khóa số đo trong heroClips.json) → file rig (tương đối `3d/nhan-vat`), góc xoay Y về +Z, thư viện clip. */
@@ -421,7 +414,7 @@ export const GROUPS = {
   lt: { file: 'chr_lam_thon/tripo/rig_lp.glb', face: TRIPO_FACE_DEG, lib: 'anim_lam_thon', retarget: true },
   // Kiếm tu nữ (low-poly, 02/12): rig Tripo 78 xương cùng tên với nam; clip retarget từ rig nam như `m`, gồm cả clip Tripo riêng Kiếm tu (`KT_EXTRA_CLIPS`).
   f: { file: 'chr_kiem_tu_nu/tripo/rig_lp.glb', face: TRIPO_FACE_DEG, lib: 'anim_kiem_tu_nu', retarget: true },
-  // 08/12 bỏ bản chi tiết (rig_v05 nam, rig_hd nữ, rig_v02 Lâm Thồn; file nguồn giữ nguyên).
+  // 08/12 bỏ bản chi tiết (rig_v05 nam, rig_hd nữ, rig_v02 Lâm Thồn; file nguồn chuyển sang `<DTL_ASSET_SOURCE>/luu-tru/nhan-vat/`).
 } as const;
 
 async function loadKtExtra(io: NodeIO, srcRoot: string, game: string, base: Source, nu = false): Promise<{ source: Source; anim: import('@gltf-transform/core').Animation }> {

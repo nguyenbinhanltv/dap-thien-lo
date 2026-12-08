@@ -85,5 +85,5 @@ than guessing, and tell the user where the line is before they hit it.
 - Reference/import source only. Never run `npx polyfork add` into `apps/client/public` and never commit GLB/FBX: binaries go through the asset pipeline (`assets/source/<type>/<id>/meta.json`, `pnpm assets:build`, `pnpm assets:push` to R2, `assets/asset-lock.json`); see `docs/handbook/assets.md` and the `blender-pipeline` / `procedural-assets` skills.
 - Record the licence (CC BY 4.0 credit line or Polyfork licence) in the asset's `meta.json` and in `assets/LICENSES.md`.
 - Check the art direction (Thủy Mặc stage, semi-realistic characters, `docs/art-bible.md`) and the performance budget (`assets/budgets.json`, skill `perf-budget`) before proposing a model; low-poly flat-colour props may not fit without restyling.
-- Characters use the project's own Tripo v4 rigs; do not swap in Polyfork characters or the Mixamo clip library without the user's approval.
+- Characters use the project's own Tripo rigs; do not swap in Polyfork characters or the Mixamo clip library without the user's approval.
 - Do not spend money or create a Polyfork account without asking the user first.

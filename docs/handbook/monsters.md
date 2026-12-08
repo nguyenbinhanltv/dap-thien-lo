@@ -34,6 +34,6 @@ Tầng R của `ENEMY_PIPELINE_PLAN.md`: 11 loại trước vẽ bằng model kh
 
 - `palette` ánh xạ độ sáng texture sang dải `dark` → `light` (Thủy Mặc qua `tmPaletteOf`). Model gốc sáng (hạc trắng cổ đen) thì **đảo dải** (`dark` sáng, `light` tối) để ra thân mực + mép sáng; model gốc tối (sói, võ sĩ đá) thì nâng cả hai đầu dải. `glow` phủ cả mép nhìn nghiêng lẫn vùng sáng nhất, nên bỏ trống khi thân tối hoặc dải đảo (không thì cả con ngả màu ánh).
 - Biển Quái dùng cùng bảng (`CrowdMeshOpts.palette`, `crowdKit.ts`), nên Kiếm Linh, Kính Linh, Phù Đảo Thạch Quy, Giác Kiếm Trọng Binh ở bầy cũng đổi đúng màu như model thật (trước đó vẽ màu texture gốc).
-- `mon_tam_ma`: móc `MonsterSkins.shadow` (bản sao model người chơi, P3-7) không còn nơi nối từ khi gỡ MMORPG, nên trước gói R quái này là sói khối. Nối lại bản sao người chơi là việc riêng (cần clip thư viện Tripo v4 cho VAT).
+- `mon_tam_ma`: móc `MonsterSkins.shadow` (bản sao model người chơi, P3-7) không còn nơi nối từ khi gỡ MMORPG, nên trước gói R quái này là sói khối. Nối lại bản sao người chơi là việc riêng (cần thư viện clip nhân vật Tripo cho VAT).
 - Còn 7 loại lính lùi về sói xám ở Biển Quái (chờ model tầng T): `mon_bong_re`, `mon_hu_anh_ve`, `mon_dong_giap_khoi`, `mon_kim_van_thu`, `mon_lo_xa`, `mon_bia_linh`, `mon_thien_lo_su`.
 - Test: `apps/client/src/game/character/recolorPack.test.ts` (skin, GLB có xương, lính vẽ được bầy), `monsterSkinsTm.test.ts` (dải màu ngoài đỏ/cam).

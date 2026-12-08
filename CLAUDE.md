@@ -9,9 +9,9 @@ Spec đầy đủ (Claude Doc): https://claude.ai/artifact/S6ZYqLfR37PYy8NyccDjJ
 - **Game duy nhất = idle auto-battler + PvP bất đồng bộ (Luận Đạo)** (kế hoạch Q1–Q15, SSOT `docs/handbook/idle-design.md`). Một hướng tu Kiếm tu (`kiem_tu`), ba model: Kiếm tu nam/nữ và Lâm Thồn (model `lam_thon`, mở ở cấp 30, chỉ đổi hình; idle-design mục 17). `pnpm dev` và `pnpm build` đều vào thẳng idle (không còn cờ `?game=`).
 - **Lõi chơi = CHẾ ĐỘ CHƠI TAY (mặc định từ 03/12)**: người chơi điều khiển nhân vật đánh Ải/Ải Chủ (`ActionSim` 30 Hz ở `packages/shared/src/action`, sân khấu `apps/client/src/game/action`, HUD `ui/idle/action`); client báo kết quả trận, server kiểm (token một lần, thời lượng tối thiểu, số giết) và tự tính thưởng có trần, ghi sổ cái. `?play=idle` về phát lại; Tháp, Luận Đạo, offline vẫn do server mô phỏng. SSOT `docs/handbook/action-mode.md`.
 - **Mô phỏng trận xác định** ở `packages/shared/src/idle` (`simulateBattle`); dữ liệu `packages/content/data` + `idle*.ts`; server `apps/server` (`IdleService`, `rooms/idle.ts` = hub, `rooms/idleStage.ts` = sân khấu mỏng không tick, `idledb/`); sân khấu/HUD client `apps/client/src/game` + `ui/idle`.
-- **Đã gỡ (xem tag/nhánh `archive/mmorpg-2026-11-30`: `git show archive/mmorpg-2026-11-30:<đường dẫn>`):** MMORPG thế giới mở (X1–X5), Sandbox "Đài Thí Luyện" phía server (`SandboxSim`, `GameRoom`, phòng tập, thư mục `game/` của server, lệnh `/gm` của Sandbox), HUD điều khiển tay/túi/nhân vật, Lab/F3, `?vfxlab`/`?animlab`, bí cảnh/vé, 8 hướng tu khác, hệ nhiều trang phục, nhân vật v3, cảnh đêm/Dạ Họa (W1–W4, 01/12). Bảng DB `branches`/`practice_snap` và cột `quests/tele/bk` đã bỏ ở migration v12; Bảng `items` + cột `characters.equip` (túi đồ MMORPG) đã bỏ ở migration v13 (02/12); **`materials`, `blueprints` là bảng SỐNG của idle, đừng xóa**; trang bị idle nằm trong `characters.idle_state`.
+- **Đã gỡ (xem tag/nhánh `archive/mmorpg-2026-11-30`: `git show archive/mmorpg-2026-11-30:<đường dẫn>`):** MMORPG thế giới mở (X1–X5), Sandbox "Đài Thí Luyện" phía server (`SandboxSim`, `GameRoom`, phòng tập, thư mục `game/` của server, lệnh `/gm` của Sandbox), HUD điều khiển tay/túi/nhân vật, Lab/F3, `?vfxlab`/`?animlab`, bí cảnh/vé, 8 hướng tu khác, hệ nhiều trang phục và các đời nhân vật cũ, cảnh đêm/Dạ Họa (W1–W4, 01/12). Bảng DB `branches`/`practice_snap` và cột `quests/tele/bk` đã bỏ ở migration v12; Bảng `items` + cột `characters.equip` (túi đồ MMORPG) đã bỏ ở migration v13 (02/12); **`materials`, `blueprints` là bảng SỐNG của idle, đừng xóa**; trang bị idle nằm trong `characters.idle_state`.
 - **Phòng thử chiêu/boss thuần client** (dev, không cần server Sandbox): `/?mute=1&idle=mock&lab=<id chiêu>[&model=lam_thon]&dummies=3` hoặc `&lab=boss&stage=<Ải>&tier=<Tầng>`; console `__idleLab`. Chi tiết `docs/handbook/dien-vo-truong.md`.
-- Còn giữ cho idle/công cụ: level `dien_vo_v2` (nền sân khấu) và địa hình/collider của nó, nhân vật v4 Tripo, Thủy Mặc (mặc định, `?style=goc` về hình gốc), VFX timeline + shader-first, 6 quái/boss idle chưa dùng (sẽ làm Ải Chủ mới).
+- Còn giữ cho idle/công cụ: level `dien_vo_v2` (nền sân khấu) và địa hình/collider của nó, nhân vật Tripo (`docs/handbook/nhan-vat.md`), Thủy Mặc (mặc định, `?style=goc` về hình gốc), VFX timeline + shader-first, 6 quái/boss idle chưa dùng (sẽ làm Ải Chủ mới).
 
 ## Cấu trúc repo
 
@@ -43,7 +43,7 @@ CLAUDE.md giữ phần lõi; chi tiết nằm ở `docs/handbook/<chủ đề>.m
 | `dien-vo-truong.md` | **Diễn Võ Trường**: trang quản trị riêng `/dienvo` (chỉ `pnpm dev`, không vào bản build; cảnh, quái/boss, chiêu/VFX, animation, camera, HUD, GM `/dienvo?gm=1`) + phòng thử `?idle=mock&lab=…` |
 | `commands.md`, `release.md`, `status.md` | lệnh/cổng/tham số URL, phát hành + sao lưu/khôi phục, hiện trạng |
 | `client-ui.md` | camera, UI phóng theo màn hình, lùi WebGL2, hiệu năng client (nhiều mục là lịch sử) |
-| `vfx-forge.md`, `vfx-animation.md`, `monsters.md`, `chr-v4.md`, `skill-design.md` | VFX/animation/quái/nhân vật v4/thiết kế chiêu |
+| `vfx-forge.md`, `vfx-animation.md`, `monsters.md`, `nhan-vat.md`, `skill-design.md` | VFX/animation/quái/nhân vật người chơi/thiết kế chiêu |
 | `assets.md`, `audio.md`, `hand-painted-standard.md`, `painted.md`, `da-canh.md` | asset, âm thanh, quy chuẩn vẽ tay, hướng hình ảnh (lịch sử Dạ Họa) |
 | `lore-boundary.md` | ranh giới Tiên Nghịch, thuật ngữ, tên cấm (`content:check`) |
 
@@ -84,6 +84,6 @@ Trang Sandbox đã gỡ nằm ở `docs/archive/sandbox-2026-12/`. `pnpm docs:pa
 
 ## Skill và subagent
 
-Skill trong `.claude/skills/`, subagent trong `.claude/agents/` (tiếng Anh). Dùng skill tương ứng trước khi làm việc trong khu vực đó: `threejs-client`, `tsl-shaders-vfx`, `procedural-assets`, `blender-pipeline`, `character-3d` (nhân vật v4 Tripo), `colyseus-server`, `game-content`, `perf-budget`, `playtest`; bên ngoài (chỉ tham khảo, quy ước dự án thắng): `threejs-aaa-vfx-builder`, `threejs-aaa-graphics-builder`, `threejs-debug-profiler`, `guizang-game-skill`. MCP `blender` (`.mcp.json`) điều khiển Blender đang mở; pipeline chính là script headless `tools/blender/`.
+Skill trong `.claude/skills/`, subagent trong `.claude/agents/` (tiếng Anh). Dùng skill tương ứng trước khi làm việc trong khu vực đó: `threejs-client`, `tsl-shaders-vfx`, `procedural-assets`, `blender-pipeline`, `character-3d` (nhân vật Tripo), `colyseus-server`, `game-content`, `perf-budget`, `playtest`; bên ngoài (chỉ tham khảo, quy ước dự án thắng): `threejs-aaa-vfx-builder`, `threejs-aaa-graphics-builder`, `threejs-debug-profiler`, `guizang-game-skill`. MCP `blender` (`.mcp.json`) điều khiển Blender đang mở; pipeline chính là script headless `tools/blender/`.
 
 Subagent: `netcode-reviewer`, `perf-auditor`, `asset-validator`, `lore-keeper`, `vfx-reviewer`.

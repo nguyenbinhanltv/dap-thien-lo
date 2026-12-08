@@ -64,7 +64,7 @@ Lighting and render setup: reuse `tools/blender/thien_cong_preview.py` (Cycles C
 
 Each round produces **three images**:
 
-1. **The build image** at the exact camera (Blender), and the **in-game image** at the same camera (`pnpm shots <scenario> --out <absolute dir>`; add the view to an existing scenario such as `chrv4`/`asset`/`sbxdirect`, or a new one under `tools/perf/src/scenarios/`, never a loose capture script). The Blender image is for fast iteration; the in-game image is the final evidence (fog, mood and bloom change how it reads).
+1. **The build image** at the exact camera (Blender), and the **in-game image** at the same camera (`pnpm shots <scenario> --out <absolute dir>`; add the view to an existing scenario such as `asset`/`ktstage`/`dienvo`, or a new one under `tools/perf/src/scenarios/`, never a loose capture script). The Blender image is for fast iteration; the in-game image is the final evidence (fog, mood and bloom change how it reads).
 2. **A side-by-side composite**: reference | build | outline overlay (silhouettes of the two on contrasting backgrounds). Compose with numpy inside the bpy script (Blender ships numpy) or Pillow if available.
 3. **Silhouette metric** (if the reference can be background-separated): IoU of the two masks. Only for tracking the trend between rounds, **not** a pass criterion; the pass criterion is the scoring table below.
 

@@ -1,5 +1,5 @@
 // Ánh xạ sự kiện trận idle (nhật ký `IdleEvent` của `simulateBattle`) → clip nhân vật người chơi. Thuần dữ liệu (không three, không DOM) để sân khấu
-// phát trận (P3-scene) và trang xem clip dùng chung. SSOT bảng ánh xạ: docs/handbook/chr-v4.md mục "Clip chiến đấu idle".
+// phát trận (P3-scene) và trang xem clip dùng chung. SSOT bảng ánh xạ: docs/handbook/nhan-vat.md mục "Chiêu → clip".
 //
 // Quy ước: mọi clip là clip Tripo (07/12: đã gỡ pose IK `pose_*`), tên `<nhóm>_<tên>` (08/12); clip riêng của model và clip chung cùng vai mang cùng
 // tên nên cue không cần bảng clip riêng. Mọi thư viện (Kiếm tu nam/nữ, Lâm Thồn) có cùng danh sách clip (08/12, pipeline kiểm) nên MỘT bảng cho mọi

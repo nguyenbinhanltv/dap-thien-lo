@@ -95,9 +95,9 @@ Cột/bia/trụ đá cao cũng bật `sight` (`prop_mach_tinh_tru`, `prop_tru_nh
 ## Hero light và tỉ lệ nhân vật (Chân Cảnh C1/C2)
 
 - `apps/client/src/game/character/hero.ts` + `rimLight` trong `render/materials/world.ts`: nhân vật của MÌNH và đồng đội (theo `PartyMsg`) có (a) đèn phụ bám camera + viền Fresnel theo màu hướng tu (`paths.json` → `palette.rim`), ghi theo từng mesh bằng `userData.hero` (uniform `onObjectUpdate`, không đèn thật, không thêm bóng), (b) viền tối mảnh khi bị vật che: bản sao thân (SkinnedMesh dùng chung xương) vẽ chỉ ở điểm sau vật khác, tối đa `HERO_GHOST_MAX` (mỗi bản sao một draw call), (c) vòng chân tương phản: **đã gỡ 02/12** (`HeroRing`), cùng vòng ngọc lam dưới chân ở Toàn cảnh idle.
-- C2: phóng vai ×1,12, đầu ×1,06, bàn tay ×1,10–1,14 bằng scale xương (`HERO_PROPORTIONS`, tên xương chuẩn hóa của UE5 Mannequin; gán lại mỗi khung SAU mixer vì clip nướng có kênh scale), áp cho mọi người chơi v3, không sửa model.
+- C2: phóng đầu ×1,06 bằng scale xương (`HERO_PROPORTIONS`, khóa theo tên xương chuẩn hóa; gán lại mỗi khung SAU mixer), không sửa model; rig Tripo chỉ khớp `head`.
 - Tắt: Cài đặt "Viền nhân vật" (`dtl.heroRim`, chỉ viền/đèn) hoặc `?hero=0` (tắt cả tỉ lệ để so ảnh).
-- Soát: `pnpm shots herolight` (cảnh, đo draw call, `--bots N` đám đông, `--query hero=0` đối chứng); kịch bản `herocheck` (v3) đã gỡ ở D6.
+- Soát: `pnpm shots herolight` (cảnh, đo draw call, `--bots N` đám đông, `--query hero=0` đối chứng).
 - HUD camera chéo (Chân Cảnh U1): ở bố cục thanh ngang PC (mặc định), máu + linh lực nằm ngay chân thanh chiêu giữa dưới, buff có đếm giờ dưới thanh máu (ui/u2/hud/Vitals.tsx (đã gỡ W4) `VitalsDock`/`BuffRow`; hộp `dock` + `DOCK` ở `layout.ts`), thẻ nhân vật góc trái gọn (chân dung + tên + cảnh giới + tu vi, `PlayerCard lite`, `TL_LITE_H`), khung tổ đội ngay dưới thẻ, nhiệm vụ thấp hơn (104/92). Bố cục cung và cảm ứng giữ thẻ đầy đủ. Chưa có debuff trong store (khi server gửi thì thêm vào `BuffRow`).
 - Thanh máu boss nhiều lớp (Chân Cảnh U3): ui/bossBar.ts (đã gỡ W4) (hàm thuần `bossLayers`/`bossPhase`, ~12.000 máu/lớp, tối đa 6 lớp, 5 màu quay vòng) chỉ để hiển thị từ máu server gửi; `BossCard` (ui/u2/hud/Frames.tsx (đã gỡ W4)) vẽ lớp đang đánh + lớp kế lộ nền + ×N còn lại + "Pha n/m" theo `marks`; vạch pha cũ bỏ vì sai nghĩa khi nhiều lớp; `.u2h-boss-aux` chừa chỗ cho thanh choáng/phá giáp (S2).
 

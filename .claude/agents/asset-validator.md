@@ -13,7 +13,7 @@ For the assigned assets:
 2. Manually check what the script cannot catch:
    - asset id uses the right prefix (`chr_`, `mon_`, `boss_`, `prop_`, `arch_`, `fx_`, `anim_`), `snake_case`, no diacritics; `assets/source/<type>/<id>/meta.json` exists
    - manifest numbers (triangles per LOD, texture edge, bone count) against `assets/budgets.json`; classes with `lods` have every `_lod<k>` level
-   - humanoids use `rig_human_base` (clip library `anim_human_base`); the v4 Tripo characters (`docs/handbook/chr-v4.md`) have their own per-gender clip libraries; monsters/bosses have a per-species rig with a clip table in `apps/client/src/game/character/monsterSkins.ts`
+   - humanoids use `rig_human_base` (clip library `anim_human_base`); the player characters (`docs/handbook/nhan-vat.md`) have one Tripo clip library per model, all with the same 37 clips (`pnpm chr:build` fails otherwise); monsters/bosses have a per-species rig with a clip table in `apps/client/src/game/character/monsterSkins.ts`
    - Tripo assets carry an `import` block in `meta.json` (`import_tripo.py`), raw vs built height differ by under 1%
    - client code loads assets via `assets.acquire` (`apps/client/src/game/core/assets.ts`) with a matching `release()`, never its own `new GLTFLoader()`
    - procedurally generated assets ship their script + seed in the repo

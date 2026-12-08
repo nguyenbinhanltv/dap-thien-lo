@@ -1,12 +1,12 @@
 // Bảng động tác chiêu của nhân vật người chơi: MỌI động tác là clip Tripo (07/12: đã gỡ pose IK `pose_*`, bộ kt và dữ liệu `packages/content/data/poses`).
-// Thuần dữ liệu (không three, không content) để sân khấu, Biển Quái, phòng tập và test dùng chung. SSOT: docs/handbook/chr-v4.md mục "Clip chiến đấu idle".
+// Thuần dữ liệu (không three, không content) để sân khấu, Biển Quái, phòng tập và test dùng chung. SSOT: docs/handbook/nhan-vat.md mục "Chiêu → clip".
 //
-// Tên clip (08/12): một cấu trúc `<nhóm>_<tên>` (`base_`, `atk_`, `move_`, `skill_`, `ult_`, `react_`, `cue_`; docs/handbook/chr-v4.md mục "Tên clip").
+// Tên clip (08/12): một cấu trúc `<nhóm>_<tên>` (`base_`, `atk_`, `move_`, `skill_`, `ult_`, `react_`, `cue_`; docs/handbook/nhan-vat.md mục "Tên clip").
 // MỘT bảng clip cho mọi nhân vật (08/12): Kiếm tu nam/nữ và Lâm Thồn có CÙNG danh sách clip (pipeline `chr-build.ts` retarget clip Tripo riêng Kiếm tu
 // sang rig Lâm Thồn và kiểm danh sách bằng nhau), chỉ model khác; nên không còn đường lùi theo model hay theo hướng tu. Đã bỏ bốn clip đòn cũ
 // `atk_old_1..3`, `ult_old` và clip riêng cũ của Lâm Thồn (`ult_co_chi`).
 //
-// Chiêu → clip ở `SKILL_CLIP_BORROW`. Khi có clip mới: đưa clip vào thư viện (docs/handbook/chr-v4.md) rồi sửa đúng MỘT dòng của bảng thành tên clip đó.
+// Chiêu → clip ở `SKILL_CLIP_BORROW`. Khi có clip mới: đưa clip vào thư viện (docs/handbook/nhan-vat.md) rồi sửa đúng MỘT dòng của bảng thành tên clip đó.
 
 /** Đứng nghỉ (trạng thái `idle`): clip `base_idle` (mọi thư viện; nữ có bản nữ riêng cùng tên). */
 export const BASE_IDLE = 'base_idle';

@@ -1,4 +1,4 @@
-// Đổi tên clip v4 sang cấu trúc `<nhóm>_<tên>` (08/12, docs/handbook/chr-v4.md mục "Tên clip"): chuyển MỘT LẦN phần Diễn Võ đã nhớ theo tên clip
+// Đổi tên clip nhân vật sang cấu trúc `<nhóm>_<tên>` (08/12, docs/handbook/nhan-vat.md mục "Tên clip"): chuyển MỘT LẦN phần Diễn Võ đã nhớ theo tên clip
 // (lựa chọn `dtl.dienvo.sel`, ★/gần đây `dtl.dienvo.fav|hist` khóa `lib:clip:<chủ>:<tên>`, ghi chú `dtl.dienvo.note.clip:<chủ>:<tên>`) để ghi chú
 // không mất. Clip đã bỏ (`idle`, `kt_idle`) không có tên mới: mục nhớ của chúng để nguyên (Thư viện không còn mục đó nên tự bỏ qua). Đòn cũ
 // `attack*` / `ult_kiem` (gỡ 08/12 cùng tên tạm `atk_old_*` / `ult_old`) chuyển sang clip riêng cùng vai `atk_*` / `ult_van_kiem`; mục đã chuyển sang
