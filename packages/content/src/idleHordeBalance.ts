@@ -173,12 +173,12 @@ const fmt = (x: number, d = 0, w = 5): string => (Number.isFinite(x) ? x.toFixed
 const pct = (x: number): string => `${Number.isFinite(x) ? (x * 100).toFixed(0) : '-'}%`.padStart(5);
 
 /**
- * `pnpm idle:balance --horde [--paths=kiem_tu,tuyet_thuc] [--n=6] [--pilots=still,auto,kite] [--rows=new,low,mid,high] [--low] [--reward]`:
+ * `pnpm idle:balance --horde [--paths=kiem_tu] [--n=6] [--pilots=still,auto,kite] [--rows=new,low,mid,high] [--low] [--reward]`:
  * bảng cân bằng Biển Quái. `new` = nhân vật mới cấp 1–3 ở Ải đầu; `low`/`mid`/`high` = build tham chiếu (`--q`, `--plus`) ở cấp quái của Tầng.
  * `--reward` thêm cột thưởng/giờ (Biển Quái, chơi tay, cày idle) theo luật server.
  */
 export function hordeMain(arg: (k: string, d: string) => string, flag: (k: string) => boolean, gear: RefGear): void {
-  const paths = arg('paths', 'kiem_tu,tuyet_thuc').split(',');
+  const paths = arg('paths', 'kiem_tu').split(',');
   const n = Number(arg('n', '6'));
   const pilots = arg('pilots', 'still,auto,kite').split(',') as HordePilot[];
   const rowsWanted = new Set(arg('rows', 'new,low,mid,high').split(','));

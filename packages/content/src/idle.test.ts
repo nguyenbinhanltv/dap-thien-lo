@@ -58,7 +58,7 @@ describe('idle: dữ liệu mẫu', () => {
     const d = clone();
     d.tactics[0]!.rules[1]!.slot = 0;
     d.tactics[0]!.rules[2]!.when = { kind: 'mark_has' };
-    d.tactics[1]!.rules[0]!.when = { kind: 'hp_below', n: 2 };
+    d.tactics[0]!.rules[3]!.when = { kind: 'hp_below', n: 2 };
     const t = idleDataErrors(d, ctx).join('\n');
     expect(t).toContain('khe 0 trùng');
     expect(t).toContain('mark_has cần mark');

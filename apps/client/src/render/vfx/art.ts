@@ -51,7 +51,6 @@ export type SpriteGroup = keyof typeof SPRITE_GROUPS;
 /** Hướng tu (`PATHS[].id`) → nhóm atlas của nó. Thêm một dòng khi thêm hướng mới. */
 export const PATH_SPRITE_GROUP: Record<string, SpriteGroup> = {
   kiem_tu: 'kiem',
-  tuyet_thuc: 'kiem',
 };
 /** Số nhóm tối đa giữ trong GPU cùng lúc (không tính nhóm của người chơi) và thời gian rỗi (ms) trước khi một nhóm bị giải phóng. */
 export const SPRITE_MAX_RESIDENT = 3;

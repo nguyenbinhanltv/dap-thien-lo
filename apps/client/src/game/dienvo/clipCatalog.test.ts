@@ -46,11 +46,11 @@ describe('danh mục clip (dữ liệu)', () => {
     expect(m.get('base_walk')).toMatchObject({ cat: 'base', src: 'tripo' });
     expect(m.get('base_run')).toMatchObject({ cat: 'base', src: 'tripo', unused: false });
     for (const c of ['skill_kiem_khi_tram', 'skill_thien_kiem_vu', 'skill_phi_kiem_truy_hon', 'skill_hoanh_kiem', 'skill_loi_dinh']) expect(m.get(c), c).toMatchObject({ cat: 'skill', unused: false });
-    // chiêu Tuyệt Thức Quyết dùng clip Kiếm tu gần nhất: chỗ dùng ghi tên chiêu Lâm Thồn
+    // Lâm Thồn chỉ là model (08/12): clip chiêu ghi đúng chiêu Kiếm tu như model Kiếm tu
     const use = (clip: string, skill: string) => lt.get(clip)!.uses.some((u) => u.k === 'skill' && u.a?.s === t(`skill.${skill}.name`));
-    expect(use('skill_thuan_di', 'skl_mai_hoa_phong_an')).toBe(true);
-    expect(use('skill_tran_kiem', 'skl_ngung_than_an')).toBe(true);
-    expect(use('skill_ngu_kiem_tran', 'skl_ho_phong_hoan_vu')).toBe(true);
+    expect(use('skill_thuan_di', 'skl_thuan_di_tram')).toBe(true);
+    expect(use('skill_tran_kiem', 'skl_tran_kiem')).toBe(true);
+    expect(use('skill_ngu_kiem_tran', 'skl_ngu_kiem_tran')).toBe(true);
   });
 
   it('Kiếm tu nữ (T2 08/12): base_walk, base_guard, base_run chung như nam; cue_enter, cue_win, react_hit, react_death là clip riêng Kiếm tu; base_idle riêng nữ', () => {

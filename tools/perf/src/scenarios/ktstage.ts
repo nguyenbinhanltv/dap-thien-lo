@@ -1,6 +1,6 @@
 // Animation Tu Tiên của Kiếm tu trên sân khấu idle THẬT (camera idle thật, đường ống phát trận thật): phòng thử thuần client `?idle=mock&lab=<id chiêu>` (chỉ dev),
 // chụp liên tiếp ~8 khung/s ở 1280×720 hoặc 390×844 rồi ghép GIF bằng tools/perf/ktgif.py. Luôn tắt tiếng.
-//   pnpm shots ktstage --out <thư mục> --lab skl_kiem_khi_tram [--view 720p|390] [--secs 6] [--dummies 2] [--path kiem_tu|tuyet_thuc] [--level 60] [--tag u] [--crop 360] [--dpr 3] [--cam side|front|top] [--dist m] [--pitch rad] [--yaw rad] [--ty m] [--show sword] [--cpu 1] [--slow 0.25]
+//   pnpm shots ktstage --out <thư mục> --lab skl_kiem_khi_tram [--view 720p|390] [--secs 6] [--dummies 2] [--model lam_thon] [--level 60] [--tag u] [--crop 360] [--dpr 3] [--cam side|front|top] [--dist m] [--pitch rad] [--yaw rad] [--ty m] [--show sword] [--cpu 1] [--slow 0.25]
 //   cận kiếm: --show sword [--dist 1.3] (bản sao kiếm nằm ngang trước camera); phong cách kiếm Long Uyên: --query swordStyle=donghua|khackim|uminh (mặc định thuymac)
 //   --lab basic = đòn thường (chiêu mặc định của build tham chiếu)
 import { opt, num } from '../lib/env';
@@ -9,7 +9,7 @@ import type { Scenario } from '../lib/scenario';
 export default {
   name: 'ktstage',
   desc: 'Sân khấu idle thật + phòng thử thuần client: chụp liên tiếp một chiêu của Kiếm tu để làm GIF (clip kt_*, kiếm bay, lớp thân)',
-  usage: '--lab <id chiêu|basic> [--view 720p|390] [--secs 6] [--dummies 2] [--path kiem_tu] [--level 60] [--tag u] [--crop 360] [--dpr 3] [--cam side|front|top] [--dist m] [--pitch rad] [--yaw rad] [--ty m] [--show sword] [--cpu 1] [--slow 0.25] [--gender m|f] [--chr hi] [--query pf=0]',
+  usage: '--lab <id chiêu|basic> [--view 720p|390] [--secs 6] [--dummies 2] [--model lam_thon] [--level 60] [--tag u] [--crop 360] [--dpr 3] [--cam side|front|top] [--dist m] [--pitch rad] [--yaw rad] [--ty m] [--show sword] [--cpu 1] [--slow 0.25] [--gender m|f] [--chr hi] [--query pf=0]',
   async run(r) {
     const view = opt('--view', '720p');
     const [w, h] = view === '390' ? [390, 844] : [1280, 720];
@@ -21,7 +21,7 @@ export default {
       quality: 'high',
       viewport: [w, h],
       dpr: num('--dpr', 1),
-      query: { idle: 'mock', quiet: 1, lab: lab === 'basic' ? '' : lab, path: opt('--path', 'kiem_tu'), level: opt('--level', '60'), dummies: opt('--dummies', '2'), style: 'thuymac', ...(opt('--chr', '') ? { chr: opt('--chr', '') } : {}) },
+      query: { idle: 'mock', quiet: 1, lab: lab === 'basic' ? '' : lab, path: 'kiem_tu', ...(opt('--model', '') ? { model: opt('--model', '') } : {}), level: opt('--level', '60'), dummies: opt('--dummies', '2'), style: 'thuymac', ...(opt('--chr', '') ? { chr: opt('--chr', '') } : {}) },
       extra: opt('--query', ''),
       seenIntro: true,
       look: { g: opt('--gender', 'm') },

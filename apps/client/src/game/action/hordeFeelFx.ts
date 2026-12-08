@@ -48,6 +48,8 @@ export interface FeelLink {
   punch(amp: number): void;
   /** Hướng tu của mình (chọn clip chiêu như `clipApi`). */
   path(): string | undefined;
+  /** Khóa model v4 của mình (`m` | `f` | `lt` = Lâm Thồn): số đo clip theo model đang nạp; không có thì theo giới nhân vật. */
+  g?(): 'm' | 'f' | 'lt';
 }
 
 export class HordeFeelFx {
@@ -158,7 +160,7 @@ export class HordeFeelFx {
       if (c.k !== 'cast' || c.idx !== 0) continue;
       const def = SKILL.get(c.skill);
       const path = this.link.path() ?? 'kiem_tu';
-      const g = v4KeyOf(path === 'tuyet_thuc' ? 'lt' : this.eng.me()?.g === 'f' ? 'f' : 'm');
+      const g = v4KeyOf(this.link.g?.() ?? (this.eng.me()?.g === 'f' ? 'f' : 'm'));
       this.castLeft = castHoldSec(c.skill, path, g, !!def?.ult);
     }
   }

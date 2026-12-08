@@ -110,7 +110,8 @@ export function resetIdleProgress(sqlite: Database.Database, opts: ResetOptions 
         .prepare(
           `UPDATE characters SET level = 1, xp = 0, gold = 0, hp = 1, mp = 0, x = 0, y = 0, z = 0, room = '',
              meta = '{}', path = '', method = '', kinh_mach = '{}', tactics = '',
-             farm_stage = '', last_settle_ts = ?, offline_cap_h = 8, forge_slots = 1, enhance_pity = 0, updated_at = ?
+             farm_stage = '', last_settle_ts = ?, offline_cap_h = 8, forge_slots = 1, enhance_pity = 0, updated_at = ?,
+             idle_state = CASE WHEN json_valid(idle_state) THEN json_remove(idle_state, '$.model') ELSE idle_state END
            WHERE id = ?`,
         )
         .run(now, now, c.id);

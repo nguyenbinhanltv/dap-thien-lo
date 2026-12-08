@@ -42,7 +42,7 @@ describe('Phát lần lượt (ClipTour)', () => {
     const seen: string[] = [];
     tour.onChange(() => tour.state.running && tour.state.clip && seen.at(-1) !== tour.state.clip && seen.push(tour.state.clip));
     const tick = setInterval(() => lab.advance(0.05), 50);
-    const p = tour.start('lt', 'tuyet_thuc', ['a', 'b', 'c'], { select: (n) => lab.select(n), lab });
+    const p = tour.start('lt', 'lam_thon', ['a', 'b', 'c'], { select: (n) => lab.select(n), lab });
     await vi.advanceTimersByTimeAsync(5000);
     const steps = await p;
     clearInterval(tick);
@@ -62,7 +62,7 @@ describe('Phát lần lượt (ClipTour)', () => {
     const lab = fakeLab();
     const tour = new ClipTour();
     const tick = setInterval(() => lab.advance(0.05), 50);
-    const p = tour.start('lt', 'tuyet_thuc', ['a', 'b', 'c'], { select: (n) => lab.select(n), lab });
+    const p = tour.start('lt', 'lam_thon', ['a', 'b', 'c'], { select: (n) => lab.select(n), lab });
     await vi.advanceTimersByTimeAsync(250);
     tour.stop();
     await vi.advanceTimersByTimeAsync(500);

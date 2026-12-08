@@ -88,7 +88,7 @@ describe('horde: bộ chiêu vùng (H4) từ dữ liệu thật', () => {
   const kitOf = (path: string) => HORDE_KITS.find((k) => k.path === path)!.skills;
 
   it('mỗi chiêu trong bộ là chiêu thật của hướng tu, hình nằm trong miền hợp lệ, quỹ đạo quét kín vành; kế hoạch mang bộ chiêu theo hướng tu của build', () => {
-    expect(HORDE_KITS.map((k) => k.path).sort()).toEqual(['kiem_tu', 'tuyet_thuc']);
+    expect(HORDE_KITS.map((k) => k.path).sort()).toEqual(['kiem_tu']);
     for (const k of HORDE_KITS) {
       const b = refBuild(k.path, 40, HORDE_REF_GEAR);
       const used = new Set([...b.tactics.map((t) => t.skill), ...(b.ult ? [b.ult.skill] : [])]);
@@ -124,9 +124,9 @@ describe('horde: bộ chiêu vùng (H4) từ dữ liệu thật', () => {
     expect(hordePlan(other, { mode: 'farm', stage: 'ai_nk_1', tier: 1, seed: 1 })!.horde.kit).toBeUndefined();
   });
 
-  it('trận thật: mỗi nhịp chiêu vùng hạ quái lính của build tham chiếu (≥ 90% đòn chiêu là hạ), Kiếm tu và Lâm Thồn đều thắng Ải đầu', () => {
+  it('trận thật: mỗi nhịp chiêu vùng hạ quái lính của build tham chiếu (≥ 90% đòn chiêu là hạ), Kiếm tu cấp thấp lẫn cấp 30 đều thắng Ải đầu', () => {
     const rows: string[] = [];
-    for (const [path, lv, tier] of [['kiem_tu', 8, 1], ['kiem_tu', 20, 10], ['tuyet_thuc', 30, 10]] as const) {
+    for (const [path, lv, tier] of [['kiem_tu', 8, 1], ['kiem_tu', 20, 10], ['kiem_tu', 30, 10]] as const) {
       const b = refBuild(path, lv, HORDE_REF_GEAR);
       const sim = new HordeSim(hordePlan(b, { mode: 'farm', stage: 'ai_nk_1', tier, seed: 7 })!);
       const fx = new Map<number, { casts: number; hits: number }>();

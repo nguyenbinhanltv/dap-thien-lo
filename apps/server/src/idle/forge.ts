@@ -1,4 +1,4 @@
-// Miền rèn/nâng cấp: Pháp Lệnh, rèn trang bị, Kinh Mạch, đổi hướng tu, đánh dấu Đồ Phổ đã xem. CHỈ di chuyển mã từ service.ts (Q3).
+// Miền rèn/nâng cấp: Pháp Lệnh, rèn trang bị, Kinh Mạch, đổi model nhân vật, đánh dấu Đồ Phổ đã xem. CHỈ di chuyển mã từ service.ts (Q3).
 import {
   IDLE_C,
   questEvent,
@@ -6,8 +6,9 @@ import {
   forgeOnce,
   kmUpgrade,
   makeRng,
-  IDLE_SPECIAL_PATH,
-  specialPathReady,
+  IDLE_LT_MODEL,
+  modelOf,
+  modelUnlocked,
   type IdleClientMsg,
   type IdleErr,
   type IdleForgeMade,
@@ -101,14 +102,25 @@ export function blueprintsSeen(svc: IdleService, s: Session, msg: Extract<IdleCl
   return none(ok(rid), true);
 }
 
-export function changePath(svc: IdleService, s: Session, msg: Extract<IdleClientMsg, { t: typeof IDLE_C.PATH }>): IdleOutput {
+/** Giãn cách giữa hai lần đổi model thành công (mỗi lần là một commit + dòng ledger `noop`; chặn bật/tắt liên tục ghi DB). Sống qua vào/ra hub (`svc.modelAt`). */
+export const MODEL_COOLDOWN_MS = 3_000;
+
+/**
+ * Đổi model nhân vật (08/12: Lâm Thồn chỉ còn là HÌNH). Không đụng hướng tu, chiêu, Pháp Lệnh, chỉ số, tiền hay vật phẩm: chỉ trường `model`
+ * trong `characters.idle_state`. `lam_thon` cần cấp ≥ `IDLE_LT_UNLOCK_LEVEL`; về Kiếm tu lúc nào cũng được. Commit thường (khóa `model:<id>:<seq>`, dòng ledger `noop`).
+ * Hai lần đổi cách nhau ít nhất `MODEL_COOLDOWN_MS` (sớm hơn: `busy`).
+ */
+export function changeModel(svc: IdleService, s: Session, msg: Extract<IdleClientMsg, { t: typeof IDLE_C.MODEL }>): IdleOutput {
   const rid = msg.reqId;
-  // Từ 01/12 chỉ còn một hướng chọn lúc tạo (Kiếm tu); đường duy nhất đổi hướng là nhận Lâm Thồn.
-  if (msg.path !== IDLE_SPECIAL_PATH) return none(fail(rid, 'bad_msg'));
-  if (msg.path === s.st.path) return none(fail(rid, 'same_path'));
-  // Giữ nguyên tiến trình (cấp, trang bị, Khoáng...), chỉ đổi hướng và về Pháp Lệnh/ult mẫu; một chiều.
-  if (!specialPathReady(s.st)) return none(fail(rid, 'level'));
-  const sp = { ...structuredClone(s.st), path: IDLE_SPECIAL_PATH, tactics: [], ult: undefined, seq: s.st.seq, lastReq: rid };
-  if (!svc.apply(s, 'path', sp, {})) return none(fail(rid, 'internal'));
+  if (msg.model === modelOf(s.st)) return none(fail(rid, 'same_model'));
+  if (!modelUnlocked(s.st.level, msg.model)) return none(fail(rid, 'level'));
+  const now = svc.now();
+  if (now - (svc.modelAt.get(s.charId) ?? -Infinity) < MODEL_COOLDOWN_MS) return none(fail(rid, 'busy'));
+  const next = structuredClone(s.st);
+  if (msg.model === IDLE_LT_MODEL) next.model = IDLE_LT_MODEL;
+  else delete next.model;
+  next.lastReq = rid;
+  if (!svc.apply(s, 'model', next, {})) return none(fail(rid, 'internal'));
+  svc.modelAt.set(s.charId, now);
   return none(ok(rid), true);
 }

@@ -77,7 +77,6 @@ export interface ActionSimEnt extends ActionEnt, CombatStats {
   hotPerSec: number;
   hotUntil: number;
   fired: Set<number>;
-  sat: number;
   speed: number;
   melee: number;
   size: 'mon' | 'elite' | 'boss';
@@ -426,7 +425,6 @@ export class ActionSim {
       hotPerSec: 0,
       hotUntil: 0,
       fired: new Set(),
-      sat: 0,
       speed: 0,
       melee: 0,
       ...p,
@@ -685,23 +683,6 @@ export class ActionSim {
     src.resV = nv;
   }
 
-  protected satTick(src: Ent, kind: string): void {
-    const ps = src.build?.passive;
-    if (!ps || !src.alive || !['damage', 'aoe', 'line', 'dash'].includes(kind)) return;
-    if (src.sat < ps.max) {
-      src.sat++;
-      return;
-    }
-    src.sat = 0;
-    const tgt = this.nearestFoe(src, ACTION_AGGRO);
-    this.cues.push({ k: 'cast', idx: src.idx, skill: ps.id, target: tgt?.idx ?? -1 });
-    const psv = { id: ps.id, kind: 'line', power: ps.power, cd: 0, mp: 0, lock: 0, hitAt: 0, maxTargets: ps.targets } as IdleSkill;
-    const aim = this.aimFrom(src, 10);
-    const hits = this.shapeTargets(src, psv, aim);
-    for (const dst of hits) this.damage(src, dst, ps.power, src.elem, 1, psv);
-    this.skillOnField(src, psv, aim, hits.length);
-  }
-
   /** Hướng ngắm từ `src`: về mục tiêu gần nhất trong `range` (hoặc trong tầm nhìn), không có thì theo hướng mặt. */
   protected aimFrom(src: Ent, range: number): Aim {
     const t = this.nearestFoe(src, range) ?? this.nearestFoe(src, ACTION_AGGRO);
@@ -860,7 +841,6 @@ export class ActionSim {
       const rs = fx.skill.res;
       if (rs?.spendAll) this.resSet(src, 0, false);
       else if (rs?.gain) this.resSet(src, src.resV + rs.gain, true);
-      this.satTick(src, fx.skill.kind);
       return;
     }
     if (fx.special) {
@@ -877,7 +857,6 @@ export class ActionSim {
       let dst: Ent | undefined = this.ents_[fx.basic.dst];
       if (!dst || !dst.alive || this.gap(src, dst) > ACTION_BASIC_RANGE * 1.3) dst = this.nearestFoe(src, ACTION_BASIC_RANGE);
       if (dst) this.damage(src, dst, fx.basic.power, undefined, 1);
-      this.satTick(src, 'damage');
       const r = src.build?.resource;
       if (r && dst) this.resSet(src, src.resV + r.gainBasic, true);
     }

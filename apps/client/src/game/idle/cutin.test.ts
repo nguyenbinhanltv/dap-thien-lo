@@ -18,13 +18,15 @@ describe('cut-in tuyệt chiêu', () => {
     expect(cutinSeconds('compact')).toBe(CUTIN_COMPACT_SEC);
     expect(CUTIN_FULL_SEC).toBeLessThanOrEqual(2);
     expect(CUTIN_COMPACT_SEC).toBeGreaterThanOrEqual(0.5);
-    expect(cutinArtUrl('tuyet_thuc')).toMatch(/assets\/cutin\/lam_thon_ult\.[0-9a-f]{10}\.webp$/);
+    expect(cutinArtUrl('the_tu')).toMatch(/assets\/cutin\/the_tu_ult\.[0-9a-f]{10}\.webp$/);
+    expect(cutinArtUrl('tuyet_thuc')).toBeUndefined(); // hướng đã gỡ 08/12: Lâm Thồn là model Kiếm tu, dùng cut-in 3D
     expect(cutinArtUrl('kiem_tu')).toBeUndefined(); // Kiếm tu dùng cut-in 3D (CUTIN_3D), không còn tranh 2D
     expect(cutinArtUrl('khong_co')).toBeUndefined();
     expect(cutinArtUrl(undefined)).toBeUndefined();
   });
   it('mọi tranh cut-in còn lại có tên có hash; Kiếm tu không có tranh 2D', () => {
-    expect(Object.keys(CUTIN_ART)).toHaveLength(9);
+    expect(Object.keys(CUTIN_ART)).toHaveLength(8);
+    expect(CUTIN_ART.tuyet_thuc).toBeUndefined();
     expect(CUTIN_ART.kiem_tu).toBeUndefined();
     for (const f of Object.values(CUTIN_ART)) expect(f).toMatch(/_ult\.[0-9a-f]{10}\.webp$/);
   });

@@ -146,8 +146,8 @@ export function OppRow({ o, disabled, onChallenge }: { o: PvpOpponent; disabled:
         <i className="ld-seal" aria-hidden="true">
           {seal(name)}
         </i>
-        {/* chân dung theo hướng tu (Kiếm tu / Lâm Thồn); bóng ảnh mờ xám (arena.css) */}
-        <PortraitArt id={playerPortraitId(o.path)} size={40} fallback="user" />
+        {/* chân dung theo model (Kiếm tu / Lâm Thồn); bóng ảnh mờ xám (arena.css) */}
+        <PortraitArt id={playerPortraitId(o.model)} size={40} fallback="user" />
       </span>
       <span className="ld-opp-b">
         <b>{name}</b>

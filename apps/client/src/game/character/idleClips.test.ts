@@ -31,7 +31,7 @@ describe('idleClips', () => {
   });
 
   it('đòn thường: atk_1..3 cho mọi hướng tu, vòng lặp theo chỉ số, không clip thay', () => {
-    for (const school of ['kiem_tu', 'tuyet_thuc'])
+    for (const school of ['kiem_tu'])
       expect([0, 1, 2, 3, 4].map((i) => idleClipFor({ t: 'basic', index: i }, school))).toEqual(
         ['atk_1', 'atk_2', 'atk_3', 'atk_1', 'atk_2'].map((clip) => ({ clip, loop: false, then: 'base_guard' })),
       );
@@ -46,27 +46,26 @@ describe('idleClips', () => {
 
   it('tuyệt chiêu (mọi hướng tu ult_van_kiem), choáng, thắng, vào sân, đứng nghỉ', () => {
     expect(ULT_CLIP).toBe('ult_van_kiem');
-    for (const school of ['kiem_tu', 'tuyet_thuc', 'moi_phai'])
-      expect(idleClipFor({ t: 'skill', kind: 'aoe', ult: true }, school, 'skl_co_chi_tran_the')).toEqual({ clip: 'ult_van_kiem', loop: false, then: 'base_guard' });
+    for (const school of ['kiem_tu', 'moi_phai'])
+      expect(idleClipFor({ t: 'skill', kind: 'aoe', ult: true }, school, 'skl_van_kiem_quy_tong')).toEqual({ clip: 'ult_van_kiem', loop: false, then: 'base_guard' });
     expect(idleClipFor({ t: 'stun' })).toEqual({ clip: 'react_stun', loop: true, then: null });
     expect(idleClipFor({ t: 'win' })).toEqual({ clip: 'cue_win', loop: false, then: 'base_guard' });
-    expect(idleClipFor({ t: 'win' }, 'tuyet_thuc').clip).toBe('cue_win');
-    expect(idleClipFor({ t: 'enter' }, 'tuyet_thuc')).toEqual({ clip: 'cue_enter', loop: false, then: 'base_guard' });
+    expect(idleClipFor({ t: 'win' }, 'kiem_tu').clip).toBe('cue_win');
+    expect(idleClipFor({ t: 'enter' }, 'kiem_tu')).toEqual({ clip: 'cue_enter', loop: false, then: 'base_guard' });
     expect(idleClipFor({ t: 'getUp' }).clip).toBe('react_getup');
     expect(idleClipFor({ t: 'knockdown' }).clip).toBe('react_knockdown');
     expect(idleClipFor({ t: 'death' })).toEqual({ clip: 'react_death', loop: false, then: null });
-    expect(idleClipFor({ t: 'idle' }, 'tuyet_thuc')).toEqual({ clip: BASE_IDLE, loop: true, then: null });
+    expect(idleClipFor({ t: 'idle' }, 'kiem_tu')).toEqual({ clip: BASE_IDLE, loop: true, then: null });
     expect(idleClipFor({ t: 'ready' })).toEqual({ clip: BASE_GUARD, loop: true, then: null });
   });
 
   it('chiêu lướt: clip riêng trong bảng, không có dòng → move_dodge; chiêu khác theo bảng, chiêu lạ → SKILL_CLIP_DEFAULT', () => {
-    for (const school of ['kiem_tu', 'tuyet_thuc']) {
+    for (const school of ['kiem_tu']) {
       expect(idleClipFor({ t: 'skill', kind: 'dash' }, school, 'skl_kiem_anh_bo')).toEqual({ clip: 'skill_kiem_anh_bo', loop: false, then: 'base_guard' });
       expect(idleClipFor({ t: 'skill', kind: 'dash', skillId: 'skl_nghich_kiem_chuyen_phong' }, school)).toMatchObject({ clip: 'skill_nghich_kiem' });
-      expect(idleClipFor({ t: 'skill', kind: 'dash' }, school, 'skl_phong_anh_bo')).toMatchObject({ clip: 'skill_kiem_anh_bo' });
       expect(idleClipFor({ t: 'skill', kind: 'dash' }, school)).toEqual({ clip: 'move_dodge', loop: false, then: 'base_guard' });
     }
-    // clip riêng P1 + T2 + T3 (08/12); hai chiêu tư thế dùng lại clip P1; chiêu Tuyệt Thức Quyết (Lâm Thồn) dùng clip Kiếm tu gần nhất
+    // clip riêng P1 + T2 + T3 (08/12); hai chiêu tư thế dùng lại clip P1
     const own: Record<string, string> = {
       skl_kiem_khi_tram: 'skill_kiem_khi_tram',
       skl_thien_kiem_vu: 'skill_thien_kiem_vu',
@@ -84,12 +83,9 @@ describe('idleClips', () => {
       skl_ngu_kiem_tran: 'skill_ngu_kiem_tran',
       skl_tran_kiem: 'skill_tran_kiem',
       skl_phan_anh_kiem_anh: 'skill_phan_anh',
-      skl_mai_hoa_phong_an: 'skill_thuan_di',
-      skl_ngung_than_an: 'skill_tran_kiem',
-      skl_ho_phong_hoan_vu: 'skill_ngu_kiem_tran',
     };
     for (const [skill, clip] of Object.entries(own))
-      for (const school of ['kiem_tu', 'tuyet_thuc'])
+      for (const school of ['kiem_tu'])
         expect(idleClipFor({ t: 'skill', kind: 'damage' }, school, skill), skill).toEqual({ clip, loop: false, then: 'base_guard' });
     expect(SKILL_CLIP_DEFAULT).toBe('atk_1');
     expect(idleClipFor({ t: 'skill', kind: 'damage' }, 'kiem_tu', 'skl_la')).toEqual({ clip: 'atk_1', loop: false, then: 'base_guard' });
@@ -101,8 +97,6 @@ describe('idleClips', () => {
       expect(clip, skill).toMatch(/^skill_/);
       for (const g of ALL) expect(clipsOf(g)[clip], `${g}:${clip}`).toBeTruthy();
     }
-    // mọi chiêu không phải tuyệt chiêu của Tuyệt Thức Quyết (Lâm Thồn) có dòng trong bảng
-    for (const s of ['skl_mai_hoa_phong_an', 'skl_ngung_than_an', 'skl_ho_phong_hoan_vu', 'skl_phong_anh_bo']) expect(SKILL_CLIP_BORROW[s], s).toBeTruthy();
   });
 
   it('khung trúng đòn thường của clip cắt nhịp trùng hitAt của chuỗi skl_phi_kiem', () => {
@@ -121,7 +115,7 @@ describe('idleClips', () => {
   it('dịch nhật ký thành cue', () => {
     const ctx: IdleCueCtx = {
       skill: (id) => (id === 'a' ? { kind: 'aoe' } : undefined),
-      school: (i) => (i === 0 ? 'tuyet_thuc' : undefined),
+      school: (i) => (i === 0 ? 'kiem_tu' : undefined),
       team: (i) => (i === 0 ? 0 : 1),
     };
     const ev = (e: IdleEvent) => idleCuesOfEvent(e, ctx, [0]).map((c) => `${c.idx}:${c.cue.t}${'index' in c.cue ? c.cue.index : ''}${'ult' in c.cue && c.cue.ult ? '!' : ''}`);

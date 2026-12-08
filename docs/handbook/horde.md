@@ -35,7 +35,7 @@ Mục này dành cho người dùng chơi thử trước cổng G3. Mọi URL đ
 | URL / cờ | Việc |
 | --- | --- |
 | `/?mute=1&auto=<tên>&play=horde` | trận thật qua server (token, thưởng) |
-| `/?mute=1&idle=mock&play=horde[&path=kiem_tu\|tuyet_thuc&level=&stage=&tier=&boss=1&seed=]` | trận thử cục bộ, build tham chiếu, không thưởng (HUD hiện "Chơi thử") |
+| `/?mute=1&idle=mock&play=horde[&model=lam_thon&level=&stage=&tier=&boss=1&seed=]` | trận thử cục bộ, build tham chiếu, không thưởng (HUD hiện "Chơi thử") |
 | `/dienvo?mute=1&play=horde` | Diễn Võ Trường, núm Biển Quái + Mốc thử (`docs/handbook/dien-vo-truong.md`) |
 | `&zoom=<0.5–3>` | nhân khoảng cách camera Biển Quái (26 m) |
 | `&hordeFill=<1–480>` | công cụ đo: giữ sân luôn đủ n quái lính (lịch thủy triều × 12) |
@@ -84,11 +84,8 @@ Năm hình hỏi vùng (`HordeShape`, kẹp bởi `clampHordeShape`): `fan`, `ra
 | | Phi Kiếm Truy Hồn | `orbit` 7 kiếm r 4 m ± 0,9, 6 s, nhịp 0,2 s, × 0,3, trần 14/nhịp |
 | | Kiếm Khí Trảm | `line` 3 lưỡi, 16 m, rộng 3 m, × 0,45, trần 32/lưỡi |
 | | Vạn Kiếm Quy Tông | `drop` r 20 m, trần 300 |
-| Lâm Thồn | Hô Phong Hoán Vũ | `rain` r 6 m, 8 nhịp × 0,5 s, × 1, trần 20/nhịp |
-| | Ngưng Thần Ấn | `drop` r 5 m, trần 40 |
-| | Mai Hoa Phong Ấn | `orbit` 6 kiếm r 3,5 m ± 0,9, 5 s, × 0,35, trần 12/nhịp |
-| | Kiếm Khí Trảm | như Kiếm tu |
-| | Cổ Chỉ Trấn Thế | `drop` r 18 m, trần 300 |
+
+Từ 08/12 Lâm Thồn chỉ là model của Kiếm tu (docs/handbook/idle-design.md mục 17): cùng bộ chiêu bầy trên. Bộ chiêu bầy riêng của Lâm Thồn (Hô Phong Hoán Vũ, Ngưng Thần Ấn, Mai Hoa Phong Ấn, Cổ Chỉ Trấn Thế) đã gỡ khỏi `hordeKit.json`.
 
 ### Server, thưởng, chống gian
 
@@ -135,6 +132,8 @@ Chuẩn: 5 nhịp AAA Thủy Mặc (Chuẩn bị → Báo hiệu mực / vàng /
 
 Thứ tự: yếu nhất trước (vòng sau lấy dòng đầu chưa xong).
 
+Dòng 2–5 (bộ chiêu Lâm Thồn) là lịch sử: chiêu đã gỡ 08/12; bốn bóng `SKIN_SEAL`/`SKIN_FINGER`/`SKIN_STORM`/`SKIN_PLUM` còn trong `hordeFx.ts` (có test) nhưng `fxSkin` không gán cho chiêu nào và `HordeView` không dựng lưới `AoeSeals`/`AoeFingers`/`AoePetals` nữa.
+
 | # | Chiêu (hình) | Nhịp có | Nhịp thiếu / yếu | Bóng 3D đích (không chiêu nào trùng) | Trạng thái |
 | --- | --- | --- | --- | --- | --- |
 | 1 | Kiếm tu · Hoành Kiếm Phá Mạch (`fan` 140°, 8 m) | Báo hiệu (quạt mực + nét vàng chạy mép), Giữ, Tấn công (sóng vàng quét), Hậu quả (rã) | Chuẩn bị; KHÔNG có hình đứng nào: chỉ vết phẳng sát đất, đọc như vạch báo chứ không như nhát chém | **Vách trăng ngang**: một dải lụa mực cong 140° dựng đứng ngang ngực quét từ trái sang phải, đầu sắc, đuôi mực tưa; mép trước vàng cổ | **xong (#C4)**: `AoeRibbons` (mực + lõi cộng) + `AoeSparks` (tia / đốm cộng dùng chung) trong `render/crowd/aoeFx.ts`, nhịp ở `HordeFx` (`FAN_FX`, `FAN_SPARKS`); +3 draw khi đang vẽ |
@@ -154,7 +153,7 @@ Thứ tự: yếu nhất trước (vòng sau lấy dòng đầu chưa xong).
 Lệnh (chi tiết tham số ở `docs/handbook/commands.md`; luôn cổng riêng, tắt tiếng, đo ms dưới `perf.lock`):
 
 - `PORT=27xx CLIENT_PORT=51xx pnpm shots horde --mode sim --out <thư mục> [--renderers webgpu,webgl2] [--views desktop,phone]`: trận thật ở Diễn Võ, tự lái + bất tử, `?hordeFill` giữ sân đầy; cổng G1 (desktop 300 con < 150 draw, CPU p95 < 8 ms; phone 150 con < 12 ms).
-- `pnpm shots horde --mode skills --out <thư mục> [--paths kiem_tu,tuyet_thuc] [--level 30]`: như trên, bấm đủ năm chiêu, tách CPU theo loại VFX vùng.
+- `pnpm shots horde --mode skills --out <thư mục> [--paths kiem_tu,lam_thon] [--level 30]` (`lam_thon` = model Lâm Thồn, cùng bộ chiêu): như trên, bấm đủ năm chiêu, tách CPU theo loại VFX vùng.
 - `pnpm shots idlestage --mode action --query "play=horde&style=thuymac" --out <thư mục>`: Biển Quái trong vỏ game thật (HUD), trận thử cục bộ. Thêm `--server 1`: trận THẬT qua server dev (DB tạm, nhân vật mới), ghi `__action.report()` + nhãn "Chơi thử" còn hiện không vào `perf-action.json` (`reports`).
 - `pnpm shots idlestage --mode action --out <thư mục>`: chế độ chơi tay mặc định, để chứng minh không đổi so với `origin/main`.
 - `pnpm idle:balance --horde [--paths=…] [--n=6] [--pilots=still,auto,kite] [--rows=new,low,mid,high] [--low] [--reward]`: bảng cân bằng.
@@ -174,6 +173,8 @@ Lệnh (chi tiết tham số ở `docs/handbook/commands.md`; luôn cổng riên
 | | WebGPU phone Kiếm tu / Lâm Thồn | 150 | 23 / 21 | 0,31 / 0,29 tr | 1,90 / 3,4 · 1,77 / 3,2 |
 | | WebGL2 phone Kiếm tu / Lâm Thồn | 150 | 24 / 21 | 0,31 / 0,29 tr | 1,81 / 3,3 · 1,69 / 3,1 |
 
+(Số đo trên có cột Lâm Thồn từ trước 08/12, khi còn bộ chiêu riêng; nay Lâm Thồn chạy đúng bộ chiêu Kiếm tu.)
+
 G1 đạt mọi dòng, 0 lỗi console, không khung đen. Mô phỏng 300 lính + bộ chiêu: 0,14–0,16 ms/bước. Server (`pnpm bots --count 100`, 240 s): 0 dòng `refId`, bơm p95 10,7 ms, `idle.action.start` p95 5 ms. Chơi tay mặc định không đổi so với `origin/main` (1,93 / 2,6 ms so với 1,98 / 2,7 ms, draw p95 78, 0,629 tr).
 
 ### Bảng cân bằng (H5, `pnpm idle:balance --horde`, 6 hạt mỗi dòng, desktop)
@@ -189,6 +190,8 @@ G1 đạt mọi dòng, 0 lỗi console, không khung đen. Mô phỏng 300 lính
 | Lâm Thồn | new | ai_nk_1 · 1 · 1–3 | 100% | 94 / 94 / 98 (92) | 67–78 / 94–97 / 99% | 88–123 | 13–96% / 3–7 s |
 | Lâm Thồn | mid | ai_nk_5 · 5 / ai_kd_1 · 10 | 100% | 97–105 | 38–49 / 92–93 / 96–97% | 277–300 | 8–54% / 5–17 s |
 | Lâm Thồn | high | ai_ds_2 · 20 · 50 | 0 / 100 / 100% | 101 / 118 / 127 | 0 / 79 / 75% | 280–294 | 75–84% / 27–40 s |
+
+(Ba dòng Lâm Thồn là số đo trước 08/12 với bộ chiêu Tuyệt Thức; nay Lâm Thồn là model nên trùng dòng Kiếm tu. `pnpm idle:balance --horde` mặc định chỉ chạy `kiem_tu`.)
 
 Điện thoại (`--low`): mid/high đỉnh sống đúng 150. Thưởng mỗi giờ (`--pilots=auto --reward`): Biển Quái / chơi tay = 1,00 ở mọi dòng (ví dụ Kiếm tu new 87 / 87, high ai_ds_2 34 / 34 trận cày quy đổi), cả hai ≈ 1,1 × cày idle vì cùng bị chặn bởi thời gian server.
 

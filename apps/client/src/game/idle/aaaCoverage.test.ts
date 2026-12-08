@@ -43,7 +43,8 @@ describe('phủ VFX AAA (mặc định, ?fxq=0 lùi) cho game idle', () => {
   const skills = idleSkills().filter((id) => !FX_TIMELINE.has(id + '__kiem'));
 
   it('mọi chiêu Pháp Lệnh có timeline __aaa đã đăng ký', () => {
-    expect(skills.length).toBeGreaterThanOrEqual(4);
+    // 08/12: gỡ bộ chiêu Tuyệt Thức Quyết (Lâm Thồn dùng bộ chiêu Kiếm tu) nên mọi chiêu Pháp Lệnh hiện có đều có bản __kiem; chiêu mới thiếu __kiem phải có __aaa
+    expect(skills).toEqual([]);
     for (const id of skills) expect(FX_TIMELINE.has(id + '__aaa'), id).toBe(true);
   });
 

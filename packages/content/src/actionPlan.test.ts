@@ -29,10 +29,10 @@ describe('action: actionPlan từ dữ liệu thật', () => {
     expect(HORDE_MUL).toBe(3);
   });
 
-  it('tự lái qua Tầng 1 của ai_nk_1 với build mẫu (cả Kiếm tu và Lâm Thồn)', () => {
+  it('tự lái qua Tầng 1 của ai_nk_1 với build mẫu Kiếm tu (cấp 1 và cấp 30; Lâm Thồn chỉ là model, cùng build)', () => {
     for (const [path, lv] of [
       ['kiem_tu', 1],
-      ['tuyet_thuc', 30],
+      ['kiem_tu', 30],
     ] as const) {
       const sim = play(actionPlan(refBuild(path, lv, { q: 1, plus: 0 }), { mode: 'farm', stage: 'ai_nk_1', tier: 1, seed: 7 })!);
       expect(sim.summary.winner, path).toBe('A');

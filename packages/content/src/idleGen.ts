@@ -176,17 +176,6 @@ const tactics = [
       rule(3, 'skl_kiem_khi_tram', { kind: 'ready' }),
     ],
   },
-  // Tuyệt Thức Kiếm Tu (Lâm Thồn, hướng đặc biệt: mở khóa ở cấp 30, không nằm trong IDLE_PATHS); 3 chiêu + ult, khe 3 để trống.
-  {
-    id: 'pl_tuyet_thuc_mac_dinh',
-    path: 'tuyet_thuc',
-    ult: { skill: 'skl_co_chi_tran_the', when: { kind: 'target_elite' } },
-    rules: [
-      rule(0, 'skl_ho_phong_hoan_vu', { kind: 'targets_gte', n: 3 }),
-      rule(1, 'skl_ngung_than_an', { kind: 'target_elite' }),
-      rule(2, 'skl_mai_hoa_phong_an', { kind: 'ready' }),
-    ],
-  },
 ];
 
 const dir = fileURLToPath(new URL('../data/idle/', import.meta.url));

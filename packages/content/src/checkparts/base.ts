@@ -188,12 +188,11 @@ for (const f of KC_FX_TIMELINES) for (const m of validateFxTimeline(f, (id) => i
   }
 }
 // Động tác chiêu là clip Tripo phía client (`apps/client/src/game/character/skillClips.ts`, 07/12: đã bỏ pose IK dữ liệu); chiêu lướt (K-2)
-// dùng chung fx `dash`. Hướng tu đặc biệt idle-only (`MethodDef.special`) không buộc fx riêng (xem docs/handbook/idle-design.md).
+// dùng chung fx `dash`.
 // VS-2e: chiêu tư thế (`kind: 'stance'` và chiêu có `stanceOf`) mượn hình của một chiêu thường: không tính vào luật "riêng",
 // nhưng phải trùng khít fx + mốc ra đòn với đúng một chiêu thường để client (tra chiêu theo fx) vẫn ra đúng động tác.
 // TN-5: chiêu tư thế có fx RIÊNG (Hóa Hình) không mượn của ai, thành chiêu có hình riêng như chiêu thường.
-const SPECIAL_METHODS = new Set(METHODS.filter((m) => m.special).map((m) => m.id));
-const POSED = ALL_SKILLS.filter((s) => s.kind !== 'dash' && !SPECIAL_METHODS.has(s.method ?? ''));
+const POSED = ALL_SKILLS.filter((s) => s.kind !== 'dash');
 const borrows = (s: (typeof POSED)[number]) =>
   !!s.stanceOf || (s.kind === 'stance' && POSED.some((o) => o !== s && o.kind !== 'stance' && !o.stanceOf && o.fx === s.fx));
 const OWN = POSED.filter((s) => !borrows(s));

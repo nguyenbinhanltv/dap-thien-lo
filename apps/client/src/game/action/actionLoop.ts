@@ -118,6 +118,11 @@ export class ActionLoop {
     }
     const stg = new ActionStage(this.eng, plan, { path: this.path() });
     stg.pres.myLevel = () => this.api().view()?.level;
+    // model Lâm Thồn chỉ là hình: theo view hub (đổi ở Tu Luyện giữa trận thì đổi ngay), không theo kế hoạch lúc mở trận
+    stg.pres.liveModel = () => {
+      const v = this.api().view();
+      return v ? (v.model ?? 'kiem_tu') : undefined;
+    };
     stg.onEnd = () => void this.settle();
     stg.next = () => this.next();
     this.stage = stg;
@@ -240,6 +245,7 @@ export class ActionLoop {
     if (!this.replay) {
       const st = new IdleStage(this.eng, first);
       st.myPath = () => this.api().view()?.path;
+      st.myModel = () => this.api().view()?.model;
       st.myLevel = () => this.api().view()?.level;
       st.next = (prev) => this.replayNext(prev);
       this.replay = st;

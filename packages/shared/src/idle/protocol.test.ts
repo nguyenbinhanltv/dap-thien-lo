@@ -49,6 +49,13 @@ describe('idle: giao thức', () => {
     const m = parseIdleMsg(IDLE_C.FARM_START, { reqId: 1, stage: 'ai_nk_1', tier: 1, gold: 9999, extra: { a: 1 } });
     expect(m).toEqual({ t: IDLE_C.FARM_START, reqId: 1, stage: 'ai_nk_1', tier: 1 });
   });
+  it('idle.model (08/12): chỉ nhận model trong IDLE_MODELS; idle.path cũ không còn', () => {
+    expect(parseIdleMsg(IDLE_C.MODEL, { reqId: 1, model: 'lam_thon', level: 99 })).toEqual({ t: IDLE_C.MODEL, reqId: 1, model: 'lam_thon' });
+    expect(parseIdleMsg(IDLE_C.MODEL, { reqId: 2, model: 'kiem_tu' })).toEqual({ t: IDLE_C.MODEL, reqId: 2, model: 'kiem_tu' });
+    for (const model of ['tuyet_thuc', 'lt', '__proto__', '', 7, null, { $ne: 1 }]) expect(parseIdleMsg(IDLE_C.MODEL, { reqId: 3, model }), String(model)).toBeNull();
+    expect(parseIdleMsg('idle.path', { reqId: 4, path: 'tuyet_thuc' })).toBeNull();
+  });
+
   it('idle.gm: chỉ nhận lệnh trong danh sách, n nguyên trong miền, id hợp lệ', () => {
     expect(parseIdleMsg(IDLE_C.GM, { reqId: 1, cmd: 'level', n: 30 })).toEqual({ t: IDLE_C.GM, reqId: 1, cmd: 'level', n: 30 });
     expect(parseIdleMsg(IDLE_C.GM, { reqId: 1, cmd: 'ore', n: 5, id: 'kt_thanh_mach' })).toMatchObject({ id: 'kt_thanh_mach' });

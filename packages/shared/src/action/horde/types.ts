@@ -18,7 +18,7 @@ export const SEA_TOTAL_CLAMP: readonly [number, number] = [450, 1200];
  */
 export const SEA_HP_OF_HIT = 2.0;
 /**
- * Nhập môn: build tham chiếu chỉ có ≤ `SEA_ONBOARD_KIT[0]` chiêu của bộ chiêu bầy (Kiếm tu / Lâm Thồn cấp 1–4 chỉ có Kiếm Khí Trảm) thì bầy dùng bộ số
+ * Nhập môn: build tham chiếu chỉ có ≤ `SEA_ONBOARD_KIT[0]` chiêu của bộ chiêu bầy (Kiếm tu cấp 1–4 chỉ có Kiếm Khí Trảm) thì bầy dùng bộ số
  * `SEA_NEW`; từ `SEA_ONBOARD_KIT[1]` chiêu (cấp 5: thêm mưa kiếm / kiếm xoay) dùng bộ số đầy đủ; ở giữa nội suy tuyến tính. Bầy lớn dần theo bộ chiêu vùng
  * mà người chơi có để chém nó (rủi ro H1: nhân vật cấp 1–3 đứng yên là gục).
  */

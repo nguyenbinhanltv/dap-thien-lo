@@ -1,4 +1,4 @@
-import { realmOfLevel } from '@dtl/shared';
+import { IDLE_LT_MODEL, realmOfLevel } from '@dtl/shared';
 import { ContentIcon } from '../ContentIcon';
 import { TmIcon, type TmIconName } from '../u2/tm';
 import { I } from './common';
@@ -53,10 +53,6 @@ const TM_SKILLS = new Set([
   'skl_phi_kiem_truy_hon',
   'skl_kiem_khi_tram',
   'skl_van_kiem_quy_tong',
-  'skl_ho_phong_hoan_vu',
-  'skl_ngung_than_an',
-  'skl_mai_hoa_phong_an',
-  'skl_co_chi_tran_the',
 ]);
 export const skillArtId = (skill: string): string | undefined => (TM_SKILLS.has(skill) ? 'tm_' + skill : undefined);
 
@@ -68,14 +64,16 @@ export function SkillArt({ skill, size, ult }: { skill: string; size: number; ul
 /** Huy hiệu 9 đại cảnh giới có Ải (Ngưng Khí → Dương Thực); cảnh giới cao hơn giữ huy hiệu cuối. */
 const REALM_BADGES = ['ngung_khi', 'truc_co', 'ket_dan', 'nguyen_anh', 'hoa_than', 'anh_bien', 'van_dinh', 'am_hu', 'duong_thuc'] as const;
 export const realmBadgeId = (level: number): string => 'realm_' + REALM_BADGES[Math.max(0, Math.min(REALM_BADGES.length - 1, realmOfLevel(level)))];
-/** Hướng Tu: kiếm thẳng / lưỡi liềm mực. */
-export const pathArtId = (path: string): string => 'path_' + (path === 'tuyet_thuc' ? 'tuyet_thuc' : 'kiem_tu');
+/** Hướng Tu (chỉ còn Kiếm tu: kiếm thẳng). */
+export const pathArtId = (_path: string): string => 'path_kiem_tu';
+/** Tranh của model nhân vật: Lâm Thồn = lưỡi liềm mực (ô atlas `path_tuyet_thuc` giữ tên cũ), còn lại tranh Kiếm tu. */
+export const modelArtId = (model: string | undefined): string => (model === IDLE_LT_MODEL ? 'path_tuyet_thuc' : 'path_kiem_tu');
 /** Đạo Vị Luận Đạo (`so`, `trung`, `cao`, `dai_thanh`, `tong_su`). */
 export const pvpTierArtId = (tier: string): string => 'pvp_' + tier;
 /** Rương {n} của Nhật Khóa / Mốc Thưởng (bậc 1–3; bậc cao hơn dùng rương 3). */
 export const chestArtId = (tier: number): string => 'chest_' + Math.max(1, Math.min(3, Math.round(tier)));
-/** Chân dung người chơi theo hướng tu (Luận Đạo). */
-export const playerPortraitId = (path: string): string => (path === 'tuyet_thuc' ? 'por_tuyet_thuc' : 'por_kiem_tu');
+/** Chân dung người chơi theo model nhân vật (Luận Đạo): Lâm Thồn (ô atlas `por_tuyet_thuc` giữ tên cũ) hoặc Kiếm tu. */
+export const playerPortraitId = (model: string | undefined): string => (model === IDLE_LT_MODEL ? 'por_tuyet_thuc' : 'por_kiem_tu');
 
 /**
  * Chân dung tròn (Ải Chủ theo id quái `boss_*`, boss Tông Môn `sb_*`, Linh Bạn `lb_*`, người chơi `por_*`). Tranh `por` là bán thân vẽ

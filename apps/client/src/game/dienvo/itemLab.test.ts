@@ -34,7 +34,7 @@ describe('Kiểm toàn bộ, bước Vật phẩm (DV2-6a)', () => {
     expect(itemCheck(true)).toBe('');
   });
   it('bảng tham chiếu đúng hai build của idle:balance', () => {
-    expect(ITEM_CHECK_REF.map((r) => r.m.path)).toEqual(['kiem_tu', 'tuyet_thuc']);
+    expect(ITEM_CHECK_REF.map((r) => r.m.path)).toEqual(['kiem_tu', 'lam_thon']);
   });
 });
 
@@ -45,7 +45,7 @@ describe('Mặc thử (DV2-5b): nhân vật mẫu = build tham chiếu của idl
       expect(gear).toHaveLength(8);
       for (const g of gear) expect(g).toMatchObject({ q: m.q, ilvl: m.level, bp: m.bpLv, plus: m.plus });
       const { before } = tryBuilds(m, gear[0]!);
-      expect(before.stats).toEqual(refBuild(m.path, m.level, { q: m.q, plus: m.plus, bpLevel: m.bpLv }).stats);
+      expect(before.stats).toEqual(refBuild('kiem_tu', m.level, { q: m.q, plus: m.plus, bpLevel: m.bpLv }).stats);
     }
   });
   it('DPS / EHP / Lực chiến của build trước khớp đầu ra `pnpm idle:balance` cho cùng build', () => {

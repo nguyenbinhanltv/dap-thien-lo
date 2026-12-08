@@ -46,11 +46,10 @@ export const SKILL_CLIP_DEFAULT = 'atk_1';
 /**
  * Chiêu (không phải tuyệt chiêu) → clip. Clip Tripo riêng `skill_*` (T1 + T2 + T3 08/12, plan docs/prompts/kiem-tu-anim.md) soạn ở nhịp thật (khung
  * trúng = `hitAt` mô phỏng ở nhịp 1; chiêu khác `hitAt` thì `idleClipTiming` đổi nhịp, kẹp [0,8; 2,2]). Chiêu `kind: 'dash'` không có dòng ở đây phát
- * `DASH_CLIP`. Chiêu chung (không công pháp) dùng chung cho Kiếm tu và Lâm Thồn. Chiêu Tuyệt Thức Quyết (Lâm Thồn) chưa có clip riêng: dùng clip Kiếm tu
- * gần nhất theo kiểu động tác và khung trúng (bảng ở docs/handbook/chr-v4.md mục "Lâm Thồn dùng clip Kiếm tu").
+ * `DASH_CLIP`. Lâm Thồn chỉ là model (08/12): cùng bộ chiêu và cùng bảng này với Kiếm tu (bộ chiêu Tuyệt Thức Quyết đã gỡ).
  */
 export const SKILL_CLIP_BORROW: Readonly<Record<string, string>> = {
-  // chiêu chung (Kiếm tu + Lâm Thồn)
+  // chiêu chung (không công pháp)
   skl_kiem_khi_tram: 'skill_kiem_khi_tram',
   skl_loi_dinh_nhat_kiem: 'skill_loi_dinh',
   skl_linh_khi_ho_the: 'skill_ho_the',
@@ -73,11 +72,6 @@ export const SKILL_CLIP_BORROW: Readonly<Record<string, string>> = {
   skl_tran_kiem: 'skill_tran_kiem',
   skl_tran_kiem_tram: 'skill_kiem_khi_tram',
   skl_tran_kiem_vu: 'skill_thien_kiem_vu',
-  // Lâm Thồn (Tuyệt Thức Quyết, 08/12): clip Kiếm tu gần nhất theo kiểu động tác + khung trúng (chiêu `hitAt` / clip `hitAt` ở nhịp 1)
-  skl_mai_hoa_phong_an: 'skill_thuan_di', // phóng một nhát kiếm ảnh nhanh 0,2 / nhát chém ngang bật tới 0,2
-  skl_ngung_than_an: 'skill_tran_kiem', // đóng ấn định thần một kẻ 0,25 / đâm kiếm chỉ tay trái 0,267
-  skl_ho_phong_hoan_vu: 'skill_ngu_kiem_tran', // dựng trận gió mưa 0,36 / tay trái vẽ vòng trận 0,4
-  skl_phong_anh_bo: 'skill_kiem_anh_bo', // lướt: cùng số liệu với Kiếm Ảnh Bộ (dist 8, stop 1,8)
 };
 
 /** Clip của một chiêu thường theo id; chiêu lạ → `SKILL_CLIP_DEFAULT`. */

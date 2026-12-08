@@ -164,7 +164,7 @@ export function planDash(
  * - `hitAt` (nếu có): không âm, tăng dần; `windup` ≤ `hitAt[0]`; `hitAt` cuối + `recovery` không quá GCD (chiêu ngay).
  * - `castType` khớp `cast`; `channel`/`charge` chưa có chiêu nào dùng (server chưa hỗ trợ).
  * Động tác của chiêu là clip Tripo phía client (`skillClips.ts`), không còn pose dữ liệu để đối chiếu (07/12). `timing: false` bỏ khối kiểm mốc
- * `hitAt`/`windup`/`recovery` (trước đây chỉ chiêu có pose mới bị kiểm: chiêu của hướng tu đặc biệt idle-only như Lâm Thồn thì không).
+ * `hitAt`/`windup`/`recovery` (trước đây chỉ chiêu có pose mới bị kiểm).
  */
 export function validateSkillRules(s: SkillDef, o: { timing?: boolean } = {}): string[] {
   const at = `skill ${s.id}`;

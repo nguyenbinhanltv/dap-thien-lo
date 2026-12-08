@@ -4,6 +4,7 @@
 import { TACTIC_COND_KINDS, TACTIC_SLOTS, type IdleTacticCond, type IdleTacticRule } from './types';
 import type { IdleBattleStats, IdleEntityInfo, IdleEvent, IdleWinner } from './simtypes';
 import { IDLE_GEAR_SLOTS, type GearItem, type IdleMeridian } from './gear';
+import { isIdleModel, type IdleModelId } from './economy';
 import type { IdleBadges, IdleTabLocks } from './ladder';
 import type { IdleQuestView, QuestKind } from './quest';
 import type { IdleAlchView } from './alchemy';
@@ -34,8 +35,8 @@ export const IDLE_C = {
   HARVEST_ACK: 'idle.harvest.ack',
   /** Đạp Thiên Tháp: `start` mở lượt mới từ tầng 1, ngược lại đánh tiếp tầng kế của lượt đang chạy. */
   TOWER: 'idle.tower',
-  /** Nhận hướng đặc biệt Lâm Thồn (`IDLE_SPECIAL_PATH`): từ cấp `IDLE_SPECIAL_UNLOCK_LEVEL`, một chiều; về Pháp Lệnh/ult mẫu. */
-  PATH: 'idle.path',
+  /** Đổi model nhân vật (`IDLE_MODELS`, CHỈ hình): `lam_thon` từ cấp `IDLE_LT_UNLOCK_LEVEL`, đổi qua lại tự do; chiêu/Pháp Lệnh/chỉ số không đổi. Thay `idle.path` cũ (08/12). */
+  MODEL: 'idle.model',
   /** Bảng Đạp Thiên Tháp của mùa hiện tại (cả nhóm); trả qua `IDLE_S.TOWER_BOARD`. */
   TOWER_BOARD: 'idle.tower.board',
   /** Lệnh GM chỉ dev/QA (`IDLE_DEV_GM=1`, tắt khi production): level, gold, ore, tower, pvp, stage, boss, herb, friend, shard, tinvat. Tắt thì trả `gm_off`. */
@@ -96,7 +97,7 @@ export type IdleErr =
   | 'no_farm'
   | 'boss_done'
   | 'tower_over'
-  | 'same_path'
+  | 'same_model'
   | 'gm_off'
   | 'level'
   | 'ms_unreached'
@@ -141,6 +142,8 @@ export type IdleErr =
 
 export interface IdleViewState {
   path: string;
+  /** Model nhân vật (chỉ hình; không có = Kiếm tu theo giới). */
+  model?: 'lam_thon';
   level: number;
   tuVi: number;
   tuViNeed: number;
@@ -260,7 +263,7 @@ export type IdleClientMsg =
   | { t: typeof IDLE_C.HARVEST; reqId: number }
   | { t: typeof IDLE_C.HARVEST_ACK; reqId: number }
   | { t: typeof IDLE_C.TOWER; reqId: number; start: boolean; pills?: string[] }
-  | { t: typeof IDLE_C.PATH; reqId: number; path: string }
+  | { t: typeof IDLE_C.MODEL; reqId: number; model: IdleModelId }
   | { t: typeof IDLE_C.TOWER_BOARD; reqId: number }
   | { t: typeof IDLE_C.GM; reqId: number; cmd: IdleGmCmd; n: number; id?: string }
   | { t: typeof IDLE_C.MILESTONE; reqId: number; stage: string; tier: number }
@@ -407,9 +410,9 @@ export function parseIdleMsg(type: string, payload: unknown): IdleClientMsg | nu
       if (payload.id !== undefined && !isId(payload.id)) return null;
       return { t: type, reqId, cmd: payload.cmd as IdleGmCmd, n: payload.n, ...(payload.id !== undefined ? { id: payload.id } : {}) };
     }
-    case IDLE_C.PATH:
-      if (!isId(payload.path)) return null;
-      return { t: type, reqId, path: payload.path };
+    case IDLE_C.MODEL:
+      if (!isIdleModel(payload.model)) return null;
+      return { t: type, reqId, model: payload.model };
     case IDLE_C.MILESTONE:
       if (!isId(payload.stage) || !isInt(payload.tier, 0, 20)) return null;
       return { t: type, reqId, stage: payload.stage, tier: payload.tier };

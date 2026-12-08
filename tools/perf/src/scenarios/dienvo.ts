@@ -1074,7 +1074,6 @@ export default {
       const ids: string[] = [];
       for (const pick of [
         (x: { owner: string }) => x.owner === 'kiem_tu',
-        (x: { owner: string }) => x.owner === 'tuyet_thuc',
         (x: { id: string }) => !x.id.endsWith('__kiem'),
       ]) {
         const hit = all3.find((x) => !ids.includes(x.id) && pick(x));

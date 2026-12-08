@@ -2,7 +2,7 @@
 // Hàm thuần dùng chung server (đặt/tiêu/tính thưởng) và client (đọc gói bit để vẽ trên đầu mục tiêu).
 // Dữ liệu ở packages/content/data/marks.json; chiêu khai `applyMark` / `consumeMark` (types.ts).
 
-export type MarkId = 'kiem_an' | 'truy_hon' | 'mai_an';
+export type MarkId = 'kiem_an' | 'truy_hon';
 
 /**
  * Thứ tự cố định để gói bit vào trường đồng bộ `mk` (mỗi ấn `MARK_BITS` bit). KHÔNG đổi thứ tự, chỉ thêm vào cuối:
@@ -12,9 +12,6 @@ export const MARK_ORDER: readonly MarkId[] = [
   'kiem_an',
   'truy_hon',
 ];
-/** Ấn chỉ dùng ở game idle (không gói vào trường đồng bộ `mk` của Sandbox): bỏ qua luật MARK_ORDER và trần tầng Sandbox. */
-export const IDLE_ONLY_MARKS: readonly MarkId[] = ['mai_an'];
-const IDLE_MARK_STACK_MAX = 18;
 const MARK_BITS = 3;
 const MARK_STACK_MAX = (1 << MARK_BITS) - 1;
 /** Nhịp sát thương của ấn có `dot` (ms). */
@@ -215,12 +212,11 @@ export function markDefErrors(defs: readonly MarkDef[]): string[] {
   const seen = new Set<string>();
   for (const d of defs) {
     const at = `mark ${d.id}`;
-    const idleOnly = IDLE_ONLY_MARKS.includes(d.id);
-    if (!idleOnly && !MARK_ORDER.includes(d.id)) errs.push(`${at}: id lạ (thêm vào MARK_ORDER trước)`);
+    if (!MARK_ORDER.includes(d.id)) errs.push(`${at}: id lạ (thêm vào MARK_ORDER trước)`);
     if (seen.has(d.id)) errs.push(`${at}: trùng id`);
     seen.add(d.id);
     if (d.on !== 'mon' && d.on !== 'ally') errs.push(`${at}: on phải là mon hoặc ally`);
-    if (!(Number.isInteger(d.max) && d.max >= 1 && d.max <= (idleOnly ? IDLE_MARK_STACK_MAX : MARK_STACK_MAX))) errs.push(`${at}: max 1–${idleOnly ? IDLE_MARK_STACK_MAX : MARK_STACK_MAX}`);
+    if (!(Number.isInteger(d.max) && d.max >= 1 && d.max <= MARK_STACK_MAX)) errs.push(`${at}: max 1–${MARK_STACK_MAX}`);
     if (!(d.dur > 0 && d.dur <= 30)) errs.push(`${at}: dur 0–30 giây`);
     if (d.amp !== undefined && !(d.amp > 0 && d.amp * d.max <= 1)) errs.push(`${at}: amp × max không quá +100%`);
     if (d.dot) {

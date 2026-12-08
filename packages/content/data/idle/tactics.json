@@ -40,39 +40,5 @@
         }
       }
     ]
-  },
-  {
-    "id": "pl_tuyet_thuc_mac_dinh",
-    "path": "tuyet_thuc",
-    "ult": {
-      "skill": "skl_co_chi_tran_the",
-      "when": {
-        "kind": "target_elite"
-      }
-    },
-    "rules": [
-      {
-        "slot": 0,
-        "skill": "skl_ho_phong_hoan_vu",
-        "when": {
-          "kind": "targets_gte",
-          "n": 3
-        }
-      },
-      {
-        "slot": 1,
-        "skill": "skl_ngung_than_an",
-        "when": {
-          "kind": "target_elite"
-        }
-      },
-      {
-        "slot": 2,
-        "skill": "skl_mai_hoa_phong_an",
-        "when": {
-          "kind": "ready"
-        }
-      }
-    ]
   }
 ]

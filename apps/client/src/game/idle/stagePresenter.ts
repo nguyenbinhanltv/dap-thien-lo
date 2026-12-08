@@ -7,7 +7,7 @@
 import { CUTIN_3D, CUTIN_3D_OFFSET, cutinArtUrl, cutinMode, cutinSeconds } from './cutin';
 import { getIdleSettings } from '../../ui/idle/idleSettings';
 import { MONSTER, SKILL, SKILLS, METHOD_SKILLS, METHODS, pathOf, t } from '@dtl/content';
-import { ACTION_DT, MS_CHASE, MS_DEAD, MS_IDLE, PF_DEAD, type DmgMsg, type FxMsg, type LocoDir } from '@dtl/shared';
+import { ACTION_DT, MS_CHASE, MS_DEAD, MS_IDLE, PF_DEAD, IDLE_LT_MODEL, type DmgMsg, type FxMsg, type LocoDir } from '@dtl/shared';
 import { groundAt } from '../../base/levelCtx';
 import type { MState, PState, WorldView } from '../entities/entities';
 import type { Game } from '../engine';
@@ -117,6 +117,8 @@ export interface StageMatch {
   kind: StageKind;
   /** Hướng tu của phe ta theo trận; không có thì `myPath` (hub idle). */
   path?: string;
+  /** Model nhân vật của phe ta theo trận (`kiem_tu` | `lam_thon`, chỉ là hình; lối chơi như nhau); không có thì `myModel` (hub idle). */
+  model?: string;
   /** id chiêu là tuyệt chiêu (cut-in 2D, clip ult, cận cảnh). */
   ultIds?: ReadonlySet<string>;
   /** Trận Luận Đạo: lượt đổi bên thì mình là idx 1. */
@@ -135,13 +137,20 @@ export interface PresenterOpts {
 export class StagePresenter {
   /** Hướng tu của mình theo trạng thái idle (nguồn tin cậy: server); nhật ký trận không luôn mang `path`. */
   myPath: (() => string | undefined) | null = null;
+  /** Model nhân vật của mình theo trạng thái idle (`lam_thon` = Lâm Thồn; không có = Kiếm tu), dùng khi trận không mang model. */
+  myModel: (() => string | undefined) | null = null;
+  /**
+   * Model SỐNG của mình (trận chơi tay của hub: `ActionLoop` gắn, trả `kiem_tu` | `lam_thon`, `undefined` khi chưa có view): thắng `match.model`
+   * để đổi hình ở Tu Luyện giữa trận thì nhân vật đổi ngay (lớp thực thể dựng lại model khi `ps.g` đổi), không đợi trận sau.
+   */
+  liveModel: (() => string | undefined) | null = null;
   /** Cấp hiện tại của mình theo hub idle (nametag cảnh giới đổi ngay sau Đột Phá, không đợi tải lại). */
   myLevel: (() => number | undefined) | null = null;
   /** Gán khi API clip của -337 sẵn sàng; null = chỉ dùng clip cũ. */
   clips: StageClipApi | null = makeStageClips({
     pathOf: (i) => (this.isPlayer(i) ? this.pathOf(i) : undefined),
     // Khóa số đo clip theo model đang nạp (low-poly mặc định / ?chr=hi): `v4KeyOf` cùng ánh xạ với lúc dựng model
-    genderOf: (i) => v4KeyOf(this.pathOf(i) === 'tuyet_thuc' ? 'lt' : i === this.meIdx ? (this.eng.me()?.g === 'f' ? 'f' : 'm') : this.match.pvp?.oppGender === 'f' ? 'f' : 'm'),
+    genderOf: (i) => v4KeyOf(this.gOf(i)),
     isPlayer: (i) => this.isPlayer(i),
     won: (w) => (this.match.pvp ? (this.match.pvp.last ? this.match.pvp.won : w === (this.match.pvp.swapped ? 'B' : 'A')) : w === 'A'),
     meIdx: () => this.meIdx,
@@ -505,8 +514,8 @@ export class StagePresenter {
       // công pháp theo hướng tu của trận → vệt va, âm và hào quang trúng đòn đúng màu hướng (không có thì VFX chung)
       const mine = this.match.path ?? this.myPath?.();
       if (mine) ps.mt = methodOfPath(mine) ?? ps.mt;
-      // hướng Tuyệt Thức Kiếm Tu = nhân vật Lâm Thồn (model + thư viện clip riêng, khóa 'lt')
-      if (mine === 'tuyet_thuc') ps.g = 'lt';
+      // model Lâm Thồn (chỉ là hình, cùng clip/chiêu với Kiếm tu; khóa 'lt' chọn model v4)
+      ps.g = this.gOf(this.meIdx);
       ps.hp = Math.max(0, Math.round(a.hp));
       ps.mhp = Math.round(a.mhp);
       ps.fl = a.alive ? 0 : PF_DEAD;
@@ -525,7 +534,7 @@ export class StagePresenter {
       // đối thủ: nhân vật v4 theo hướng tu/giới của snapshot; phân biệt với mình bằng vòng mực nhạt dưới chân (`oppRing`)
       ps.name = pv.ghost ? t('idle.arena.ghost') : pv.oppName;
       ps.lv = pv.oppLevel ?? ps.lv;
-      ps.g = pv.oppPath === 'tuyet_thuc' ? 'lt' : pv.oppGender;
+      ps.g = this.gOf(this.oppIdx);
       ps.mt = methodOfPath(pv.oppPath) ?? '';
       ps.x = o.x;
       ps.z = o.z;
@@ -796,7 +805,7 @@ export class StagePresenter {
     playMech(runner, kind, { x: e.x, y: groundAt(e.x, e.z), z: e.z, yaw: e.yaw }, toward);
   }
 
-  /** Cut-in tuyệt chiêu của hướng có tranh riêng (Lâm Thồn): đầy đủ lần đầu mỗi trận và ở Ải Chủ, gọn sau đó; tắt ở Thiết Lập thì thôi. */
+  /** Cut-in tuyệt chiêu của hướng có tranh riêng: đầy đủ lần đầu mỗi trận và ở Ải Chủ, gọn sau đó; tắt ở Thiết Lập thì thôi. */
   private maybeCutin(skill: string): void {
     const path = this.match.path ?? this.myPath?.();
     // Kiếm tu: cut-in 3D theo demo v4 (camera bay sau lưng rồi trả lại khung trận), thay tranh 2D; chỉ phía mình, cùng nút tắt cut-in.
@@ -804,7 +813,7 @@ export class StagePresenter {
       if (getIdleSettings().cutin) this.cutin3d(CUTIN_3D[skill]!);
       return;
     }
-    if (!(this.match.ultIds?.has(skill) ?? false)) return; // đường 2D (Lâm Thồn): chỉ tuyệt chiêu
+    if (!(this.match.ultIds?.has(skill) ?? false)) return; // đường 2D (hướng có tranh riêng): chỉ tuyệt chiêu
     const art = cutinArtUrl(path);
     if (!art) return;
     const mode = cutinMode({ enabled: getIdleSettings().cutin, boss: this.match.kind === 'boss', ultsSeen: this.ultsSeen });
@@ -849,6 +858,18 @@ export class StagePresenter {
   /** Hướng tu của người chơi theo sid hiển thị (mình / Phân Ảnh đối thủ); undefined với quái. */
   pathOfSid(sid: string): string | undefined {
     return sid === this.eng.sid ? this.pathOf(this.meIdx) : sid === OPP_ID && this.oppIdx >= 0 ? this.pathOf(this.oppIdx) : undefined;
+  }
+
+  /** Model nhân vật của người chơi `idx` (mình theo trận/hub, đối thủ Luận Đạo theo snapshot): `lam_thon` hoặc không có (Kiếm tu). */
+  modelOf(idx: number): string | undefined {
+    return idx === this.meIdx ? (this.liveModel?.() ?? this.match.model ?? this.myModel?.()) : this.match.pvp?.oppModel;
+  }
+
+  /** Khóa model v4 của người chơi `idx`: Lâm Thồn `lt`, còn lại theo giới (mình theo nhân vật, đối thủ theo snapshot). */
+  gOf(idx: number): 'm' | 'f' | 'lt' {
+    if (this.modelOf(idx) === IDLE_LT_MODEL) return 'lt';
+    if (idx === this.meIdx) return this.eng.me()?.g === 'f' ? 'f' : 'm';
+    return this.match.pvp?.oppGender === 'f' ? 'f' : 'm';
   }
 
   /** Hướng tu của người chơi `idx` (mình theo trận/hub, đối thủ Luận Đạo theo snapshot). */

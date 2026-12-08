@@ -11,7 +11,7 @@ Game đổi từ MMORPG hành động sang **idle auto-battler + xây dựng nh�
 | Q1 | **Reset tiến trình**; giữ tài khoản, danh sách mời, tên, ngoại hình (giới tính; Tủ ngoại trang đã gỡ 01/12); gói "Đạo Hữu Cũ" (ngoại trang riêng + Khoáng/Linh Thạch tỉ lệ cấp cũ, trần thấp); sao lưu file DB trước khi reset |
 | Q2 | Cảnh giới (cấp 1–47) là trục chính; đột phá qua Ải Chủ "Đột Phá" |
 | Q3 | Trận mô phỏng **hai dải** trừu tượng (không vị trí 2D/3D); 3D chỉ để trình bày |
-| Q4 | P2 chỉ có **Kiếm tu + Thể tu**; P5 mở 9 hướng; **từ 01/12 chỉ còn Kiếm tu + Lâm Thồn** (mục 6.2) |
+| Q4 | P2 chỉ có **Kiếm tu + Thể tu**; P5 mở 9 hướng; từ 01/12 chỉ còn Kiếm tu + Lâm Thồn; **từ 08/12 một hướng tu (Kiếm tu), Lâm Thồn chỉ là model** (mục 6.2, 17) |
 | Q5 | Nhịp theo mục 12 (≈ 60 ngày chơi nhẹ tới cấp 47; thời gian chủ động ≈ 3–4 giờ tới Ngưng Khí 15) |
 | Q6 | Đạp Thiên Tháp **reset theo mùa 14 ngày** (cùng mùa PvP), giữ kỷ lục toàn thời |
 | Q7 | Offline: trần **8 giờ** (nâng tới 12 giờ bằng Tụ Linh Trận), hiệu suất 100% |
@@ -188,12 +188,12 @@ Tổng **23 Ải × 20 Tầng**, **46 Ải Chủ** (mỗi Ải một Ải Chủ 
 
 **Cơ chế Ải Chủ** (`IdleBossMechanicDef`, trong `bosses.json`): `shield` (khiên % HP ở mốc HP), `heal` (hồi % HP), `summon` (gọi quái thường của Ải), `buff_purge` (xóa khiên/guard người chơi), `enrage_dmg` (tăng ATK); kích theo mốc HP hoặc giây; cộng thêm enrage chung (`enrageSec`, `enrageRamp`). Đột Phá có 3–4 cơ chế.
 
-**Hướng tu (từ 01/12: chỉ còn Kiếm tu + Lâm Thồn).** `IDLE_PATHS = ['kiem_tu']` trong `@dtl/shared` là hướng duy nhất chọn lúc tạo nhân vật; Lâm Thồn (`tuyet_thuc`, `IDLE_SPECIAL_PATH`) nhận một chiều ở cấp 30 qua `idle.path` (thẻ ở Tu Luyện). Pháp Lệnh mẫu ở `tactics.json`, hệ số chỉ số `PATH_STAT_MUL` ở `idleBuild.ts`. 8 hướng `the_tu, dan_su, hon_tu, dao_tu, co_than, co_tu, loi_tu, cam_che_su` đã gỡ (người dùng chốt 01/12; bản đầy đủ ở nhánh `archive/mmorpg-2026-11-30` và lịch sử git trước PR #1233). Nhân vật cũ được ép về `kiem_tu` bằng migration DB `apps/server/src/idledb/kiemtuOnly.ts` (user_version 10; giữ cấp/tiền/đồ, Pháp Lệnh về mẫu, có sao lưu).
+**Hướng tu (từ 08/12: một hướng tu Kiếm tu, hai model).** `IDLE_PATHS = ['kiem_tu']` trong `@dtl/shared` là hướng tu duy nhất. Lâm Thồn **chỉ là model nhân vật** (mục 17): `IDLE_MODELS = ['kiem_tu', 'lam_thon']`, mở ở cấp 30 (`IDLE_LT_UNLOCK_LEVEL`), đổi qua lại tự do qua `idle.model` (thẻ ở Tu Luyện); chiêu, công pháp, tuyệt chiêu, chỉ số, Pháp Lệnh, AI và VFX như Kiếm tu. Pháp Lệnh mẫu ở `tactics.json`, hệ số chỉ số `PATH_STAT_MUL` ở `idleBuild.ts`. 8 hướng `the_tu, dan_su, hon_tu, dao_tu, co_than, co_tu, loi_tu, cam_che_su` đã gỡ (người dùng chốt 01/12; bản đầy đủ ở nhánh `archive/mmorpg-2026-11-30` và lịch sử git trước PR #1233). Nhân vật cũ được ép về `kiem_tu` bằng migration DB `apps/server/src/idledb/kiemtuOnly.ts` (user_version 10; giữ cấp/tiền/đồ, Pháp Lệnh về mẫu, có sao lưu); nhân vật Tuyệt Thức cũ chuyển sang Kiếm tu + model Lâm Thồn ở `apps/server/src/idledb/lamThonModel.ts` (user_version 14, mục 17).
 
 | Hướng | Vai | Ult | Điểm nhấn Pháp Lệnh mẫu |
 | --- | --- | --- | --- |
 | Kiếm tu `kiem_tu` | dps | `skl_van_kiem_quy_tong` | AoE đa mục tiêu + đòn truy hồn |
-| Lâm Thồn `tuyet_thuc` | dps | `skl_co_chi_tran_the` | Mai ấn + Hộ Phong Hoàn Vũ (nhận ở cấp 30) |
+| (model Lâm Thồn `lam_thon`) | như Kiếm tu | như Kiếm tu | chỉ đổi hình, mở ở cấp 30 |
 
 Cơ chế chiêu mô phỏng được (mục 5): `damage`, `aoe`, `line`, `dash`, `taunt`, `guard`, `shield`, `heal`, `hot`, `revive` (bị động), `summon`, `formation`, `stance` (+ `stanceOf`). Hệ số `early` theo cấp (về 1 ở cấp 24) giữ nhịp đầu game của các hướng mạnh sớm (Hồn tu, Cổ tu, Cổ Thần, Cầm chế sư, Thể tu, Đao tu).
 
@@ -433,17 +433,12 @@ Server: tiến trình Node chính chạy mô phỏng (vài ms/trận); một roo
 3. ~~Đan Lô~~ **đã chốt (30/11, P7-0): Luyện Đan Phòng**; chiêu `skl_dan_lo` giữ tên tới đợt X.
 4. Danh sách chỉ số bỏ/giữ cuối cùng và tên i18n tương ứng.
 
-## 17. Hướng tu đặc biệt thứ 10: Tuyệt Thức Kiếm Tu (nhân vật Lâm Thồn, H2, 30/11)
+## 17. Lâm Thồn: model nhân vật (08/12; trước là hướng tu Tuyệt Thức Kiếm Tu, H2 30/11)
 
-Nhân vật gốc (không chép truyện): hướng `tuyet_thuc`, công pháp `tuyet_thuc_quyet` (cờ `special: true` = idle-only, miễn luật Sandbox: tư thế, 2–3 nhánh mỗi mốc, pose/GCD, thần thông ô 9). Mở khóa cấp 30 (`paths.json` `unlock.level`), **chưa nằm trong `IDLE_PATHS`**: H5 mới cho chọn. Tài nguyên `sat_y` (Sát ý, tối đa 10), ấn `mai_an` (tối đa 18, `IDLE_ONLY_MARKS`, không gói vào trường `mk` của Sandbox).
+Người dùng chốt 08/12: **"Tất cả giống nhau chỉ khác model nhân vật."** Lâm Thồn dùng chung toàn bộ clip (PR #1560) và toàn bộ bộ chiêu của Kiếm tu; chỉ model 3D khác (`chr_lam_thon`, mắt đỏ, kiếm jian thủ tục).
 
-| Chiêu | Kiểu | Ghi chú |
-| --- | --- | --- |
-| Tam Ảnh Kiếm (đòn thường) | chuỗi 3 nhịp | H1: chọn chuỗi đòn thường theo hướng tu (hiện `idleBuild` luôn dùng `skl_phi_kiem`) |
-| Mai Hoa Phong Ấn (đặc trưng) | damage 1,2× + `applyMark mai_an` | H1: `applyMark.n` (nhiều tầng mỗi lần, mục tiêu 18) |
-| Ngưng Thần Ấn | damage 0,8× + choáng 1,5 s | H1: `breakStance` (Đoạn Thế +25% 5 s) cho Ải Chủ miễn choáng |
-| Hô Phong Hoán Vũ | formation 4 s | |
-| Cổ Chỉ Trấn Thế (ult) | aoe 4,8×, `consumeMark mai_an` | H1: `extraHit` cho aoe |
-| Nội tại Sát Ý Tụ Lôi | 10 tầng → Thần Thức Quy Nhất (xuyên 3) | H1: bộ đếm trong sim |
-
-VFX: `tools/vfx-forge/tuyet-thuc.mjs` (7 timeline, bảng `tuyet_thuc_quyet` tím tro; đỏ chỉ ở mắt model). Model: `chr_lam_thon` (24k tam giác, 78 xương), 3 clip riêng ở `dtl-asset-source/3d/nhan-vat/chr_lam_thon/tripo/clips`. Pháp Lệnh `pl_tuyet_thuc_mac_dinh` (idle:gen). Kế hoạch đầy đủ: artifact `lam-thon-plan.md`.
+- **Một hướng tu:** `IDLE_PATHS = ['kiem_tu']`. Model là trường hình thuần: `IdleCharState.model?: 'lam_thon'` (lưu trong `characters.idle_state`; không có = Kiếm tu), `IdleViewState.model`, `IdleBuild.model` → `IdleEntityInfo.model` (nhật ký trận, phát lại, Luận Đạo), `PvpSnapshot.model` / `PvpOpponent.model` / `PvpBattleMsg.opp.model` (trường tùy chọn, snapshot vẫn v1). Mô phỏng (`simulateBattle`, `ActionSim`, `HordeSim`) **không đọc** `model`: cùng build cho ra cùng nhật ký (test `idleBuild.test.ts` "Lâm Thồn chỉ là model").
+- **Mở khóa:** cấp 30 (`IDLE_LT_UNLOCK_LEVEL`, `modelUnlocked`). Giao thức `idle.model { model: 'kiem_tu' | 'lam_thon' }` (thay `idle.path`), server `forge.ts#changeModel`: lỗi `same_model` / `level` / `busy` (hai lần đổi thành công cách nhau ≥ `MODEL_COOLDOWN_MS` = 3 s, sống qua vào/ra hub); đổi qua lại không tốn gì, giữ Pháp Lệnh / tuyệt chiêu / tiến trình; ghi qua `applyIdleDelta` (kind `model`, dòng `noop` trong sổ cái).
+- **Client:** `StageMatch.model` (trận server: model của thực thể idx 0; chơi tay: `plan.build.model`; trận thử: `IdleRun.model`/`build.model`), hub `myModel`; presenter chọn khóa v4 `lt` (`gOf`). Trận chơi tay của hub: `ActionLoop` gắn `pres.liveModel` (theo view hub, thắng `match.model`) nên đổi hình ở Tu Luyện giữa trận thì nhân vật đổi ngay (lớp thực thể dựng lại model khi `ps.g` đổi). Trận thử/Diễn Võ: `path=lam_thon` = Kiếm tu + model Lâm Thồn (`startActionLab`, `mockLab`). Cut-in tuyệt chiêu là cut-in 3D của Kiếm tu. Thẻ "Hình nhân vật" ở tab Hướng Tu (`PathScrolls.tsx`, khóa `idle.cult.model.*`). Luận Đạo: chân dung theo `PvpOpponent.model`. Phân Ảnh cấp ≥ 30 mang model Lâm Thồn.
+- **Đã gỡ (08/12):** hướng `tuyet_thuc`, công pháp `tuyet_thuc_quyet` (cờ `MethodDef.special`), 5 chiêu `skl_phong_anh_bo`, `skl_mai_hoa_phong_an`, `skl_co_chi_tran_the`, `skl_ngung_than_an`, `skl_ho_phong_hoan_vu`, đòn thường Tam Ảnh Kiếm + nội tại Sát Ý Tụ Lôi (`IdleBuild.passive`), tài nguyên `sat_y`, ấn `mai_an` (`IDLE_ONLY_MARKS`), Pháp Lệnh `pl_tuyet_thuc_mac_dinh`, bộ chiêu Biển Quái `tuyet_thuc`, 11 timeline VFX + bộ sinh tuyet-thuc.mjs của vfx-forge, tranh cut-in 2D `lam_thon_ult`, dòng `SKILL_CLIP_BORROW` mượn clip. Cơ chế chung `applyMark.n`, `breakStance` (Đoạn Thế) giữ lại trong mô phỏng. Ô atlas `path_tuyet_thuc` / `por_tuyet_thuc` giữ tên cũ làm tranh của model Lâm Thồn; ô `tm_skl_*` của 4 chiêu đã gỡ còn trong atlas đã dựng (không dựng lại nhị phân), không chiêu nào trỏ tới.
+- **Migration DB** `apps/server/src/idledb/lamThonModel.ts` (`user_version` 14, sao lưu `backup/<db>.pre-lamthon-<t>.db` trước khi chạy): mỗi nhân vật `path = 'tuyet_thuc'` → `kiem_tu` + `idle_state.model = 'lam_thon'` (nếu `idle_state` đọc được), Pháp Lệnh về mẫu Kiếm tu (`tactics = '{}'`, bỏ `meta.method`/`meta.paths`), phòng thủ Luận Đạo cũ bị xóa (dựng lại lần tấn công/đặt phòng thủ kế; snapshot `tuyet_thuc` cũ không còn hợp lệ); giữ cấp, tu vi, Linh Thạch, Khoáng, mảnh, trang bị, Ải/Tháp/Linh Bạn/Luyện Đan. Mỗi nhân vật một dòng sổ cái `noop` (khóa `idle:lamthon:<id>`, `INSERT OR IGNORE`: chạy lại không ghi đôi), tất cả trong một transaction; log server in số nhân vật đã chuyển/giữ model/bỏ phòng thủ (cảnh báo nếu có nhân vật không giữ được model vì `idle_state` trống/hỏng). Nhân vật cấp < 30 cũ vẫn giữ model (đã nhận trước đây). `pnpm idle:reset` bỏ `model` khỏi `idle_state` khi đưa nhân vật về cấp 1. Test `apps/server/src/idledb/lamThonModel.test.ts`.

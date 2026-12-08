@@ -224,16 +224,18 @@ describe('luận đạo: mùa', () => {
   });
 });
 
-describe('Phân Ảnh mang hướng đặc biệt (Lâm Thồn)', () => {
-  it('Phân Ảnh cuối chỉ mang tuyet_thuc khi cấp ≥ 30; các Phân Ảnh khác vẫn kiếm/thể', async () => {
+describe('Phân Ảnh mang hình Lâm Thồn (model, 08/12)', () => {
+  it('Phân Ảnh cuối mang model lam_thon khi cấp ≥ 30; mọi Phân Ảnh đều là Kiếm tu, build Lâm Thồn giống hệt Kiếm tu trừ model', async () => {
     const { ghostSnapshot } = await import('./pvp');
     const lo = newCharState('kiem_tu', 0);
     lo.level = 20;
     const hi = newCharState('kiem_tu', 0);
     hi.level = 32;
-    expect(ghostSnapshot(lo, 4).path).not.toBe('tuyet_thuc');
-    expect(ghostSnapshot(hi, 4).path).toBe('tuyet_thuc');
-    expect(ghostSnapshot(hi, 4).build.passive).toBeTruthy();
-    for (const k of [0, 1, 2, 3]) expect(['kiem_tu']).toContain(ghostSnapshot(hi, k).path);
+    expect(ghostSnapshot(lo, 4).model).toBeUndefined();
+    const g = ghostSnapshot(hi, 4);
+    expect(g).toMatchObject({ path: 'kiem_tu', model: 'lam_thon', build: { model: 'lam_thon', path: 'kiem_tu' } });
+    expect('passive' in g.build).toBe(false);
+    for (const k of [0, 1, 2, 3]) expect(ghostSnapshot(hi, k)).toMatchObject({ path: 'kiem_tu' });
+    for (const k of [0, 1, 2, 3]) expect(ghostSnapshot(hi, k).model).toBeUndefined();
   });
 });

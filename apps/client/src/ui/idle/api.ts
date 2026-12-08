@@ -20,8 +20,10 @@ import {
   companionUp,
   companionView,
   questGold,
-  IDLE_SPECIAL_PATH,
-  specialPathReady,
+  IDLE_LT_MODEL,
+  modelOf,
+  modelUnlocked,
+  type IdleModelId,
   MILESTONE_TICKETS,
   applyReward,
   bossAt,
@@ -162,8 +164,8 @@ export interface SyncIdleApi {
   tickFarm(): IdleBattleMsg | null;
   /** Thu Hoạch offline; `null` nếu chưa tới 1 phút kể từ lần trước. (Chưa có trong giao thức P4: chốt khi `OfflineService` xong.) */
   claimHarvest(): HarvestReport | null;
-  /** Chọn hướng tu lần đầu (chỉ khi còn mới). */
-  setPath(path: string): ApiResult;
+  /** Đổi model nhân vật (`lam_thon` từ cấp 30, `kiem_tu` lúc nào cũng được): chỉ là hình, lối chơi như nhau. */
+  setModel(model: IdleModelId): ApiResult;
   milestones: MilestoneApi;
   autoPush: AutoPushApi;
   shop: ShopApi;
@@ -200,8 +202,8 @@ export interface IdleApi {
   claimHarvest(): Maybe<HarvestReport | null>;
   /** Báo đã nhận báo cáo Thu Hoạch (server mới xóa). Bản cục bộ không cần. */
   ackHarvest?(): void;
-  /** Chọn hướng tu lần đầu (chỉ khi nhân vật còn mới; server xác nhận). Vắng = server chưa hỗ trợ: không hiện màn chọn. */
-  setPath?(path: string): Maybe<ApiResult>;
+  /** Đổi model nhân vật (Lâm Thồn từ cấp 30; server kiểm cấp). Vắng = server chưa hỗ trợ: nút đổi hình tắt. */
+  setModel?(model: IdleModelId): Maybe<ApiResult>;
   /** true = nói chuyện với server thật. */
   readonly remote?: boolean;
   /** Tình trạng kết nối (chỉ bản server thật): `ok` / `retrying` (đang nối lại) / `lost` (hết lần thử). */
@@ -268,6 +270,7 @@ export function createLocalIdleApi(now: () => number = Date.now, seed?: IdleChar
     const b = buildOfState(st);
     const v: IdleViewState = {
       path: st.path,
+      ...(st.model ? { model: st.model } : {}),
       level: st.level,
       tuVi: st.tuVi,
       tuViNeed: st.level >= 47 ? 0 : idleXpNeed(st.level),
@@ -360,12 +363,14 @@ export function createLocalIdleApi(now: () => number = Date.now, seed?: IdleChar
         .map((r, i) => ({ rank: i + 1, ...r }));
       return { ok: true, rows };
     },
-    setPath(path) {
-      // Giống server: chỉ nhận Lâm Thồn (một chiều, từ cấp 30); 8 hướng đã gỡ và hướng lạ bị từ chối.
-      if (path !== IDLE_SPECIAL_PATH) return fail('bad_msg');
-      if (path === st.path) return fail('same_path');
-      if (!specialPathReady(st)) return fail('level');
-      commit({ ...st, path, tactics: [], ult: undefined });
+    setModel(model) {
+      // Giống server (`forge.ts#changeModel`): chỉ đổi hình; giữ hướng tu, Pháp Lệnh, tuyệt chiêu và mọi tiến trình.
+      if (model === modelOf(st)) return fail('same_model');
+      if (!modelUnlocked(st.level, model)) return fail('level');
+      const n = clone();
+      if (model === IDLE_LT_MODEL) n.model = IDLE_LT_MODEL;
+      else delete n.model;
+      commit(n);
       return { ok: true };
     },
     forge(slot, count) {

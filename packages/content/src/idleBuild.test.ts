@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
-import { simulateBattle } from '@dtl/shared';
+import { newCharState, simulateBattle } from '@dtl/shared';
 import { IDLE_BOSSES, IDLE_STAGES } from './idle';
-import { bossBattle, refBuild, stageBattle, stageWaves } from './idleBuild';
+import { bossBattle, buildOfState, IDLE_MARK_RULES, refBuild, stageBattle, stageWaves } from './idleBuild';
 import { lcOf, requiredScale, scaleBuild } from './idleMeasure';
 
 describe('idle: build tham chiếu', () => {
@@ -37,9 +37,8 @@ describe('idle: build tham chiếu', () => {
 });
 
 describe('idle: Kiếm Ý / Kiếm Ấn (HUD)', () => {
-  it('Kiếm tu có Kiếm Ý, Lâm Thồn không; sim ghi sự kiện res tăng tới trần 5 và rụng hết', () => {
+  it('Kiếm tu có Kiếm Ý; sim ghi sự kiện res tăng tới trần 5 và rụng hết', () => {
     expect(refBuild('kiem_tu', 20, { q: 2, plus: 1 }).resource).toEqual({ id: 'kiem_y', max: 5, gainBasic: 1, decaySec: 10 });
-    expect(refBuild('tuyet_thuc', 30, { q: 2, plus: 1 }).resource).toBeUndefined();
     const b = refBuild('kiem_tu', 20, { q: 2, plus: 1 });
     const r = stageBattle(b, IDLE_STAGES[0]!.id, 1, 11, { maxSec: 90, noEvents: false });
     const res = r.events.filter((e) => e.e === 'res');
@@ -126,15 +125,21 @@ describe('idle: Ải từ dữ liệu', () => {
   });
 });
 
-describe('idle: Tuyệt Thức Kiếm Tu (Lâm Thồn)', () => {
-  it('build tham chiếu có nội tại + Tam Ảnh Kiếm, thắng Ải đầu và Sát ý bắn đường xuyên', () => {
-    const b = refBuild('tuyet_thuc', 30, { q: 2, plus: 0 });
-    expect(b.passive).toMatchObject({ id: 'skl_sat_y_tu_loi', max: 10 });
-    expect(b.basic).toHaveLength(3);
-    expect(b.ult?.skill).toBe('skl_co_chi_tran_the');
-    expect(b.tactics.map((r) => r.skill)).toEqual(expect.arrayContaining(['skl_mai_hoa_phong_an', 'skl_ngung_than_an', 'skl_ho_phong_hoan_vu']));
-    const r = simulateBattle({ seed: 3, sideA: b, sideB: { waves: stageWaves(IDLE_STAGES[0]!, 1) }, marks: [{ id: 'mai_an', max: 18, dur: 12, amp: 0.02 }] });
-    expect(r.winner).toBe('A');
-    expect(r.events.some((e) => e.e === 'cast' && e.s === 'skl_sat_y_tu_loi')).toBe(true);
+describe('idle: Lâm Thồn chỉ là model (08/12)', () => {
+  it('hướng tuyet_thuc đã gỡ; build mang model Lâm Thồn giống hệt build Kiếm tu (trừ trường model)', () => {
+    expect(() => refBuild('tuyet_thuc', 30, { q: 2, plus: 0 })).toThrow();
+    const st = { ...newCharState('kiem_tu', 0), level: 32 };
+    const kt = buildOfState(st);
+    const lt = buildOfState({ ...st, model: 'lam_thon' });
+    expect(lt.model).toBe('lam_thon');
+    const { model: _m, ...rest } = lt;
+    expect(rest).toEqual(kt);
+    const seed = 5;
+    const run = (b: typeof kt) => simulateBattle({ seed, sideA: b, sideB: { waves: stageWaves(IDLE_STAGES[0]!, 1) }, marks: IDLE_MARK_RULES });
+    const a = run(kt);
+    const c = run(lt);
+    expect(c.events).toEqual(a.events);
+    expect(c.stats).toEqual(a.stats);
+    expect(c.entities.find((e) => e.idx === 0)).toMatchObject({ path: 'kiem_tu', model: 'lam_thon' });
   });
 });

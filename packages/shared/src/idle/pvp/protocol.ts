@@ -34,6 +34,8 @@ export interface PvpOpponent {
   name: string;
   level: number;
   path: string;
+  /** Model nhân vật (chỉ hình; không có = Kiếm tu). */
+  model?: 'lam_thon';
   lc: number;
   rating: number;
   tier: PvpTier;
@@ -84,7 +86,7 @@ export interface PvpBattleMsg {
   ratingDelta: number;
   rating: number;
   reward: PvpReward;
-  opp: { id: number; name: string; level: number; path: string; ghost: boolean; tier: PvpTier };
+  opp: { id: number; name: string; level: number; path: string; model?: 'lam_thon'; ghost: boolean; tier: PvpTier };
   attemptsLeft: number;
 }
 

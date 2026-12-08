@@ -2,7 +2,6 @@
 // Build tham chiếu = chỉ số gốc theo cấp + trang bị "điển hình" (phẩm chất q, cường hóa +plus, mọi ô đủ) + Kinh Mạch, Pháp Lệnh dựng sẵn.
 import {
   idleBasicFrom,
-  type IdleBasicHit,
   idleEnemyFrom,
   idleMarkFrom,
   idleSkillFrom,
@@ -49,11 +48,9 @@ export interface RefGear {
   bpLevel?: number;
 }
 
-/** Hệ số chỉ số theo hướng tu (khởi điểm P2): Kiếm tu là mốc, Lâm Thồn đánh đổi công lấy nội tại. */
+/** Hệ số chỉ số theo hướng tu (khởi điểm P2): Kiếm tu là mốc. Từ 08/12 chỉ còn Kiếm tu (Lâm Thồn là model, cùng chỉ số). */
 const PATH_STAT_MUL: Record<string, { atk: number; hp: number; def: number; reflect: number }> = {
   kiem_tu: { atk: 1, hp: 1, def: 1, reflect: 0 },
-  // Tuyệt Thức Kiếm Tu (Lâm Thồn): nội tại + Mai ấn đã cho thêm sát thương; mục tiêu DPS ≈ +5–8% so với Kiếm tu cùng cấp (cân 30/11).
-  tuyet_thuc: { atk: 0.9, hp: 1.0, def: 1.0, reflect: 0 },
 };
 
 export const itemPoints = (it: GearItem, level: number) => itemPointsShared(ITEM_SYS, it, level);
@@ -66,14 +63,6 @@ const uniformGear = (level: number, g: RefGear): GearItem[] => IDLE_GEAR_SLOTS.m
 function refStatBlock(level: number, gear: RefGear, km?: IdleMeridian): IdleStatBlock {
   return statBlockFromItems(level, uniformGear(level, gear), km);
 }
-
-/** Tuyệt Thức Kiếm Tu (Lâm Thồn): chuỗi đòn thường Tam Ảnh Kiếm (3 nhịp, nhịp 3 nặng) và nội tại Sát Ý Tụ Lôi (10 tầng → Thần Thức Quy Nhất xuyên 3). */
-const TAM_ANH_KIEM: IdleBasicHit[] = [
-  { power: 0.35, lock: 0.3, hitAt: 0.15 },
-  { power: 0.35, lock: 0.3, hitAt: 0.15 },
-  { power: 0.7, lock: 0.5, hitAt: 0.25 },
-];
-const SAT_Y_TU_LOI = { id: 'skl_sat_y_tu_loi', max: 10, power: 3, targets: 3 } as const;
 
 const GENERIC_FILL = ['skl_kiem_khi_tram', 'skl_thien_kiem_vu', 'skl_loi_dinh_nhat_kiem'];
 
@@ -138,10 +127,9 @@ export function refBuild(pathId: string, level: number, gear: RefGear | { items:
   let ult: IdleBuild['ult'];
   const wantUlt = useOverride ? (override as TacticOverride).ult : preset.ult;
   if (wantUlt && take(wantUlt.skill)) ult = wantUlt;
-  const special = pathId === 'tuyet_thuc';
   // Kiếm Ý (HUD): tài nguyên của công pháp Lạc Kiếm Quyết (methods.json `resource`), chỉ để vẽ, không đổi sát thương
   const kiemY = pathId === 'kiem_tu' ? METHODS.find((m) => m.resource?.id === 'kiem_y')?.resource : undefined;
-  const basic = special ? TAM_ANH_KIEM : idleBasicFrom(SKILL.get('skl_phi_kiem'));
+  const basic = idleBasicFrom(SKILL.get('skl_phi_kiem'));
   return {
     id: `${pathId}@${level}`,
     path: pathId,
@@ -150,7 +138,6 @@ export function refBuild(pathId: string, level: number, gear: RefGear | { items:
     skills: [...skills.values()],
     tactics: rules,
     ...(ult ? { ult } : {}),
-    ...(special ? { passive: { ...SAT_Y_TU_LOI } } : {}),
     ...(kiemY ? { resource: { id: kiemY.id, max: kiemY.max, gainBasic: kiemY.gain.basic ?? 0, decaySec: kiemY.decay.after } } : {}),
   };
 }
@@ -232,11 +219,14 @@ export function bossRun(build: IdleBuild, stageId: string, tier: number, seed: n
   return simulateBattle({ seed, sideA: build, sideB: sb, marks: IDLE_MARK_RULES, maxSec: 120, noEvents: true, ...over });
 }
 
-/** Build chính thức của nhân vật từ trạng thái lưu (Pháp Lệnh người chơi nếu có, không thì mẫu hướng tu). */
+/**
+ * Build chính thức của nhân vật từ trạng thái lưu (Pháp Lệnh người chơi nếu có, không thì mẫu hướng tu). Model (`st.model`, chỉ hình) đi kèm build để
+ * nhật ký trận/snapshot Luận Đạo mang theo cho client chọn hình; mô phỏng không đọc nó.
+ */
 export function buildOfState(st: IdleCharState): IdleBuild {
   const b = refBuild(st.path, st.level, { items: Object.values(st.items) }, st.km, st.tactics.length > 0 || st.ult ? { tactics: st.tactics, ult: st.ult } : undefined);
   const c = activeCompanionSim(st);
-  return c ? { ...b, companion: c } : b;
+  return { ...b, ...(st.model ? { model: st.model } : {}), ...(c ? { companion: c } : {}) };
 }
 
 /** Nửa cạnh sân chơi tay: lùi vào trong rìa Đài Thí Luyện (`STAGE_HALF`) để quái không sinh sát tường. */

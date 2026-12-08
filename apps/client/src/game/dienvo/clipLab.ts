@@ -48,8 +48,8 @@ export const V4_ROSTER: LabRoster<LabModel> = {
   models: LAB_MODELS,
   meta: (g, c) => clipsOf(v4KeyOf(g))[c],
 };
-/** Model của hướng tu sở hữu clip (Lâm Thồn = Tuyệt Thức Kiếm Tu; `kiem_tu_nu` = chủ mục clip của Kiếm tu nữ trong danh mục clip). */
-export const modelOfPath = (p: string | undefined): LabModel => (p === 'tuyet_thuc' ? 'lt' : p === 'kiem_tu_nu' ? 'f' : 'm');
+/** Model của nhân vật / chủ mục clip (`lam_thon` = Lâm Thồn; `kiem_tu_nu` = chủ mục clip của Kiếm tu nữ trong danh mục clip). */
+export const modelOfPath = (p: string | undefined): LabModel => (p === 'lam_thon' ? 'lt' : p === 'kiem_tu_nu' ? 'f' : 'm');
 /** Khoảng cách giữa hai model trong hàng (m). */
 export const LINEUP_GAP = 1.2;
 

@@ -63,7 +63,7 @@ describe('mốc clip: hàm thuần', () => {
     expect(clampBlend({ at: 9, dur: 9 }, 2)).toEqual({ at: 2, dur: BLEND_MAX });
     expect([0, 1, 2].map((i) => lineupOffset(i, 3, 1))).toEqual([-1, 0, 1]);
     expect(lineupOffset(0, 1, 1)).toBe(0);
-    expect(modelOfPath('tuyet_thuc')).toBe('lt');
+    expect(modelOfPath('lam_thon')).toBe('lt');
     expect(modelOfPath('kiem_tu')).toBe('m');
   });
 });

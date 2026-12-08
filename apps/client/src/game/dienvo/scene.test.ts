@@ -12,16 +12,20 @@ describe('kịch bản phòng tập dựng được trận cho mọi đấu trư
       for (const r of runs) expect(r.result.events.length).toBeGreaterThan(0);
     });
   }
-  it('Lâm Thồn và chiêu cụ thể', async () => {
-    const ids = await skillIds('tuyet_thuc', 60);
-    expect(ids.length).toBeGreaterThan(0);
-    const [r] = await buildRuns({ ...DEFAULT_SCENARIO, path: 'tuyet_thuc', skill: ids[0]!, dummies: 3 });
-    expect(r!.path).toBe('tuyet_thuc');
+  it('Lâm Thồn (chỉ là model, 08/12): cùng bộ chiêu Kiếm tu, trận như Kiếm tu, build mang model', async () => {
+    const ids = await skillIds('lam_thon', 60);
+    expect(ids).toEqual(await skillIds('kiem_tu', 60));
+    const [r] = await buildRuns({ ...DEFAULT_SCENARIO, path: 'lam_thon', skill: ids[0]!, dummies: 3 });
+    const [k] = await buildRuns({ ...DEFAULT_SCENARIO, path: 'kiem_tu', skill: ids[0]!, dummies: 3 });
+    expect(r!.path).toBe('kiem_tu');
+    expect(r!.build.model).toBe('lam_thon');
+    expect(k!.build.model).toBeUndefined();
+    expect(r!.result.events).toEqual(k!.result.events);
   });
-  it('Luận Đạo: hướng tu đối thủ, Phân Ảnh, nhảy thẳng lượt 2', async () => {
-    const runs = await buildRuns({ ...DEFAULT_SCENARIO, arena: 'pvp', oppPath: 'tuyet_thuc', ghost: false });
+  it('Luận Đạo: model đối thủ, Phân Ảnh, nhảy thẳng lượt 2', async () => {
+    const runs = await buildRuns({ ...DEFAULT_SCENARIO, arena: 'pvp', oppPath: 'lam_thon', ghost: false });
     expect(runs.length).toBe(2);
-    expect(runs[0]!.pvp).toMatchObject({ round: 0, oppPath: 'tuyet_thuc', ghost: false });
+    expect(runs[0]!.pvp).toMatchObject({ round: 0, oppPath: 'kiem_tu', oppModel: 'lam_thon', ghost: false });
     const r2 = await buildRuns({ ...DEFAULT_SCENARIO, arena: 'pvp', round: 2 });
     expect(r2.length).toBe(1);
     expect(r2[0]!.pvp).toMatchObject({ round: 1, last: true });
@@ -81,10 +85,10 @@ describe('kịch bản phòng tập dựng được trận cho mọi đấu trư
   });
 });
 
-/** Chiêu chỉ Lâm Thồn có (không có ở Kiếm tu cấp 60). */
-async function lamThonOnly(): Promise<string> {
-  const kt = new Set(await skillIds('kiem_tu', 60));
-  return (await skillIds('tuyet_thuc', 60)).find((id) => !kt.has(id))!;
+/** Chiêu mở muộn (có ở cấp 100, không có ở cấp 1). */
+async function lateSkill(): Promise<string> {
+  const lo = new Set(await skillIds('kiem_tu', 1));
+  return (await skillIds('kiem_tu', 100)).find((id) => !lo.has(id))!;
 }
 
 /** Sân khấu giả: ghi lại các trận được đẩy lên. */
@@ -98,8 +102,10 @@ describe('kịch bản theo URL (bảng khớp trận đầu của frameLoop)', 
     expect(scenarioFromQuery('?mute=1')).toEqual(DEFAULT_SCENARIO);
   });
   it('path/level/lab=<chiêu>/dummies/seed', () => {
-    const s = scenarioFromQuery('?path=tuyet_thuc&level=30&lab=skl_x&dummies=3&seed=7');
-    expect(s).toMatchObject({ arena: 'dummy', path: 'tuyet_thuc', level: 30, skill: 'skl_x', dummies: 3, seed: 7 });
+    const s = scenarioFromQuery('?path=lam_thon&level=30&lab=skl_x&dummies=3&seed=7');
+    expect(s).toMatchObject({ arena: 'dummy', path: 'lam_thon', level: 30, skill: 'skl_x', dummies: 3, seed: 7 });
+    // hướng tu cũ đã gỡ (08/12): về Kiếm tu
+    expect(scenarioFromQuery('?path=tuyet_thuc').path).toBe('kiem_tu');
   });
   it('lab=boss → Ải Chủ với Ải/Tầng; lab=dienvo không phải chiêu; số ngoài khoảng bị kẹp', () => {
     expect(scenarioFromQuery('?lab=boss&stage=ai_nk_2&tier=20')).toMatchObject({ arena: 'boss', stage: 'ai_nk_2', tier: 20, skill: '' });
@@ -110,11 +116,11 @@ describe('kịch bản theo URL (bảng khớp trận đầu của frameLoop)', 
 
 describe('nhãn trận đang phát', () => {
   it('đổi theo đấu trường/hướng tu/cấp/chiêu, không lộ id', async () => {
-    const lt = await lamThonOnly();
+    const lt = await lateSkill();
     const a = runLabel(DEFAULT_SCENARIO);
-    const b = runLabel({ ...DEFAULT_SCENARIO, path: 'tuyet_thuc', level: 40, skill: lt });
+    const b = runLabel({ ...DEFAULT_SCENARIO, path: 'lam_thon', level: 40, skill: lt });
     expect(a).toContain(t('dienvo.path.kiem_tu'));
-    expect(b).toContain(t('dienvo.path.tuyet_thuc'));
+    expect(b).toContain(t('dienvo.path.lam_thon'));
     expect(b).toContain(t(`skill.${lt}.name`));
     expect(b).not.toContain(lt);
     expect(runLabel({ ...DEFAULT_SCENARIO, arena: 'tower', floor: 12 })).toContain('12');
@@ -127,11 +133,12 @@ describe('kiểm chiêu thử khi đổi hướng tu/cấp/đấu trường', ()
     expect(['dummy', 'monster', 'boss'].every((a) => usesSkill(a as DvArena))).toBe(true);
     expect(['stage', 'tower', 'pvp'].some((a) => usesSkill(a as DvArena))).toBe(false);
   });
-  it('dropStaleSkill bỏ chiêu không thuộc hướng tu', async () => {
-    const lt = await lamThonOnly();
-    expect((await dropStaleSkill({ ...DEFAULT_SCENARIO, path: 'tuyet_thuc', skill: lt })).dropped).toBe('');
-    const v = await dropStaleSkill({ ...DEFAULT_SCENARIO, path: 'kiem_tu', skill: lt });
-    expect(v).toMatchObject({ dropped: lt, s: { skill: '' } });
+  it('dropStaleSkill: đổi Kiếm tu ↔ Lâm Thồn giữ chiêu (cùng bộ chiêu); chiêu lạ bị bỏ', async () => {
+    const lt = await lateSkill();
+    expect((await dropStaleSkill({ ...DEFAULT_SCENARIO, path: 'lam_thon', skill: lt })).dropped).toBe('');
+    expect((await dropStaleSkill({ ...DEFAULT_SCENARIO, path: 'kiem_tu', skill: lt })).dropped).toBe('');
+    const v = await dropStaleSkill({ ...DEFAULT_SCENARIO, path: 'kiem_tu', skill: 'skl_khong_co' });
+    expect(v).toMatchObject({ dropped: 'skl_khong_co', s: { skill: '' } });
   });
   it('dropStaleSkill bỏ chiêu khi hạ cấp dưới mốc mở', async () => {
     const lo = new Set(await skillIds('kiem_tu', 1));
@@ -139,24 +146,27 @@ describe('kiểm chiêu thử khi đổi hướng tu/cấp/đấu trường', ()
     expect(hi).toBeDefined();
     expect((await dropStaleSkill({ ...DEFAULT_SCENARIO, level: 1, skill: hi! })).dropped).toBe(hi);
   });
-  it('Scene: chọn chiêu Lâm Thồn rồi đổi sang Kiếm tu → về mặc định, dựng lại trận, có thông báo đọc được', async () => {
-    const lt = await lamThonOnly();
+  it('Scene: chọn chiêu mở muộn trên Lâm Thồn, đổi sang Kiếm tu giữ chiêu; hạ cấp → về mặc định, có thông báo đọc được', async () => {
+    const lt = await lateSkill();
     const f = fakeStage();
     const sc = new Scene(f.stage as never);
     let changes = 0;
     sc.onChange(() => changes++);
-    await sc.set({ path: 'tuyet_thuc', skill: lt });
+    await sc.set({ path: 'lam_thon', skill: lt });
     expect(sc.error).toBe('');
     expect(sc.label()).toContain(t(`skill.${lt}.name`));
+    expect(f.started.at(-1)!.build.model).toBe('lam_thon');
     await sc.set({ path: 'kiem_tu' });
+    expect(sc.s.skill).toBe(lt);
+    expect(sc.notice).toBe('');
+    await sc.set({ level: 1 });
     expect(sc.s.skill).toBe('');
     expect(sc.running.path).toBe('kiem_tu');
     expect(sc.error).toBe('');
     expect(sc.notice).toContain(t(`skill.${lt}.name`));
     expect(sc.notice).not.toContain(lt);
-    expect(f.started.length).toBe(2);
-    expect(f.started[1]!.path).toBe('kiem_tu');
-    expect(changes).toBe(2);
+    expect(f.started.length).toBe(3);
+    expect(changes).toBe(3);
   });
   it('Scene: lỗi dựng trận giữ trận cũ và đưa bảng về kịch bản đang phát; lỗi đọc được', async () => {
     const f = fakeStage();
@@ -168,7 +178,7 @@ describe('kiểm chiêu thử khi đổi hướng tu/cấp/đấu trường', ()
     expect(f.started.length).toBe(0);
   });
   it('Scene.init bỏ chiêu URL không hợp lệ mà không dựng lại trận', async () => {
-    const lt = await lamThonOnly();
+    const lt = 'skl_khong_co';
     const f = fakeStage();
     const sc = new Scene(f.stage as never, { ...DEFAULT_SCENARIO, skill: lt });
     await sc.init();
@@ -181,14 +191,14 @@ describe('kiểm chiêu thử khi đổi hướng tu/cấp/đấu trường', ()
 describe('Chia sẻ kịch bản: URL đi về đúng kịch bản (Đ2)', () => {
   const cases: Partial<Scenario>[] = [
     {},
-    { arena: 'dummy', path: 'tuyet_thuc', level: 33, skill: 'skl_x', dummies: 4, seed: 99 },
+    { arena: 'dummy', path: 'lam_thon', level: 33, skill: 'skl_x', dummies: 4, seed: 99 },
     { arena: 'stage', stage: 'ai_nk_2', tier: 7 },
     { arena: 'monster', monster: 'mon_khac', count: 6, row: 'back', hostile: true, hpLock: false, skill: 'skl_y' },
     { arena: 'boss', stage: 'ai_nk_3', tier: 20, mech: 1, skill: 'skl_z' },
     { arena: 'tower', floor: 123, level: 1 },
     { arena: 'pvp', seed: 2 ** 31 - 1 },
-    { arena: 'pvp', oppPath: 'tuyet_thuc', ghost: false, round: 2 },
-    { arena: 'action', path: 'tuyet_thuc', level: 30, stage: 'ai_nk_2', tier: 3, actBoss: true, seed: 4 },
+    { arena: 'pvp', oppPath: 'lam_thon', ghost: false, round: 2 },
+    { arena: 'action', path: 'lam_thon', level: 30, stage: 'ai_nk_2', tier: 3, actBoss: true, seed: 4 },
   ];
   for (const c of cases) {
     it(JSON.stringify(c), () => {

@@ -34,7 +34,7 @@ function lib(): DvLibrary {
   const l = Object.fromEntries(DV_MODULES.map((m) => [m, []])) as unknown as DvLibrary;
   l.skill = [{ key: 'kt', label: 'kt', items: [item('skill', 'kiem_1', 'kiem_tu')] }];
   l.monster = [{ key: 'm', label: 'm', items: [item('monster', 'soi_xam'), item('boss', 'ac_1')] }];
-  l.char = [{ key: 'c', label: 'c', items: [item('clip', 'base_guard', 'tuyet_thuc'), item('clip', 'base_run', 'tuyet_thuc')] }];
+  l.char = [{ key: 'c', label: 'c', items: [item('clip', 'base_guard', 'lam_thon'), item('clip', 'base_run', 'lam_thon')] }];
   return l;
 }
 
@@ -265,13 +265,13 @@ describe('mặt API agent __dienvo (DV2-6b)', () => {
   it('read.clips / run.clipTour: danh mục theo model, phát lần lượt qua pick (Thư viện), model / clip sai và thiếu Soi báo rõ', async () => {
     const { api, select } = setup();
     const lt = api.read.clips('lt');
-    expect(lt).toMatchObject({ model: 'lt', owner: 'tuyet_thuc', live: false });
+    expect(lt).toMatchObject({ model: 'lt', owner: 'lam_thon', live: false });
     expect(lt.clips.map((c) => c.name)).toContain('base_guard');
     expect(api.read.clips().model).toBe('m');
     expect((await errOf(() => api.read.clips('x' as never))).code).toBe('bad_arg');
     const steps = await api.run.clipTour('lt', { names: ['base_guard', 'base_run'] });
     expect(steps.map((x) => x.name)).toEqual(['base_guard', 'base_run']);
-    expect(select).toHaveBeenLastCalledWith('clip', 'base_run', 'tuyet_thuc');
+    expect(select).toHaveBeenLastCalledWith('clip', 'base_run', 'lam_thon');
     expect((await errOf(() => api.run.clipTour('lt', { names: ['khong_co'] }))).code).toBe('not_found');
     expect((await errOf(() => setup({ viewer: null }).api.run.clipTour('lt'))).code).toBe('unavailable');
   });

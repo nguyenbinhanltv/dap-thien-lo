@@ -42,7 +42,7 @@ export const CLIP_RENAME_MARK = 'dtl.dienvo.clipNames';
 const MARK_VALUE = '0812';
 const NOTE_PREFIX = 'dtl.dienvo.note.';
 /** Chủ mục clip nhân vật v4 (`clipCatalog.ts#CLIP_OWNER`); clip của quái (`attack`, `run`… của roster quái) giữ tên. */
-const V4_OWNERS: ReadonlySet<string> = new Set(['kiem_tu', 'kiem_tu_nu', 'tuyet_thuc']);
+const V4_OWNERS: ReadonlySet<string> = new Set(['kiem_tu', 'kiem_tu_nu', 'lam_thon']);
 
 type Store = Pick<Storage, 'getItem' | 'setItem' | 'removeItem' | 'key' | 'length'>;
 

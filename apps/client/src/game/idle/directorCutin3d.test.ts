@@ -57,9 +57,9 @@ describe('cut-in camera 3D', () => {
     expect(d.closeup('bossDeath', { x: 1, z: 1 })).toBe(true);
   });
 
-  it('Kiếm tu dùng cut-in 3D (không tranh 2D), hai chiêu theo demo v4', () => {
+  it('Kiếm tu (cả model Lâm Thồn, 08/12) dùng cut-in 3D (không tranh 2D), hai chiêu theo demo v4', () => {
     expect(CUTIN_ART.kiem_tu).toBeUndefined();
-    expect(CUTIN_ART.tuyet_thuc).toBeDefined();
+    expect(CUTIN_ART.tuyet_thuc).toBeUndefined();
     expect(Object.keys(CUTIN_3D).sort()).toEqual(['skl_thien_kiem_hoa_hinh', 'skl_van_kiem_quy_tong']);
     expect(CUTIN_3D.skl_van_kiem_quy_tong).toBeCloseTo(1.2);
     expect(CUTIN_3D.skl_thien_kiem_hoa_hinh).toBeCloseTo(1.1);

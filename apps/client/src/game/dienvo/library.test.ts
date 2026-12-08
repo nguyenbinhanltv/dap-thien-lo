@@ -50,7 +50,7 @@ function exists(kind: string, id: string, owner?: string): boolean {
     case 'skill':
       return !!owner && idleSkillPool(owner, 1e9).has(id);
     case 'char':
-      return id === 'kiem_tu' || id === 'tuyet_thuc';
+      return id === 'kiem_tu' || id === 'lam_thon';
     case 'clip':
       return !!owner && expectedClipNames(modelOfOwner(owner)).includes(id);
     case 'monster':
@@ -87,8 +87,9 @@ describe('Thư viện: dữ liệu thật', () => {
       expect(moduleOfKind(item.kind)).toBe(mod);
     }
   });
-  it('Chiêu: đủ chiêu mô phỏng được của hai hướng tu; chiêu Biển Quái gắn nhãn; timeline FX là id có thật', () => {
-    for (const p of ['kiem_tu', 'tuyet_thuc']) {
+  it('Chiêu: một bộ chiêu (Kiếm tu; Lâm Thồn chỉ là model, 08/12) đủ chiêu mô phỏng được; chiêu Biển Quái gắn nhãn; timeline FX là id có thật', () => {
+    expect(lib.skill.map((g) => g.key)).toEqual(['skill:kiem_tu']);
+    for (const p of ['kiem_tu']) {
       const g = lib.skill.find((x) => x.key === `skill:${p}`)!;
       expect(g.items.map((i) => i.id).sort()).toEqual([...idleSkillPool(p, 100).keys()].sort());
       for (const k of HORDE_KITS.find((x) => x.path === p)?.skills ?? []) {
@@ -101,7 +102,7 @@ describe('Thư viện: dữ liệu thật', () => {
     for (const { item } of withFx) for (const id of item.fx!) expect(FX_TIMELINE.has(id), id).toBe(true);
   });
   it('Nhân vật: hai nhân vật v4, rồi cây ba cấp nhân vật → nhóm clip → clip (đủ clip Tripo đang hiển thị, dòng có độ dài)', () => {
-    expect(lib.char[0]!.items.map((i) => `${i.kind}:${i.id}`)).toEqual(['char:kiem_tu', 'char:tuyet_thuc']);
+    expect(lib.char[0]!.items.map((i) => `${i.kind}:${i.id}`)).toEqual(['char:kiem_tu', 'char:lam_thon']);
     expect(lib.char.slice(1).map((g) => g.key)).toEqual(LAB_MODELS.map((g) => charNodeKey(CLIP_OWNER[g])));
     for (const g of LAB_MODELS) {
       const owner = CLIP_OWNER[g];
@@ -119,7 +120,7 @@ describe('Thư viện: dữ liệu thật', () => {
         expect(i.meta, i.key).toMatch(/\d+,\d/);
       }
     }
-    for (const p of ['kiem_tu', 'tuyet_thuc'] as const) {
+    for (const p of ['kiem_tu', 'lam_thon'] as const) {
       const owner = p === 'kiem_tu' ? CLIP_OWNER.m : CLIP_OWNER.lt;
       const ids = new Set(groupItems(lib.char.find((x) => x.key === charNodeKey(owner))!).map((i) => i.id));
       for (const c of clipNamesOf(p)) expect(ids.has(c.name), `${p}:${c.name}`).toBe(true);
@@ -217,7 +218,7 @@ describe('Thư viện: cây nhiều cấp', () => {
     for (const g of lib.char.find((x) => x.key === nam)!.groups!) expect(s.has(g.key)).toBe(true);
     const s2 = loadOpen(lib, { kind: 'clip', id: 'base_guard', owner: CLIP_OWNER.lt }, empty);
     expect([s2.has(nam), s2.has(lt)]).toEqual([false, true]);
-    expect(charNodeOf({ kind: 'char', id: 'tuyet_thuc' })).toBe(lt);
+    expect(charNodeOf({ kind: 'char', id: 'lam_thon' })).toBe(lt);
     expect(charNodeOf({ kind: 'char', id: 'kiem_tu' })).toBe(nam);
   });
   it('tập nhóm mở cũ (Thư viện phẳng): khóa nhóm cũ vẫn dùng, mở thêm nút cha; có dấu rồi thì giữ nguyên', () => {
@@ -228,7 +229,7 @@ describe('Thư viện: cây nhiều cấp', () => {
     expect(s.has(nam)).toBe(false);
     // tập cũ không mở nhóm clip nào: mở nút của nhân vật đang chọn
     old.setItem(OPEN_KEY, JSON.stringify(['char:chars']));
-    expect(loadOpen(lib, { kind: 'char', id: 'tuyet_thuc' }, old).has(lt)).toBe(true);
+    expect(loadOpen(lib, { kind: 'char', id: 'lam_thon' }, old).has(lt)).toBe(true);
     // đã qua cây (có dấu) và người dùng gập hết: không tự mở lại
     old.setItem(OPEN_KEY, JSON.stringify([OPEN_TREE_MARK]));
     expect([...loadOpen(lib, null, old)]).toEqual([OPEN_TREE_MARK]);
@@ -252,11 +253,19 @@ describe('Thư viện: chọn', () => {
   it('chọn chiêu: đặt dvSelection (kèm chủ), về mô-đun Chiêu, không đụng trận', async () => {
     const log: string[] = [];
     const ctx = ctxOf(log);
-    const it = findItem(lib, 'skill', 'skl_kiem_khi_tram', 'tuyet_thuc')!;
+    const it = findItem(lib, 'skill', 'skl_kiem_khi_tram', 'kiem_tu')!;
     await pickItem(ctx, it);
-    expect(dvSelection.get()).toEqual({ kind: 'skill', id: 'skl_kiem_khi_tram', owner: 'tuyet_thuc' });
+    expect(dvSelection.get()).toEqual({ kind: 'skill', id: 'skl_kiem_khi_tram', owner: 'kiem_tu' });
     expect(ctx.shell.mod).toBe('skill');
     expect(log).toEqual([]);
+  });
+  it('chiêu với chủ lam_thon: cùng mục Kiếm tu nhưng đổi chủ (Soi ra chiêu trên model Lâm Thồn); hướng khác / loại khác thì không', async () => {
+    const it = findItem(lib, 'skill', 'skl_kiem_khi_tram', 'lam_thon')!;
+    expect(it).toMatchObject({ kind: 'skill', id: 'skl_kiem_khi_tram', owner: 'lam_thon', key: 'skill:lam_thon:skl_kiem_khi_tram' });
+    await pickItem(ctxOf([]), it);
+    expect(dvSelection.get()).toEqual({ kind: 'skill', id: 'skl_kiem_khi_tram', owner: 'lam_thon' });
+    expect(findItem(lib, 'skill', 'skl_khong_co', 'lam_thon')).toBeNull();
+    expect(findItem(lib, 'skill', 'skl_kiem_khi_tram', 'tuyet_thuc')).toBeNull();
   });
   it('chọn cảnh: áp cảnh qua Scene.set (đấu trường, Ải); Ải Chủ giữ Tầng có boss', async () => {
     const log: string[] = [];

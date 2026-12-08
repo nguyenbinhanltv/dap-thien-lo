@@ -54,6 +54,8 @@ export interface IdleCharState {
   shards: Record<string, number>;
   items: Record<string, GearItem>;
   km: IdleMeridian;
+  /** Model nhân vật (chỉ hình): không có = Kiếm tu theo giới; `lam_thon` = Lâm Thồn (cấp ≥ `IDLE_LT_UNLOCK_LEVEL`). Lưu trong `characters.idle_state`. */
+  model?: 'lam_thon';
   /** Pháp Lệnh người chơi chỉnh; rỗng = dùng mẫu của hướng tu. */
   tactics: IdleTacticRule[];
   ult?: IdleBuild['ult'];
@@ -310,16 +312,22 @@ export function levelUp(st: IdleCharState, gates: ReadonlyMap<number, string>): 
 }
 
 export const kmCap = (st: Pick<IdleCharState, 'level'>): number => 10 * (realmOfLevel(st.level) + 1);
-/** Hướng tu chọn được lúc tạo nhân vật (SSOT cho server, client, bot): từ 01/12 chỉ còn Kiếm tu; Lâm Thồn nhận thêm ở cấp 30 (`IDLE_SPECIAL_PATH`). */
+/** Hướng tu (SSOT cho server, client, bot): từ 08/12 chỉ còn MỘT lối chơi, Kiếm tu (Lạc Kiếm Quyết). Lâm Thồn chỉ còn là model (`IDLE_MODELS`). */
 export const IDLE_PATHS = ['kiem_tu'] as const;
 export type IdlePathId = (typeof IDLE_PATHS)[number];
-/** Hướng tu đặc biệt (Tuyệt Thức Kiếm Tu, nhân vật Lâm Thồn): không chọn lúc tạo nhân vật; mở khóa từ cấp này, nhận qua `idle.path` giữ nguyên tiến trình (một chiều). */
-export const IDLE_SPECIAL_PATH = 'tuyet_thuc';
-export const IDLE_SPECIAL_UNLOCK_LEVEL = 30;
-/** Hướng tu vào Luận Đạo (PvP): hướng chọn lúc tạo nhân vật + hướng đặc biệt (chỉ người đã nhận ở cấp 30 trở lên). */
-export const IDLE_PVP_PATHS = [...IDLE_PATHS, IDLE_SPECIAL_PATH] as const;
-/** Đủ điều kiện nhận hướng đặc biệt (chưa nhận và đủ cấp). */
-export const specialPathReady = (st: Pick<IdleCharState, 'level' | 'path'>): boolean => st.path !== IDLE_SPECIAL_PATH && st.level >= IDLE_SPECIAL_UNLOCK_LEVEL;
+/**
+ * Model nhân vật (CHỈ hình, không đổi chiêu/chỉ số/Pháp Lệnh): `kiem_tu` = Kiếm tu nam/nữ theo giới lúc tạo nhân vật (`appearance.g`),
+ * `lam_thon` = Lâm Thồn, mở từ cấp `IDLE_LT_UNLOCK_LEVEL`. Đổi qua lại tự do bằng `idle.model` (server kiểm cấp).
+ */
+export const IDLE_MODELS = ['kiem_tu', 'lam_thon'] as const;
+export type IdleModelId = (typeof IDLE_MODELS)[number];
+export const IDLE_LT_MODEL = 'lam_thon' satisfies IdleModelId;
+export const IDLE_LT_UNLOCK_LEVEL = 30;
+export const isIdleModel = (v: unknown): v is IdleModelId => typeof v === 'string' && (IDLE_MODELS as readonly string[]).includes(v);
+/** Model đang dùng (không khai = Kiếm tu). */
+export const modelOf = (st: { model?: string }): IdleModelId => (st.model === IDLE_LT_MODEL ? IDLE_LT_MODEL : 'kiem_tu');
+/** Đủ cấp dùng model `m` (Kiếm tu luôn dùng được). */
+export const modelUnlocked = (level: number, m: IdleModelId): boolean => m !== IDLE_LT_MODEL || level >= IDLE_LT_UNLOCK_LEVEL;
 
 export const kmCost = (k: number): number => Math.ceil(KM_COST0 * Math.pow(KM_GROWTH, k));
 

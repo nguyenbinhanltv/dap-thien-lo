@@ -8,15 +8,5 @@
       { "skill": "skl_kiem_khi_tram", "shape": { "kind": "line", "len": 16, "half": 1.5, "speed": 30, "waves": 3, "gap": 0.15, "mul": 0.45, "knock": 6, "cap": 32 } },
       { "skill": "skl_van_kiem_quy_tong", "shape": { "kind": "drop", "range": 6, "radius": 20, "knock": 10, "cap": 300 } }
     ]
-  },
-  {
-    "path": "tuyet_thuc",
-    "skills": [
-      { "skill": "skl_ho_phong_hoan_vu", "shape": { "kind": "rain", "range": 8, "radius": 6, "ticks": 8, "every": 0.5, "mul": 1, "cap": 20 } },
-      { "skill": "skl_ngung_than_an", "shape": { "kind": "drop", "range": 8, "radius": 5, "knock": 3, "cap": 40 } },
-      { "skill": "skl_mai_hoa_phong_an", "shape": { "kind": "orbit", "radius": 3.5, "width": 0.9, "swords": 6, "spin": 5.4, "dur": 5, "every": 0.2, "entEvery": 5, "mul": 0.35, "knock": 3, "cap": 12 } },
-      { "skill": "skl_kiem_khi_tram", "shape": { "kind": "line", "len": 16, "half": 1.5, "speed": 30, "waves": 3, "gap": 0.15, "mul": 0.45, "knock": 6, "cap": 32 } },
-      { "skill": "skl_co_chi_tran_the", "shape": { "kind": "drop", "range": 6, "radius": 18, "knock": 10, "cap": 300 } }
-    ]
   }
 ]

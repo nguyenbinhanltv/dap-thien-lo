@@ -2,7 +2,7 @@ import { t } from '@dtl/content';
 import { I } from './common';
 import { TmArt, pathArtId } from './TmArt';
 
-/** Tab Nâng cấp / Tu Luyện: dòng thông tin hướng tu hiện tại (chọn hướng lúc tạo đã bỏ từ 01/12; chỉ còn nhận Lâm Thồn ở cấp 30). */
+/** Tab Nâng cấp / Tu Luyện: dòng thông tin hướng tu hiện tại (chỉ còn Kiếm tu; Lâm Thồn là hình nhân vật, đổi ở thẻ Hướng Tu). */
 export function PathLine({ path }: { path: string }) {
   return (
     <p className="idle-dim idle-pathline" data-testid="idle-pathline">

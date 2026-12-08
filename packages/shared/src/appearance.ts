@@ -1,4 +1,4 @@
-// Ngoại hình người chơi: chỉ còn giới tính chọn khi tạo nhân vật (Kiếm tu nam/nữ; Lâm Thồn là hướng riêng, chỉ nam).
+// Ngoại hình người chơi: chỉ còn giới tính chọn khi tạo nhân vật (Kiếm tu nam/nữ; Lâm Thồn là model riêng mở ở cấp 30, `IDLE_MODELS`, không phải giới).
 // Mỗi giới đúng một trang phục (model v4 `chr_v4_nam|nu`); không còn màu đạo bào, nhuộm, tóc hay tủ ngoại trang (01/12).
 // Dữ liệu (giới tính đang mở) nằm ở packages/content/data/appearance.json; ở đây chỉ có kiểu và luật kiểm hợp lệ dùng chung
 // cho server (quyết định, lưu DB) và client (màn tạo nhân vật, dựng model).
