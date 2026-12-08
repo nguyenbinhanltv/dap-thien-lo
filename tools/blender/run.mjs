@@ -53,88 +53,7 @@ const procedural = [
     source: 'anim/ual/ual1/Universal Animation Library[Standard]/Unreal-Godot/UAL1_Standard.glb',
     source2: 'anim/ual/ual2/Universal Animation Library 2[Standard]/Unreal-Godot/UAL2_Standard.glb',
   },
-  // Nhân vật v3 (N-0): lưới nguyên khối → xương UE5 Mannequin (chr_v3.py). `extra` = đối số thêm, `template` = UAL1 để lấy bộ xương mẫu.
-  // Lạc Kiếm Môn Phục v3b2: cùng model Tripo v3b, vạt 12 chuỗi lò xo (v3b giữ nguyên để so); phần còn lại ở client (`mannequin.ts`, cờ theo tiền tố `chr_v3b2`).
-  ...['nam', 'nu'].map((g) => ({
-    id: `chr_v3b2_lac_kiem_${g}`,
-    script: 'tools/blender/chr_v3.py',
-    source: `3d/nhan-vat/set_lac_kiem/tripo/raw_v3b_${g}.glb`,
-    template: 'anim/ual/ual1/Universal Animation Library[Standard]/Unreal-Godot/UAL1_Standard.glb',
-    extra: [
-      '--id',
-      `chr_v3b2_lac_kiem_${g}`,
-      '--auto',
-      '--height',
-      g === 'nam' ? '1.84' : '1.70',
-      '--springs',
-      'repo:tools/blender/skins/v3_lac_kiem_springs2.json',
-    ],
-  })),
-  // Lạc Kiếm Môn Phục v3b3: v3b2 + chuỗi lò xo `tassel` (dải đai dài + ngọc bội bên hông), Thân Pháp T6; asset MỚI, v3b2 giữ nguyên. Chọn bằng `?v3model=c`.
-  ...['nam', 'nu'].map((g) => ({
-    id: `chr_v3b3_lac_kiem_${g}`,
-    script: 'tools/blender/chr_v3.py',
-    source: `3d/nhan-vat/set_lac_kiem/tripo/raw_v3b_${g}.glb`,
-    template: 'anim/ual/ual1/Universal Animation Library[Standard]/Unreal-Godot/UAL1_Standard.glb',
-    extra: [
-      '--id',
-      `chr_v3b3_lac_kiem_${g}`,
-      '--auto',
-      '--height',
-      g === 'nam' ? '1.84' : '1.70',
-      '--springs',
-      'repo:tools/blender/skins/v3_lac_kiem_springs3.json',
-    ],
-  })),
-  {
-    id: 'chr_v3_varkessa_nu',
-    script: 'tools/blender/chr_v3.py',
-    source: '3d/skin/skin_varkessa/prep/rig_v01.glb',
-    template: 'anim/ual/ual1/Universal Animation Library[Standard]/Unreal-Godot/UAL1_Standard.glb',
-    extra: ['--id', 'chr_v3_varkessa_nu'],
-  },
-  {
-    id: 'chr_v3_duskrella_nu',
-    script: 'tools/blender/chr_v3.py',
-    source: '3d/skin/skin_duskrella/prep/rig_v01.glb',
-    template: 'anim/ual/ual1/Universal Animation Library[Standard]/Unreal-Godot/UAL1_Standard.glb',
-    extra: ['--id', 'chr_v3_duskrella_nu', '--height', '1.8'],
-  },
-  {
-    id: 'chr_v3_crimson_nam',
-    script: 'tools/blender/chr_v3.py',
-    source: '3d/skin/skin_crimson/prep/rig_v01.glb',
-    template: 'anim/ual/ual1/Universal Animation Library[Standard]/Unreal-Godot/UAL1_Standard.glb',
-    extra: ['--id', 'chr_v3_crimson_nam', '--height', '1.9'],
-  },
-  {
-    id: 'chr_v3_noxavyra_nu',
-    script: 'tools/blender/chr_v3.py',
-    source: '3d/skin/skin_noxavyra/prep/rig_v01.glb',
-    template: 'anim/ual/ual1/Universal Animation Library[Standard]/Unreal-Godot/UAL1_Standard.glb',
-    extra: ['--id', 'chr_v3_noxavyra_nu', '--height', '1.8'],
-  },
-  {
-    id: 'chr_v3_kings_demon_nu',
-    script: 'tools/blender/chr_v3.py',
-    source: '3d/skin/skin_kings_demon/prep/rig_v01.glb',
-    template: 'anim/ual/ual1/Universal Animation Library[Standard]/Unreal-Godot/UAL1_Standard.glb',
-    extra: ['--id', 'chr_v3_kings_demon_nu', '--height', '1.8'],
-  },
-  {
-    id: 'chr_v3_korvaden_nam',
-    script: 'tools/blender/chr_v3.py',
-    source: '3d/skin/skin_korvaden/prep/rig_v01.glb',
-    template: 'anim/ual/ual1/Universal Animation Library[Standard]/Unreal-Godot/UAL1_Standard.glb',
-    extra: ['--id', 'chr_v3_korvaden_nam', '--height', '2.0'],
-  },
-  {
-    id: 'chr_v3_shadow_wolf_nam',
-    script: 'tools/blender/chr_v3.py',
-    source: '3d/skin/skin_shadow_wolf/prep/rig_v01.glb',
-    template: 'anim/ual/ual1/Universal Animation Library[Standard]/Unreal-Godot/UAL1_Standard.glb',
-    extra: ['--id', 'chr_v3_shadow_wolf_nam', '--height', '1.9'],
-  },
+  // Quái/boss người dựng bằng chr_v3.py (lưới nguyên khối → xương UE5 Mannequin): `extra` = đối số thêm, `template` = UAL1 để lấy bộ xương mẫu.
   // Quái hai chân Dị Vực (DV-2 đợt 2): bản điêu khắc CC BY → `skin_prep.py --stage bake` (cấu hình tools/blender/skins/dv2_*.json) → lưới thấp
   // không xương `3d/quai/<id>/prep/bake.glb` (thư mục nguồn ngoài repo hoặc thư mục làm việc: `DTL_ASSET_SOURCE=<thư mục>`) → chr_v3.py đặt lên xương Mannequin.
   // Hai con không chữ A khai mốc `--landmarks` và vùng cứng `--bind` (vũ khí/khiên/áo choàng đi theo một xương).
@@ -547,7 +466,7 @@ const procedural = [
       'repo:tools/blender/skins/dv2_aetherion_wings.json',
     ],
   },
-  // Clip UAL giữ tên xương Mannequin, phát thẳng lên chr_v3_* (không chuyển clip).
+  // Clip UAL giữ tên xương Mannequin, phát thẳng lên quái/boss dựng bằng chr_v3.py (không chuyển clip).
   {
     id: 'anim_ual_native',
     script: 'tools/blender/anim_ual_native.py',

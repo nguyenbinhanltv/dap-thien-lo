@@ -1305,7 +1305,7 @@ a colossal broken stone statue head and shoulders about 7 meters tall half sunke
 | Tam giác (Polycount LOD0) | phụ kiện 2000/chi tiết |
 | Texture (base color / normal / ORM) | recolor theo bộ |
 | Xương | Có xương, **người**: Tripo rig biped; dùng chung clip `anim_human_base` (retarget theo tên xương, `game/character/animLib.ts`) |
-| Thư mục đích | `<DTL_ASSET_SOURCE>/3d/nhan-vat/set_liet_mach_kiem_y/` (`concept/`, `tripo/`) |
+| Thư mục đích | `<DTL_ASSET_SOURCE>/3d/nhan-vat/set_liet_mach_kiem_y/` (`concept/`, `tripo/`); 08/12 chuyển sang `luu-tru/nhan-vat/set_liet_mach_kiem_y/` |
 | Tripo | Không dựng trên Tripo (dùng recolor + phụ kiện thủ tục của hệ 3-4); ảnh chỉ để chốt màu và hình khối. |
 
 **Prompt Tripo (tiếng Anh):**
@@ -1316,7 +1316,7 @@ a sword cultivator outfit concept shown on a plain dummy figure, a long ochre-sa
 
 **Ghi chú pipeline:** Không dựng cả bộ trên Tripo: dùng pipeline recolor + phụ kiện thủ tục (`setAccessories.ts`). Ảnh chỉ để chốt bảng màu và hình khối phụ kiện.
 
-**Import:** Không import GLB. Tham chiếu cho `recolorSet` và `setAccessories.ts` (xem `docs/archive/set-accessories/README.md`).
+**Import:** Không import GLB. Tham chiếu cho `recolorSet` và `setAccessories.ts` (đã gỡ; ghi chép cũ: `git show 5dc9abcf:docs/archive/set-accessories/README.md`).
 
 ### `prop_ngung_dan_lo` · Ngưng Đan Lô
 
@@ -1380,7 +1380,7 @@ an ornate straight sword about 1.1 meters long, a pale ochre-gold blade with a t
 | Tam giác (Polycount LOD0) | phụ kiện 2000/chi tiết |
 | Texture (base color / normal / ORM) | recolor theo bộ |
 | Xương | Có xương, **người**: Tripo rig biped; dùng chung clip `anim_human_base` (retarget theo tên xương, `game/character/animLib.ts`) |
-| Thư mục đích | `<DTL_ASSET_SOURCE>/3d/nhan-vat/set_kinh_quang_kiem_y/` (`concept/`, `tripo/`) |
+| Thư mục đích | `<DTL_ASSET_SOURCE>/3d/nhan-vat/set_kinh_quang_kiem_y/` (`concept/`, `tripo/`); 08/12 chuyển sang `luu-tru/nhan-vat/set_kinh_quang_kiem_y/` |
 | Tripo | Không dựng trên Tripo (dùng recolor + phụ kiện thủ tục của hệ 3-4); ảnh chỉ để chốt màu và hình khối. |
 
 **Prompt Tripo (tiếng Anh):**
@@ -1391,7 +1391,7 @@ a sword cultivator outfit concept shown on a plain dummy figure, a long pale sil
 
 **Ghi chú pipeline:** Như trên.
 
-**Import:** Không import GLB. Tham chiếu cho `recolorSet` và `setAccessories.ts` (xem `docs/archive/set-accessories/README.md`).
+**Import:** Không import GLB. Tham chiếu cho `recolorSet` và `setAccessories.ts` (đã gỡ; ghi chép cũ: `git show 5dc9abcf:docs/archive/set-accessories/README.md`).
 
 ### `prop_anh_ngoc_kinh` · Anh Ngọc Kính
 
@@ -1455,7 +1455,7 @@ an elegant straight sword about 1.15 meters long, a polished pale silver mirror-
 | Tam giác (Polycount LOD0) | phụ kiện 2000/chi tiết |
 | Texture (base color / normal / ORM) | recolor theo bộ |
 | Xương | Có xương, **người**: Tripo rig biped; dùng chung clip `anim_human_base` (retarget theo tên xương, `game/character/animLib.ts`) |
-| Thư mục đích | `<DTL_ASSET_SOURCE>/3d/nhan-vat/set_tinh_khuyet_kiem_bao/` (`concept/`, `tripo/`) |
+| Thư mục đích | `<DTL_ASSET_SOURCE>/3d/nhan-vat/set_tinh_khuyet_kiem_bao/` (`concept/`, `tripo/`); 08/12 chuyển sang `luu-tru/nhan-vat/set_tinh_khuyet_kiem_bao/` |
 | Tripo | Không dựng trên Tripo (dùng recolor + phụ kiện thủ tục của hệ 3-4); ảnh chỉ để chốt màu và hình khối. |
 
 **Prompt Tripo (tiếng Anh):**
@@ -1466,7 +1466,7 @@ a sword cultivator outfit concept shown on a plain dummy figure, a long deep nav
 
 **Ghi chú pipeline:** Như trên.
 
-**Import:** Không import GLB. Tham chiếu cho `recolorSet` và `setAccessories.ts` (xem `docs/archive/set-accessories/README.md`).
+**Import:** Không import GLB. Tham chiếu cho `recolorSet` và `setAccessories.ts` (đã gỡ; ghi chép cũ: `git show 5dc9abcf:docs/archive/set-accessories/README.md`).
 
 ### `prop_than_nien_chau` · Thần Niệm Châu
 

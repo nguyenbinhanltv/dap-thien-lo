@@ -7,7 +7,7 @@
 //  - mọi model (Kiếm tu nam/nữ, Lâm Thồn) có CÙNG danh sách clip (08/12, pipeline kiểm), chỉ model khác: không đường lùi theo model;
 //  - chiêu, tuyệt chiêu, lướt, vào sân (rút kiếm theo mốc `swordAt`), thắng (tra kiếm) phát qua `playClip` (sân khấu: `idle/clipApi.ts`; bảng clip + clip mượn tạm: `skillClips.ts`);
 //  - một trang phục duy nhất mỗi giới (từ 01/12): không có bộ khác, tủ đồ hay nhuộm.
-// Quy trình đưa clip mới vào: docs/handbook/chr-v4.md.
+// Quy trình đưa clip mới vào: docs/handbook/nhan-vat.md.
 import * as THREE from 'three/webgpu';
 import { clone as cloneSkinned } from 'three/addons/utils/SkeletonUtils.js';
 import { type AssetCache, type AssetHandle, assets } from '../core/assets';
@@ -75,7 +75,7 @@ interface ClipMeta {
   swordDrawn?: boolean;
   /**
    * Clip xoay tại chỗ (T3 `move_turn_l/r`): số độ đã bỏ khỏi gốc khi dựng (+ = trái). Clip phát tại chỗ không quay thân; nơi phát muốn xoay thì tự quay gốc
-   * đúng chừng này (chưa dùng trong game, xem `docs/handbook/chr-v4.md` mục "Clip riêng T3").
+   * đúng chừng này (chưa dùng trong game, xem `docs/handbook/nhan-vat.md` mục "Bảng 37 clip").
    */
   turn?: number;
 }

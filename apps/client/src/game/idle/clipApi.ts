@@ -1,7 +1,7 @@
 // Gán clip chiến đấu nhân vật (toàn clip Tripo) cho sự kiện trận trên sân khấu idle (StageClipApi): `ult_van_kiem` cho tuyệt chiêu (mọi hướng tu, Lâm Thồn
 // từ 08/12), clip lướt riêng hoặc `move_dodge` cho chiêu lướt, clip `skill_*` theo bảng `character/skillClips.ts` cho chiêu khác,
 // vào sân / thắng (`cue_enter` / `cue_win`, clip riêng Kiếm tu T2 cùng tên, rút/tra kiếm theo mốc trong clip), hất ngã + đứng dậy (`react_knockdown` / `react_getup`) khi Ải Chủ đánh trúng nặng.
-// Bảng ánh xạ ở `character/idleClips.ts` (SSOT docs/handbook/chr-v4.md). Chỉ BỔ SUNG lên đường cũ (FxMsg/hit-react/chết): luôn trả false nên số/VFX/banner
+// Bảng ánh xạ ở `character/idleClips.ts` (SSOT docs/handbook/nhan-vat.md). Chỉ BỔ SUNG lên đường cũ (FxMsg/hit-react/chết): luôn trả false nên số/VFX/banner
 // vẫn chạy như trước; chạy SAU đường cũ để clip chiêu thay động tác dự phòng (`attack()`) mà FxMsg vừa gọi.
 import { METHOD_SKILLS, SKILLS } from '@dtl/content';
 import type { Cue } from './replay';

@@ -10,7 +10,7 @@ description: "Debug and profile Three.js browser games: blank canvases, HDR bloo
 - Project conventions WIN over this skill wherever they conflict (the original targets a single-file WebGLRenderer + GLSL game). The full list lives in one place: the section "Conventions for the third-party threejs-* skills" in `.claude/skills/tsl-shaders-vfx/SKILL.md`. Read it first.
 - In short: `WebGPURenderer` + TSL (never raw `ShaderMaterial`/GLSL; GLSL in `assets/vfx-kit/` is reference only, port it to TSL under `apps/client/src/render/vfx/`), project perf budget (under 300 draw calls, CPU under 8 ms/frame) replaces the original numbers, existing post stack in `render/post.ts` (no EffectComposer/UnrealBloomPass), red/orange only for enemy telegraphs, strings via i18n, server decides everything (VFX is display only), playtest always `?mute=1`.
 - Do not use `threejs-3d-generator`, `threejs-audio-generator`, `threejs-image-generator`, `probe_asset_credentials.sh` or anything that calls an external API or reads keys; references to `threejs-qa-release`, `threejs-gameplay-systems`, `threejs-game-director` map to the project skills `playtest`, `perf-budget`, `threejs-client`.
-- Measure with `pnpm shots idlestage --perf 1`, `idlestage --perf 1`; when diagnosing bloom NaN/black frames remember the project post stack is `render/post.ts`. Mixamo/Blender pitfall tables are reference only (the project uses the v4 Tripo characters, see `character-3d`).
+- Measure with `pnpm shots idlestage --perf 1`, `idlestage --perf 1`; when diagnosing bloom NaN/black frames remember the project post stack is `render/post.ts`. Mixamo/Blender pitfall tables are reference only (the project uses the Tripo player characters, see `character-3d`).
 
 # Three.js Debug Profiler
 
