@@ -1,6 +1,8 @@
+import { Document } from '@gltf-transform/core';
 import { describe, expect, it } from 'vitest';
-import { retargetFrame, pickMap } from './chr-v4.js';
-import { type Q, type Rig, qangle } from './chr-v4-math.js';
+import { TRIPO_FACE_DEG, yawQ } from './chr-tripo-facing.js';
+import { type Source, loadSource, retargetFrame, pickMap, samplePose } from './chr-v4.js';
+import { type Q, type Rig, type V, forward, qangle, qnorm, qrot } from './chr-v4-math.js';
 
 const s = Math.SQRT1_2;
 const rig = (hipQ: Q, hipT: [number, number, number]): Rig => ({
@@ -34,5 +36,66 @@ describe('pickMap retargetFrom', () => {
   it('clip thiếu ở giới này nhưng có retargetFrom → chỉ số -1; không có thì báo lỗi', () => {
     expect(pickMap({ clips: { a: { name: 'x', retargetFrom: 'nu' } } }, ['y'])).toEqual([['a', -1]]);
     expect(() => pickMap({ clips: { a: { name: 'x' } } }, ['y'])).toThrow();
+  });
+});
+
+/** Rig Tripo tối thiểu nhìn +X lúc nghỉ (như rig mới chưa nướng): BoneRoot xoay lệch → Hip → Arm → Hand; `bend` = kênh quay của Arm (null = đứng nghỉ). */
+const R0: Q = qnorm([-0.3, 0.2, 0.1, 0.9]);
+const ARM0: Q = qnorm([0.1, 0, 0.2, 0.97]);
+function tripoDoc(bend: Q | null): Document {
+  const doc = new Document();
+  const buf = doc.createBuffer();
+  const root = doc.createNode('BoneRoot').setRotation(R0).setTranslation([0.05, 0, 0.02]);
+  const hip = doc.createNode('Hip').setTranslation([0, 0.9, 0]);
+  const arm = doc.createNode('Arm').setTranslation([0.2, 0.4, 0]).setRotation(ARM0);
+  const hand = doc.createNode('Hand').setTranslation([0.3, 0, 0]);
+  root.addChild(hip);
+  hip.addChild(arm);
+  arm.addChild(hand);
+  doc.createScene().addChild(doc.createNode('Armature').addChild(root));
+  doc.createSkin().addJoint(root).addJoint(hip).addJoint(arm).addJoint(hand);
+  const anim = doc.createAnimation('clip');
+  const tin = doc.createAccessor().setArray(new Float32Array([0, 1])).setType('SCALAR').setBuffer(buf);
+  const ch = (node: typeof root, q: Q): void => {
+    const out = doc.createAccessor().setArray(new Float32Array([...q, ...q])).setType('VEC4').setBuffer(buf);
+    const s = doc.createAnimationSampler().setInput(tin).setOutput(out).setInterpolation('LINEAR');
+    anim.addSampler(s).addChannel(doc.createAnimationChannel().setTargetNode(node).setTargetPath('rotation').setSampler(s));
+  };
+  ch(root, R0); // Tripo luôn ghi kênh quay của xương gốc (khung CHƯA nướng)
+  ch(arm, bend ?? ARM0);
+  return doc;
+}
+/** Nguồn clip như `loadKtExtra`: nút của file clip theo tên xương, rig (và `yaw`) của rig nền. */
+const clipSource = (base: Source, clip: Document): Source => {
+  const byName = new Map(clip.getRoot().listNodes().map((n) => [n.getName(), n]));
+  return { doc: clip, joints: base.rig.names.map((n) => byName.get(n)!), rig: base.rig, ...(base.yaw ? { yaw: base.yaw } : {}) };
+};
+const worldPos = (r: Rig, f: { q: Q[]; hip: V }): V[] => forward(r, f.q, r.t.map((t, i) => (i === 1 ? f.hip : t))).Wp;
+
+describe('clip riêng Tripo trên rig đã nướng hướng nhìn (08/12)', () => {
+  it('clip đứng nghỉ (kênh = thế nghỉ chưa nướng) tái tạo ĐÚNG thế nghỉ đã nướng của rig đích', () => {
+    const base = loadSource(tripoDoc(null), TRIPO_FACE_DEG);
+    const target = loadSource(tripoDoc(null), TRIPO_FACE_DEG).rig;
+    const clip = tripoDoc(null);
+    const f = samplePose(clipSource(base, clip), clip.getRoot().listAnimations()[0]!, 0.5, 1);
+    f.q.forEach((q, i) => expect(qangle(q, base.rig.q[i]!)).toBeLessThan(1e-3));
+    const o = retargetFrame(base.rig, target, f, 1);
+    o.q.forEach((q, i) => expect(qangle(q, target.q[i]!)).toBeLessThan(1e-3));
+    o.hip.forEach((v, i) => expect(v).toBeCloseTo(target.t[1]![i]!, 5));
+  });
+  it('động tác gập tay: vị trí thế giới = clip gốc xoay đúng TRIPO_FACE_DEG quanh Y; nạp rig nền không nướng (lỗi cũ) thì sai trục', () => {
+    const bend = qnorm([0.5, 0.3, -0.2, 0.8]);
+    const clip = tripoDoc(bend);
+    const anim = clip.getRoot().listAnimations()[0]!;
+    // chuẩn: FK của clip trên rig CHƯA nướng, rồi xoay cả cảnh quanh Y
+    const raw = loadSource(tripoDoc(null));
+    const ref = worldPos(raw.rig, samplePose(clipSource(raw, clip), anim, 0.5, 1)).map((p) => qrot(yawQ(TRIPO_FACE_DEG), p));
+    const target = loadSource(tripoDoc(null), TRIPO_FACE_DEG).rig;
+    const fixed = loadSource(tripoDoc(null), TRIPO_FACE_DEG);
+    const got = worldPos(target, retargetFrame(fixed.rig, target, samplePose(clipSource(fixed, clip), anim, 0.5, 1), 1));
+    got.forEach((p, i) => p.forEach((v, k) => expect(v).toBeCloseTo(ref[i]![k]!, 4)));
+    // trước 08/12: rig nền nạp không nướng → lệch quay tính trong khung lệch 90°, bàn tay ra chỗ khác
+    const bug = worldPos(target, retargetFrame(raw.rig, target, samplePose(clipSource(raw, clip), anim, 0.5, 1), 1));
+    expect(Math.hypot(...[0, 1, 2].map((k) => bug[3]![k]! - ref[3]![k]!))).toBeGreaterThan(0.05);
   });
 });
