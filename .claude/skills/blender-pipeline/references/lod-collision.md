@@ -4,7 +4,7 @@ Ideas adapted from `lod-pipeline`, `asset-optimization` and `collision-proxy` (b
 
 ## LOD
 
-LODs are **not** built by hand in Blender: `tools/asset-pipeline/src/optimize.ts` creates LOD1/LOD2 with `simplify` using `lods[].ratio` and `maxTriangles` of the class in `assets/budgets.json` (e.g. `player_v3_hi`: LOD1 ≤ 24,000, LOD2 ≤ 8,000). The modeller's job is to make LOD0 **easy to simplify**:
+LODs are **not** built by hand in Blender: `tools/asset-pipeline/src/optimize.ts` creates LOD1/LOD2 with `simplify` using `lods[].ratio` and `maxTriangles` of the class in `assets/budgets.json` (e.g. `boss_mq`). The modeller's job is to make LOD0 **easy to simplify**:
 
 - **Protect the silhouette before discussing triangle counts.** Remove excess detail at the source (hidden inner faces, tiny bevels, screws/greeble smaller than a few cm out of view) instead of hoping `simplify` picks right.
 - After optimising, **rotate 360° against LOD0** (asset viewer `viewer=asset`, or `pnpm shots asset --ids <id>`): if the object loses identity at the LOD switch distance, fix the source or set a different `budgetClass`/ratio; do not just squeeze harder.

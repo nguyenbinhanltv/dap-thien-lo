@@ -4,7 +4,7 @@
 #
 # (run.mjs gọi tự động: job `ual` ở danh sách `procedural`). Việc làm:
 #   1. Nạp UAL1 (armature chính), UAL2 (chỉ lấy action: cùng bộ 65 xương UE5 Mannequin nên cùng tên kênh).
-#   2. Đổi tên xương sang quy ước Mixamo (`mixamorig_*`, cùng bộ với chr_v2 / chr_kiem_tu) để client retarget theo tên
+#   2. Đổi tên xương sang quy ước Mixamo (`mixamorig_*`, cùng quy ước với rig Mixamo) để client retarget theo tên
 #      (apps/client/src/game/character/animLib.ts). Bỏ mesh/skin, xương lá (`*_04_leaf`, `ball_leaf`), kênh scale.
 #   3. Xoay Z-up: UAL đặt xương `root` xoay -90° quanh X và độ cao hông nằm ở trục Z của root. Blender nhập và xuất lại theo
 #      quy ước glTF Y-up nên cây xương xuất ra đã đứng đúng; `retargetClips` còn đo độ cao hông trong không gian thế giới.

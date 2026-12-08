@@ -27,7 +27,7 @@ Giới hạn art bible mục 6 (LOD0 tam giác / texture): quái thường 5–1
 | 3 | Quái đặc trưng ba bản đồ | 12 |
 | 4 | Cỏ rừng mới (thay bụi nhọn sẫm, G7) và cỏ ba bản đồ | 4 |
 | 5 | Cây, đá, kiến trúc, prop môi trường ba bản đồ | 15 |
-| 6 | Trang bị, kiếm, pháp bảo, bộ trang bị bậc mới | 9 |
+| 6 | Trang bị, kiếm, pháp bảo | 6 |
 
 
 ---
@@ -1291,32 +1291,7 @@ a colossal broken stone statue head and shoulders about 7 meters tall half sunke
 
 ---
 
-## Ưu tiên 6 · Trang bị, kiếm, pháp bảo, bộ trang bị bậc mới
-
-### `set_liet_mach_kiem_y` · Liệt Mạch Kiếm Y (bộ kiếm tu bậc 2)
-
-*(ảnh đã gỡ khỏi repo: set_liet_mach_kiem_y)*
-
-| | |
-| --- | --- |
-| Vai trò | Tham chiếu bộ trang bị bậc 2: màu, phụ kiện |
-| Bản đồ | Đoạn Mạch Cổ Cốc (E-2) |
-| Kích thước trong game | người cao 1,75 m |
-| Tam giác (Polycount LOD0) | phụ kiện 2000/chi tiết |
-| Texture (base color / normal / ORM) | recolor theo bộ |
-| Xương | Có xương, **người**: Tripo rig biped; dùng chung clip `anim_human_base` (retarget theo tên xương, `game/character/animLib.ts`) |
-| Thư mục đích | `<DTL_ASSET_SOURCE>/3d/nhan-vat/set_liet_mach_kiem_y/` (`concept/`, `tripo/`); 08/12 chuyển sang `luu-tru/nhan-vat/set_liet_mach_kiem_y/` |
-| Tripo | Không dựng trên Tripo (dùng recolor + phụ kiện thủ tục của hệ 3-4); ảnh chỉ để chốt màu và hình khối. |
-
-**Prompt Tripo (tiếng Anh):**
-
-```text
-a sword cultivator outfit concept shown on a plain dummy figure, a long ochre-sand and ivory robe with dark brown sash, a bronze shoulder guard on one shoulder, bronze bracers, tall boots with jade-green stitch lines, a small jade charm at the belt, full body front view. outfit concept reference only.
-```
-
-**Ghi chú pipeline:** Không dựng cả bộ trên Tripo: dùng pipeline recolor + phụ kiện thủ tục (`setAccessories.ts`). Ảnh chỉ để chốt bảng màu và hình khối phụ kiện.
-
-**Import:** Không import GLB. Tham chiếu cho `recolorSet` và `setAccessories.ts` (đã gỡ; ghi chép cũ: `git show 5dc9abcf:docs/archive/set-accessories/README.md`).
+## Ưu tiên 6 · Trang bị, kiếm, pháp bảo
 
 ### `prop_ngung_dan_lo` · Ngưng Đan Lô
 
@@ -1368,31 +1343,6 @@ an ornate straight sword about 1.1 meters long, a pale ochre-gold blade with a t
 
 **Import:** `prop/prop_kiem_liet_mach/tripo/raw_v01.glb` (dựng hình), `lowpoly_v01.glb` (nếu Retopo), `rig_v01.glb` (nếu có xương) → `assets/source/prop/prop_kiem_liet_mach/meta.json` (`import.kind: "tripo"`, `import.source`, `size`, `yaw`, `post: (không)`) → `pnpm assets:build` → `pnpm assets:validate` (ngân sách tam giác/texture) → khai báo trong `assets/budgets.json`/lớp ngân sách `weapon`.
 
-### `set_kinh_quang_kiem_y` · Kính Quang Kiếm Y (bộ kiếm tu bậc 3)
-
-*(ảnh đã gỡ khỏi repo: set_kinh_quang_kiem_y)*
-
-| | |
-| --- | --- |
-| Vai trò | Tham chiếu bộ trang bị bậc 3 |
-| Bản đồ | Vân Hải Phù Đảo (E-3) |
-| Kích thước trong game | người cao 1,75 m |
-| Tam giác (Polycount LOD0) | phụ kiện 2000/chi tiết |
-| Texture (base color / normal / ORM) | recolor theo bộ |
-| Xương | Có xương, **người**: Tripo rig biped; dùng chung clip `anim_human_base` (retarget theo tên xương, `game/character/animLib.ts`) |
-| Thư mục đích | `<DTL_ASSET_SOURCE>/3d/nhan-vat/set_kinh_quang_kiem_y/` (`concept/`, `tripo/`); 08/12 chuyển sang `luu-tru/nhan-vat/set_kinh_quang_kiem_y/` |
-| Tripo | Không dựng trên Tripo (dùng recolor + phụ kiện thủ tục của hệ 3-4); ảnh chỉ để chốt màu và hình khối. |
-
-**Prompt Tripo (tiếng Anh):**
-
-```text
-a sword cultivator outfit concept shown on a plain dummy figure, a long pale silver-white robe with pale blue trim and long flowing sleeves, a thin silver mirror-shard shoulder piece, silver bracers, light boots with pale blue stitch, a small mirror charm at the belt, full body front view. outfit concept reference only.
-```
-
-**Ghi chú pipeline:** Như trên.
-
-**Import:** Không import GLB. Tham chiếu cho `recolorSet` và `setAccessories.ts` (đã gỡ; ghi chép cũ: `git show 5dc9abcf:docs/archive/set-accessories/README.md`).
-
 ### `prop_anh_ngoc_kinh` · Anh Ngọc Kính
 
 *(ảnh đã gỡ khỏi repo: prop_anh_ngoc_kinh)*
@@ -1442,31 +1392,6 @@ an elegant straight sword about 1.15 meters long, a polished pale silver mirror-
 **Ghi chú pipeline:** Cùng quy trình với kiếm hiện có (`prop_kiem_han_quang`).
 
 **Import:** `prop/prop_kiem_kinh_quang/tripo/raw_v01.glb` (dựng hình), `lowpoly_v01.glb` (nếu Retopo), `rig_v01.glb` (nếu có xương) → `assets/source/prop/prop_kiem_kinh_quang/meta.json` (`import.kind: "tripo"`, `import.source`, `size`, `yaw`, `post: (không)`) → `pnpm assets:build` → `pnpm assets:validate` (ngân sách tam giác/texture) → khai báo trong `assets/budgets.json`/lớp ngân sách `weapon`.
-
-### `set_tinh_khuyet_kiem_bao` · Tinh Khuyết Kiếm Bào (bộ kiếm tu bậc 4)
-
-*(ảnh đã gỡ khỏi repo: set_tinh_khuyet_kiem_bao)*
-
-| | |
-| --- | --- |
-| Vai trò | Tham chiếu bộ trang bị bậc 4 |
-| Bản đồ | Thiên Khuyết Cổ Thành (E-4) |
-| Kích thước trong game | người cao 1,75 m |
-| Tam giác (Polycount LOD0) | phụ kiện 2000/chi tiết |
-| Texture (base color / normal / ORM) | recolor theo bộ |
-| Xương | Có xương, **người**: Tripo rig biped; dùng chung clip `anim_human_base` (retarget theo tên xương, `game/character/animLib.ts`) |
-| Thư mục đích | `<DTL_ASSET_SOURCE>/3d/nhan-vat/set_tinh_khuyet_kiem_bao/` (`concept/`, `tripo/`); 08/12 chuyển sang `luu-tru/nhan-vat/set_tinh_khuyet_kiem_bao/` |
-| Tripo | Không dựng trên Tripo (dùng recolor + phụ kiện thủ tục của hệ 3-4); ảnh chỉ để chốt màu và hình khối. |
-
-**Prompt Tripo (tiếng Anh):**
-
-```text
-a sword cultivator outfit concept shown on a plain dummy figure, a long deep navy robe with fine pale gold star-chart embroidery, a gold-bronze crescent shoulder guard, dark gloved bracers with gold inlay, dark boots, a small star pendant at the belt, full body front view. outfit concept reference only.
-```
-
-**Ghi chú pipeline:** Như trên.
-
-**Import:** Không import GLB. Tham chiếu cho `recolorSet` và `setAccessories.ts` (đã gỡ; ghi chép cũ: `git show 5dc9abcf:docs/archive/set-accessories/README.md`).
 
 ### `prop_than_nien_chau` · Thần Niệm Châu
 

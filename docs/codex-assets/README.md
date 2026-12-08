@@ -13,4 +13,4 @@ Kiểm kê: `audit.md`. Sinh: `node tools/codex-assets/gen.mjs <icons|portraits|
 
 ## E-0 Concept asset cho Tripo
 
-Nhóm `concepts` (`node tools/codex-assets/gen.mjs concepts [id…]`, chủ thể là object trong `tools/codex-assets/concepts.json`): 59 ảnh concept 3:2 (tinh anh, boss, quái, cỏ, prop môi trường, kiếm/pháp bảo, bộ trang bị bậc mới) cho người dùng dựng trên Tripo web. `node tools/codex-assets/concepts-doc.mjs [--html <file>]` dựng lại `docs/ASSET_CONCEPTS.md` (và bản HTML). Ảnh nén WebP: `docs/asset-concepts/`. Chi tiết: `docs/ASSET_CONCEPTS.md`, thiết kế: `docs/EXPANSION_DESIGN.md`.
+Nhóm `concepts` (`node tools/codex-assets/gen.mjs concepts [id…]`, chủ thể là object trong `tools/codex-assets/concepts.json`): 56 ảnh concept 3:2 (tinh anh, boss, quái, cỏ, prop môi trường, kiếm/pháp bảo) cho người dùng dựng trên Tripo web. `node tools/codex-assets/concepts-doc.mjs [--html <file>]` dựng lại `docs/ASSET_CONCEPTS.md` (và bản HTML). Ảnh nén WebP: `docs/asset-concepts/`. Chi tiết: `docs/ASSET_CONCEPTS.md`, thiết kế: `docs/EXPANSION_DESIGN.md`.

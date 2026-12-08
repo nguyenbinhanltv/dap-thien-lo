@@ -1,5 +1,5 @@
-# Nhân vật v3 (N-0): một GLB nhân vật NGUYÊN KHỐI tư thế chữ A (thân + áo + đầu + tóc, có mặt) → nhân vật có bộ xương
-# UE5 Mannequin của UAL (CC0) để clip UAL phát TRỰC TIẾP, không chuyển clip lúc chạy.
+# Dựng xương Mannequin cho QUÁI/BOSS hình người (tên file giữ từ thời nhân vật v3): một GLB NGUYÊN KHỐI tư thế chữ A → model có bộ xương
+# UE5 Mannequin của UAL (CC0) để clip UAL phát TRỰC TIẾP, không chuyển clip lúc chạy. Nhân vật người chơi không dùng script này (docs/handbook/nhan-vat.md).
 #
 # Dùng:
 #   blender -b --factory-startup --python tools/blender/chr_v3.py -- <vào.glb> <ra.glb> --id <tên> --template <UAL1_Standard.glb>
@@ -7,7 +7,7 @@
 #       [--tex 2048] [--scale <hệ số>]
 #
 # Đầu vào có hai kiểu:
-#   - GLB đã có xương tên Mixamo (`mixamorig:`/`mixamorig_`; skin Varkessa `rig_v01.glb`, thân v2 `chr_v2_*`): mốc lấy từ xương, trọng số
+#   - GLB đã có xương tên Mixamo (`mixamorig:`/`mixamorig_`; ví dụ model Sketchfab đã qua `skin_prep.py`): mốc lấy từ xương, trọng số
 #     lấy từ nhóm đỉnh có sẵn ("chép trọng số bền"), vùng thiếu thì theo khoảng cách tới đoạn xương.
 #   - GLB Tripo không xương (chữ A): đưa `--landmarks` (cùng khuôn `import.autoRig.joints` của biped_autorig.py: Hips, Spine, Spine1,
 #     Spine2, Neck, Head, HeadTop, Left/RightShoulder|Arm|ForeArm|Hand|HandEnd|UpLeg|Leg|Foot|ToeBase|ToeEnd, mét, hệ Blender), trọng số theo
@@ -53,10 +53,6 @@ TEXMAX = int(opt('--tex', 2048))
 SHEET = opt('--sheet')
 REPORT = opt('--report')
 SPRINGS = opt('--springs')
-C2_ON = '--c2' in argv  # NV3-B C2: tách lưới voan/váy/chân + thân dưới áo + xương phụ voan (tools/blender/chr_v3_c2.py)
-C2_CFG = None
-if C2_ON and SPRINGS:
-    C2_CFG = SPRINGS  # cấu hình khối "c2" nằm trong file springs của bộ
 WINGS = opt('--wings')  # cánh (DV-2 đợt 4): JSON {parent, region:{min,max} (nửa +X, tọa độ lưới NGUỒN), chains:[{name, pts:[[x,y,z]…]}]}, tự lấy đối xứng nửa -X
 NO_EXPORT = '--no-export' in argv
 BIND = opt('--bind')  # quái dị vực (DV-2 đợt 2): JSON {binds:[{box:{min,max}, bone|blend:[[z,bone],[z,bone]]|drop:[xương…]}]} ép vùng cứng (vũ khí, khiên, áo choàng) theo một xương, tọa độ lưới NGUỒN
@@ -1153,8 +1149,6 @@ if SPRINGS:
         if np.count_nonzero(row) > 4:
             row[row < np.sort(row)[-4]] = 0
         row /= row.sum()
-if C2_ON:
-    exec(compile(open(os.path.join(os.path.dirname(os.path.abspath(__file__)), 'chr_v3_c2.py'), encoding='utf-8').read(), 'chr_v3_c2.py', 'exec'), globals())
 bpy.ops.object.mode_set(mode='OBJECT')
 REP['bones'] = len(ARM.data.bones)
 REP['spring_bones'] = n_spring
