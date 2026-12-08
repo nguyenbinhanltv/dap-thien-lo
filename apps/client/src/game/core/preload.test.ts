@@ -24,8 +24,8 @@ describe('prefetchWorldAssets (M6-1)', () => {
     prefetchWorldAssets(cache, false);
     expect(viewer).toEqual([[2048, 2088]]);
     const ids = calls.map(([id]) => id);
-    expect(ids).toContain('chr_v4_nam_lp'); // model v4 theo giới
-    expect(ids).toContain('anim_tripo_v4_nam_lp'); // thư viện clip riêng của nhân vật v4
+    expect(ids).toContain('chr_kiem_tu_nam'); // model v4 theo giới
+    expect(ids).toContain('anim_kiem_tu_nam'); // thư viện clip riêng của nhân vật v4
     expect(ids).toContain('anim_human_base'); // thư viện clip cũ: chỉ còn NPC cần
     expect(ids).toContain('prop_kiem_thanh_phong'); // kiếm mặc định
     expect(ids).toContain('mon_soi_xam');
@@ -42,17 +42,17 @@ describe('prefetchWorldAssets (M6-1)', () => {
     expect(ids.some((id) => id.startsWith('boss_'))).toBe(false);
     const byRank = [...calls].sort((a, b) => rank(a[1], viewer[0]!) - rank(b[1], viewer[0]!)).map(([id]) => id);
     expect(byRank).toEqual([
-      'chr_v4_nam_lp',
-      'anim_tripo_v4_nam_lp',
+      'chr_kiem_tu_nam',
+      'anim_kiem_tu_nam',
       'prop_kiem_thanh_phong',
       'anim_human_base',
       ...monsters,
       'prop_phi_kiem',
     ]);
-    expect(calls.find(([id]) => id === 'chr_v4_nam_lp')![1].priority).toBe(PREFETCH_PRIORITY.player);
+    expect(calls.find(([id]) => id === 'chr_kiem_tu_nam')![1].priority).toBe(PREFETCH_PRIORITY.player);
     // Gói clip Tripo không còn nằm trên đường tải của nhân vật mình.
     expect(calls.find(([id]) => id === 'anim_human_base')![1].priority).toBe(PREFETCH_PRIORITY.monster);
-    expect(ids.some((id) => /^chr_(kiem_tu|v2)_|^anim_human_(k3|ual)$|^set_/.test(id))).toBe(false);
+    expect(ids.some((id) => /^chr_v2_|^chr_v4_|^anim_tripo_|^anim_human_(k3|ual)$|^set_/.test(id))).toBe(false);
   });
 
   it('?models=legacy thì không tải model nhân vật/quái', () => {
@@ -67,8 +67,8 @@ describe('prefetchWorldAssets theo giới tính', () => {
     const f = fakeCache();
     prefetchWorldAssets(f.cache, false, 'f');
     const ids = f.calls.map(([id]) => id);
-    expect(ids).toContain('chr_v4_nu_lp');
-    expect(ids).toContain('anim_tripo_v4_nu_lp');
-    expect(ids).not.toContain('chr_v4_nam_lp');
+    expect(ids).toContain('chr_kiem_tu_nu');
+    expect(ids).toContain('anim_kiem_tu_nu');
+    expect(ids).not.toContain('chr_kiem_tu_nam');
   });
 });

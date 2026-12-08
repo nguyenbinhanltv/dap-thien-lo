@@ -10,7 +10,7 @@
     "texture": 2048
   },
   "license": {
-    "source": "Tripo Studio MCP (multiview HD v3.1, texture 2K, từ turnaround Codex phương án A của nhân vật gốc Lâm Thồn, duyệt 01/12), rig Tripo biped 78 xương; dựng bằng tools/asset-pipeline/src/chr-tripo-model.ts (xoay về +Z, giảm lưới về 24k; nguồn 3d/nhan-vat/chr_lam_thon/tripo/rig_v02.glb)",
+    "source": "Tripo Studio MCP (multiview HD v3.1 giới hạn 5000 mặt, từ turnaround low-poly A-pose Lâm Thồn do Codex vẽ, duyệt 01/12), rig Tripo biped 78 xương; model Lâm Thồn duy nhất; dựng bằng chr-tripo-model.ts qua `pnpm chr:build` (nguồn 3d/nhan-vat/chr_lam_thon/tripo/rig_lp.glb). Tên không số phiên bản từ 08/12 (trước đó `chr_lam_thon_lp`).",
     "owner": "dự án",
     "date": "2026-12-01"
   }

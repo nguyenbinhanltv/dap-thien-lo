@@ -1,4 +1,4 @@
-// Nhân vật v4 (Tripo, `?chr=v4`): hai model Tripo 78 xương do người dùng sinh (nam `chr_v4_nam`, nữ `chr_v4_nu`) + thư viện clip chung `anim_tripo_v4`.
+// Nhân vật người chơi (Tripo 78 xương): Kiếm tu nam `chr_kiem_tu_nam`, nữ `chr_kiem_tu_nu`, Lâm Thồn `chr_lam_thon`, mỗi model một thư viện clip `anim_<cùng tên>`.
 // Dựng bằng cùng bộ máy với người chơi dạng `SkinnedPlayer` (clip nền theo `ClipMap`, kiếm lưng/tay, vệt kiếm). MỌI animation là clip Tripo (07/12: đã gỡ
 // pose IK `pose_*`, bộ kt `?animx` và dữ liệu packages/content/data/poses):
 //  - clip nền (đứng, thủ thế, đi, chạy, trúng đòn, chết, lướt) từ thư viện Tripo, tên `<nhóm>_<tên>` (08/12); clip riêng của model (Kiếm tu: `base_idle`, `react_hit`,
@@ -38,19 +38,19 @@ import CLIP_INFO from './tripoV4Clips.json';
 const log = logger('models');
 
 /**
- * Khóa người chơi v4: `lp` = Kiếm tu nam low-poly (MẶC ĐỊNH), `m` = bản thường (`?chr=hi`), `flp` = Kiếm tu nữ low-poly (MẶC ĐỊNH cho nữ), `f` = nữ bản thường (`?chr=hi`), `ltlp` = Lâm Thồn low-poly (MẶC ĐỊNH),
- * `lt` = Lâm Thồn bản thường (`?chr=hi`; hướng Tuyệt Thức Kiếm Tu). Mỗi khóa một model + thư viện clip riêng (rig Tripo mỗi lần khác khung quay), không có bộ trang phục.
+ * Khóa người chơi v4: `lp` = Kiếm tu nam, `flp` = Kiếm tu nữ, `ltlp` = Lâm Thồn. Mỗi khóa một model + thư viện clip riêng (rig Tripo mỗi lần khác khung quay),
+ * không có bộ trang phục. 08/12 bỏ bản chi tiết `?chr=hi`: `m`, `f`, `lt` chỉ còn là bí danh của `lp`, `flp`, `ltlp` (cùng asset; bước C gỡ hẳn).
  */
 export type V4Key = 'm' | 'f' | 'lt' | 'lp' | 'ltlp' | 'flp';
-export const V4_MODELS = { m: 'chr_v4_nam', f: 'chr_v4_nu', lt: 'chr_lam_thon', lp: 'chr_v4_nam_lp', ltlp: 'chr_lam_thon_lp', flp: 'chr_v4_nu_lp' } as const;
+export const V4_MODELS = { m: 'chr_kiem_tu_nam', f: 'chr_kiem_tu_nu', lt: 'chr_lam_thon', lp: 'chr_kiem_tu_nam', ltlp: 'chr_lam_thon', flp: 'chr_kiem_tu_nu' } as const;
 /** Thư viện clip riêng từng giới (khung quay xương nam/nữ khác nhau nên không dùng chéo). */
-export const V4_LIBS = { m: 'anim_tripo_v4_nam', f: 'anim_tripo_v4_nu', lt: 'anim_tripo_lt', lp: 'anim_tripo_v4_nam_lp', ltlp: 'anim_tripo_lt_lp', flp: 'anim_tripo_v4_nu_lp' } as const;
+export const V4_LIBS = { m: 'anim_kiem_tu_nam', f: 'anim_kiem_tu_nu', lt: 'anim_lam_thon', lp: 'anim_kiem_tu_nam', ltlp: 'anim_lam_thon', flp: 'anim_kiem_tu_nu' } as const;
 /**
- * Khóa v4 của model THỰC SỰ được nạp cho giới `g` (`'m'` | `'f'` | `'lt'`): low-poly mặc định, `?chr=hi` bản thường.
+ * Khóa v4 của model THỰC SỰ được nạp cho giới `g` (`'m'` | `'f'` | `'lt'`; `?chr=hi` đã bỏ 08/12, rơi về mặc định).
  * Mọi chỗ đọc số đo clip (`clipsOf`, `idleClipTiming`) phải đi qua hàm này để hitAt khớp rig đang hiển thị.
  */
 export function v4KeyOf(g: string): V4Key {
-  return g === 'f' ? (FLAGS.chrHi ? 'f' : 'flp') : g === 'lt' ? (FLAGS.chrHi ? 'lt' : 'ltlp') : FLAGS.chrHi ? 'm' : 'lp';
+  return g === 'f' ? 'flp' : g === 'lt' ? 'ltlp' : 'lp';
 }
 /** Chiều cao hiển thị (m) theo giới: model gốc cao ~0,98 nên `SkinnedCharacter` phóng theo tỉ lệ này. */
 export const V4_HEIGHT = { m: 1.78, f: 1.68, lt: 1.78, lp: 1.78, ltlp: 1.78, flp: 1.68 } as const;
@@ -80,7 +80,7 @@ interface ClipMeta {
    */
   turn?: number;
 }
-const CLIPS_BY = { m: CLIP_INFO.clips.nam, f: CLIP_INFO.clips.nu, lt: CLIP_INFO.clips.lt, lp: CLIP_INFO.clips.lp, ltlp: CLIP_INFO.clips.ltlp, flp: CLIP_INFO.clips.nulp } as unknown as Record<V4Key, Record<string, ClipMeta>>;
+const CLIPS_BY = { m: CLIP_INFO.clips.lp, f: CLIP_INFO.clips.nulp, lt: CLIP_INFO.clips.ltlp, lp: CLIP_INFO.clips.lp, ltlp: CLIP_INFO.clips.ltlp, flp: CLIP_INFO.clips.nulp } as unknown as Record<V4Key, Record<string, ClipMeta>>;
 /** Số đo clip theo giới (hitAt, refSpeed, số bước chân). */
 export const clipsOf = (g: V4Key): Record<string, ClipMeta> => CLIPS_BY[g];
 export const CLIPS = CLIPS_BY.m;
@@ -222,8 +222,8 @@ export function templateOf(handle: AssetHandle, lib: AssetHandle, g: V4Key): Tem
     m.roughness = Math.max(m.roughness, 0.8);
     // Áo trắng ngà của Tripo (albedo ~0,85) bị nắng + rim + hero light thổi cháy; hạ về mức như áo v3.
     m.color.multiplyScalar(V4_ALBEDO);
-    // Bản low-poly (mặc định): đổ bóng phẳng theo mặt để ra mảng phẳng, cạnh rõ như concept low-poly (ít mặt nên rẻ).
-    if (g === 'lp' || g === 'ltlp' || g === 'flp') m.flatShading = true;
+    // Mọi model đều low-poly (08/12 bỏ bản chi tiết; `m`/`f`/`lt` là bí danh): đổ bóng phẳng theo mặt để ra mảng phẳng, cạnh rõ như concept low-poly.
+    m.flatShading = true;
     rimLight(m);
     // Nhân vật người chơi hiển thị chất liệu Tripo gốc dưới ánh sáng sân khấu thường: KHÔNG tô bậc kiểu mực (`toonBands`), không viền mực.
     // `markVfxMask` giữ nguyên: nó chỉ loại vật liệu khỏi bút Kuwahara của hậu kỳ để thân không bị nhòe cọ.

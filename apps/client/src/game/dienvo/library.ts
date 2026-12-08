@@ -136,10 +136,10 @@ function skillTree(): LibGroup[] {
   });
 }
 
-/** Thư viện clip Tripo đang hiển thị của nhân vật (low-poly mặc định, `?chr=hi` bản thường; khớp `v4KeyOf` của tripoV4.ts). */
+/** Thư viện clip Tripo của nhân vật (khớp `v4KeyOf` của tripoV4.ts; `?chr=hi` đã bỏ 08/12). */
 const CLIP_LIB: Record<DvPath, () => keyof typeof CLIP_INFO.clips> = {
-  kiem_tu: () => (FLAGS.chrHi ? 'nam' : 'lp'),
-  lam_thon: () => (FLAGS.chrHi ? 'lt' : 'ltlp'),
+  kiem_tu: () => 'lp',
+  lam_thon: () => 'ltlp',
 };
 
 export function clipNamesOf(p: DvPath): { name: string; dur: number; loop: boolean }[] {

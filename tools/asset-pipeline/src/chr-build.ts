@@ -1,9 +1,11 @@
-// Nhân vật v4 (Tripo, bộ xương 78 xương kiểu Tripo): dựng GLB thô cho pipeline từ hai file người dùng sinh trên Tripo.
-//   pnpm --filter @dtl/asset-pipeline run chr-v4            → assets/build/raw/{chr_v4_nam,chr_v4_nu,anim_tripo_v4_nam,anim_tripo_v4_nu}.glb
-//   pnpm --filter @dtl/asset-pipeline run chr-v4 -- --list  → liệt kê clip khác nhau (gộp bản trùng bit) và gợi ý ánh xạ theo tiền tố prompt
-// Sau đó: pnpm assets:optimize --only chr_v4_nam (nu, anim_tripo_v4_nam, anim_tripo_v4_nu), pnpm assets:push.
-// Nguồn: <DTL_ASSET_SOURCE>/3d/nhan-vat/chr_v4_{nam,nu}/tripo/rig_v02.glb (mỗi giới một file có rig + clip riêng); ánh xạ clip theo TÊN
-// trong tools/asset-pipeline/data/chr-v4-clips.json. Xem docs/handbook/chr-v4.md.
+// Nhân vật người chơi (Tripo, bộ xương 78 xương kiểu Tripo): dựng GLB thô (model + thư viện clip) của ba nhân vật.
+//   pnpm chr:build            → assets/build/raw/{chr_kiem_tu_nam,chr_kiem_tu_nu,chr_lam_thon,anim_kiem_tu_nam,anim_kiem_tu_nu,anim_lam_thon}.glb
+//                               + apps/client/src/game/character/tripoV4Clips.json (model do chr-tripo-model.ts dựng, gọi chung ở đây)
+//   pnpm chr:build -- --list  → liệt kê clip khác nhau của rig nguồn clip (gộp bản trùng bit) và gợi ý ánh xạ theo tiền tố prompt
+// Sau đó: pnpm assets:optimize --only <id> (từng id trên), pnpm assets:push.
+// Nguồn: <DTL_ASSET_SOURCE>/3d/nhan-vat/{chr_kiem_tu_nam,chr_kiem_tu_nu,chr_lam_thon}/tripo/rig_lp.glb; clip chung từ `chr_kiem_tu_nam/tripo/rig_v04.glb`
+// (`NAM_DONOR`), ánh xạ clip theo TÊN trong tools/asset-pipeline/data/chr-v4-clips.json. Xem docs/handbook/chr-v4.md.
+// 08/12: tên asset không còn số phiên bản (`chr_v4_nam_lp` → `chr_kiem_tu_nam`…), bỏ bản chi tiết `?chr=hi` (nhóm `nam`, `nu`, `lt`).
 //
 // Mỗi giới: model (bỏ clip, giữ lưới + skin gốc) và thư viện clip riêng: cây xương trần + clip chọn lọc đặt tên theo clip game, lấy mẫu lại
 // (30 fps), chỉ quay (+ dịch của Hip), bỏ track trùng thế nghỉ, khép vòng cho clip lặp, extras {loop, fps, hitAt, refSpeed}. Không dùng clip
@@ -17,6 +19,7 @@ import { ALL_EXTENSIONS } from '@gltf-transform/extensions';
 import { MeshoptDecoder } from 'meshoptimizer';
 import { ROOT } from './config.js';
 import { TRIPO_FACE_DEG, bakeFacing, yawQ } from './chr-tripo-facing.js';
+import { TRIPO_MODELS, buildTripoModel } from './chr-tripo-model.js';
 import { type Q, type V, type Rig, forward, qangle, qinv, qmul, qnorm, qrot, qslerp, vlerp, vsub } from './chr-v4-math.js';
 
 /** Mở đầu prompt Tripo → tên clip game (gợi ý khi `--list`; chỉ clip game còn dùng, 07/12 gỡ nhóm không chế độ nào phát). */
@@ -63,17 +66,17 @@ export const HIT_CLIPS = new Set([
   'skill_phan_anh',
 ]);
 /*
- * Lâm Thồn (`lt`, `ltlp`; 08/12): dùng ĐÚNG bộ clip của Kiếm tu nam (clip chung + mọi clip riêng `KT_EXTRA_CLIPS`, kể cả mốc đổi kiếm), retarget từ
+ * Lâm Thồn (`ltlp`; 08/12): dùng ĐÚNG bộ clip của Kiếm tu nam (clip chung + mọi clip riêng `KT_EXTRA_CLIPS`, kể cả mốc đổi kiếm), retarget từ
  * rig nam lp `KT_RIG` sang rig Lâm Thồn; chỉ model khác. Thôi xuất clip riêng cũ của Lâm Thồn (`ult_co_chi` = `co_chi.glb`; trước đó `fly_hover`,
- * `tam_anh`): file nguồn trong `3d/nhan-vat/chr_lam_thon/tripo/clips/` giữ nguyên. `clipPlan` + kiểm cuối `buildChrV4` (`clipSetErrors`): mọi thư
+ * `tam_anh`): file nguồn trong `3d/nhan-vat/chr_lam_thon/tripo/clips/` giữ nguyên. `clipPlan` + kiểm cuối `buildChr` (`clipSetErrors`): mọi thư
  * viện (Lâm Thồn và Kiếm tu nữ) có đúng danh sách clip của thư viện Kiếm tu nam lp.
  */
 /**
  * Clip Tripo riêng của Kiếm tu (nhóm `lp`): Tripo text_to_motion + retarget thẳng lên rig `rig_lp.glb` (cùng rig với model, khung chưa xoay hướng nên retarget
- * sang rig đã `bakeFacing`), ở `3d/nhan-vat/chr_v4_nam/tripo/clips/<file>` (tên file nguồn giữ như lúc tải, không theo tên clip game). `from`/`to`: cắt đoạn
+ * sang rig đã `bakeFacing`), ở `3d/nhan-vat/chr_kiem_tu_nam/tripo/clips/<file>` (tên file nguồn giữ như lúc tải, không theo tên clip game). `from`/`to`: cắt đoạn
  * (giây); `from` âm = giữ khung đầu thêm |from| giây (đẩy khung trúng về `hitAt` của chiêu khi Tripo ra đòn sớm); `noRoot`: bỏ chuyển dịch ngang của Hip;
  * `hitMin`: chỉ tìm khung trúng từ giây này (theo trục đã cắt) khi clip có nhiều đỉnh tốc độ tay gần bằng nhau.
- * Xuất sang `lp`, `nam` (hi) và hai nhóm nữ `nu`/`nulp` (retarget theo góc thế giới; nhóm nữ giữ clip nữ cùng tên nếu có); `lpOnly`: chỉ nhóm `lp`.
+ * Xuất sang `lp`, Lâm Thồn `ltlp` và nhóm nữ `nulp` (retarget theo góc thế giới; nhóm nữ giữ clip nữ cùng tên nếu có); `lpOnly`: chỉ nhóm `LP_GROUPS`.
  * Clip P1 (08/12): cắt sao cho khung trúng đo = `hitAt` chiêu ± 1/30 s, độ dài = độ dài đích (+1 khung). 08/12 bỏ `kt_idle.glb` (lỗi; file nguồn giữ
  * nguyên): đứng nghỉ dùng thế thủ `base_guard` cho tới khi có `base_idle` mới.
  * `atk_2`, `skill_phi_kiem_truy_hon` dùng bản v03 (08/12, prompt ngắn): `atk_2_v03.glb` giơ kiếm qua đầu + bước dài rồi quét ngang (đỉnh tay phải 0,83 s),
@@ -83,7 +86,7 @@ export const HIT_CLIPS = new Set([
  * (giữ độ dài) để `hitAt` lại trùng chiêu ± 1/30 s.
  * Đợt T2 (08/12): 10 chiêu P2 (cắt như P1; `hitMax`: chỉ tìm khung trúng TRƯỚC giây này, cho clip nhiều nhát mà nhát chiêu căn vào không phải nhát nhanh nhất)
  * và năm vai nền/phản ứng/sân khấu MANG CÙNG TÊN clip chung (`base_idle`, `react_hit`, `react_death`, `cue_enter`, `cue_win`): thư viện Kiếm tu bỏ clip chung
- * cùng tên (`buildChrV4`, không có hai animation trùng tên). `base_guard` GIỮ clip chung cũ (thế chuẩn của cổng G-khớp; bản T2 dáng quyền anh, không retarget).
+ * cùng tên (`buildChr`, không có hai animation trùng tên). `base_guard` GIỮ clip chung cũ (thế chuẩn của cổng G-khớp; bản T2 dáng quyền anh, không retarget).
  * Đợt T3 (08/12, docs/handbook/chr-v4.md mục "Clip riêng T3"): `skill_phan_anh`, cặp `react_knockdown` / `react_getup` (thay clip chung cùng tên, bỏ
  * `reverse`), ba clip chạy lặp `move_run_back` / `move_strafe_l` / `move_strafe_r` và hai clip quay tại chỗ `move_turn_l` / `move_turn_r`. Trường mới:
  * `rate` (lấy mẫu nguồn nhanh `rate` lần: clip chạy ngang Tripo bước ngắn, nhịp 1 chỉ ~1 đơn vị/s nên nén để nhịp phát ở 6 m/s không vượt trần 2,2);
@@ -169,10 +172,10 @@ export const KT_SWORD_CUES: Record<string, { at: number; drawn: boolean }> = {
   cue_enter: { at: 0.25, drawn: true },
   cue_win: { at: 1.6, drawn: false },
 };
-export const KT_RIG = '3d/nhan-vat/chr_v4_nam/tripo/rig_lp.glb';
+export const KT_RIG = '3d/nhan-vat/chr_kiem_tu_nam/tripo/rig_lp.glb';
 /**
- * Clip riêng của Kiếm tu nữ: Tripo text_to_motion + retarget lên rig nữ low-poly `NU_RIG`, ở `3d/nhan-vat/chr_v4_nu/tripo/clips/<file>`; nếu có thì dùng
- * cho cả hai nhóm nữ (`nulp`, `nu`), THAY clip chung CÙNG TÊN (cùng vai) của thư viện VÀ clip riêng Kiếm tu cùng tên (`KT_EXTRA_CLIPS`). 08/12: người dùng
+ * Clip riêng của Kiếm tu nữ: Tripo text_to_motion + retarget lên rig nữ low-poly `NU_RIG`, ở `3d/nhan-vat/chr_kiem_tu_nu/tripo/clips/<file>`; nếu có thì dùng
+ * cho nhóm nữ `nulp`, THAY clip chung CÙNG TÊN (cùng vai) của thư viện VÀ clip riêng Kiếm tu cùng tên (`KT_EXTRA_CLIPS`). 08/12: người dùng
  * thấy 6 clip nữ riêng cũ lỗi, nên `base_guard`, `base_walk` dùng clip chung như nam và `react_hit`, `react_death`, `cue_enter`, `cue_win` dùng clip riêng
  * Kiếm tu (T2) retarget từ rig nam lp. File nguồn cũ (`kt_idle_combat.glb`, `walk.glb`, `kt_hit_l.glb`, `kt_death.glb`, `kt_enter.glb`, `kt_win.glb`;
  * `kt_run.glb`, `kt_idle.glb` thôi xuất trước đó) giữ nguyên trong thư mục nguồn; khai báo cũ xem lịch sử của file này.
@@ -181,7 +184,7 @@ export const KT_RIG = '3d/nhan-vat/chr_v4_nam/tripo/rig_lp.glb';
 export const NU_EXTRA_CLIPS: Record<string, KtClip> = {
   base_idle: { file: 'kt_base_idle_nu.glb' },
 };
-export const NU_RIG = '3d/nhan-vat/chr_v4_nu/tripo/rig_lp.glb';
+export const NU_RIG = '3d/nhan-vat/chr_kiem_tu_nu/tripo/rig_lp.glb';
 /**
  * Clip mà khung trúng lấy theo tay nhanh nhất trong hai tay (còn lại: chỉ tay phải): đỉnh là tay trái. Phi Kiếm Truy Hồn, Kiếm Đan, Trận Kiếm (kiếm chỉ
  * tay trái); Hộ Thể, Hồi Nguyên, Ngự Kiếm Trận (T2: cử chỉ tay trái là nhịp chính, tay phải cầm kiếm gần như đứng yên).
@@ -409,22 +412,21 @@ export function rigPath(srcRoot: string, dir: string): string {
   return path.join(d, hit ?? 'rig_v02.glb');
 }
 
-/** Rig v4 nam cũ (51 clip Tripo do người dùng sinh): nguồn clip cho mọi rig Tripo mới (nam 01/12, lp, Lâm Thồn), retarget theo quay thế giới. */
+/** Rig v4 nam cũ (51 clip Tripo do người dùng sinh, ở `chr_kiem_tu_nam/tripo/`): nguồn clip chung cho mọi rig Tripo (Kiếm tu nam/nữ, Lâm Thồn), retarget theo quay thế giới. */
 export const NAM_DONOR = 'rig_v04.glb';
 /** Nhóm model người chơi dựng thư viện clip: khóa → file rig (tương đối `3d/nhan-vat`), góc xoay Y về +Z, thư viện clip và khóa số đo trong tripoV4Clips.json. */
 export const GROUPS = {
-  nam: { file: 'chr_v4_nam/tripo/rig_v05.glb', face: TRIPO_FACE_DEG, lib: 'anim_tripo_v4_nam', retarget: true },
-  lp: { file: 'chr_v4_nam/tripo/rig_lp.glb', face: TRIPO_FACE_DEG, lib: 'anim_tripo_v4_nam_lp', retarget: true },
-  lt: { file: 'chr_lam_thon/tripo/rig_v02.glb', face: TRIPO_FACE_DEG, lib: 'anim_tripo_lt', retarget: true },
-  ltlp: { file: 'chr_lam_thon/tripo/rig_lp.glb', face: TRIPO_FACE_DEG, lib: 'anim_tripo_lt_lp', retarget: true },
-  // Kiếm tu nữ low-poly (02/12): rig Tripo 78 xương cùng tên với nam lp; clip retarget từ rig nam như `lp`, gồm cả clip Tripo riêng Kiếm tu (`KT_EXTRA_CLIPS`).
-  nulp: { file: 'chr_v4_nu/tripo/rig_lp.glb', face: TRIPO_FACE_DEG, lib: 'anim_tripo_v4_nu_lp', retarget: true },
-  // Kiếm tu nữ bản thường (`?chr=hi`, 02/12): HD v3.1 từ cùng concept với nữ lp, thay rig v03 cũ; clip như `nulp`.
-  nu: { file: 'chr_v4_nu/tripo/rig_hd.glb', face: TRIPO_FACE_DEG, lib: 'anim_tripo_v4_nu', retarget: true },
+  // Kiếm tu nam (model low-poly ~4,9k tam giác)
+  lp: { file: 'chr_kiem_tu_nam/tripo/rig_lp.glb', face: TRIPO_FACE_DEG, lib: 'anim_kiem_tu_nam', retarget: true },
+  // Lâm Thồn (low-poly ~5k): cùng bộ clip Kiếm tu nam
+  ltlp: { file: 'chr_lam_thon/tripo/rig_lp.glb', face: TRIPO_FACE_DEG, lib: 'anim_lam_thon', retarget: true },
+  // Kiếm tu nữ (low-poly, 02/12): rig Tripo 78 xương cùng tên với nam; clip retarget từ rig nam như `lp`, gồm cả clip Tripo riêng Kiếm tu (`KT_EXTRA_CLIPS`).
+  nulp: { file: 'chr_kiem_tu_nu/tripo/rig_lp.glb', face: TRIPO_FACE_DEG, lib: 'anim_kiem_tu_nu', retarget: true },
+  // 08/12 bỏ bản chi tiết `?chr=hi` (nhóm `nam` rig_v05, `nu` rig_hd, `lt` rig_v02; file nguồn giữ nguyên). Khóa nhóm còn lại giữ tên cũ (khóa trong tripoV4Clips.json).
 } as const;
 
 async function loadKtExtra(io: NodeIO, srcRoot: string, game: string, base: Source, nu = false): Promise<{ source: Source; anim: import('@gltf-transform/core').Animation }> {
-  const doc = await io.read(path.join(srcRoot, '3d/nhan-vat', nu ? 'chr_v4_nu' : 'chr_v4_nam', 'tripo/clips', (nu ? NU_EXTRA_CLIPS : KT_EXTRA_CLIPS)[game]!.file));
+  const doc = await io.read(path.join(srcRoot, '3d/nhan-vat', nu ? 'chr_kiem_tu_nu' : 'chr_kiem_tu_nam', 'tripo/clips', (nu ? NU_EXTRA_CLIPS : KT_EXTRA_CLIPS)[game]!.file));
   const byName = new Map(doc.getRoot().listNodes().map((n) => [n.getName(), n]));
   const joints = base.rig.names.map((n) => byName.get(n) as GNode);
   const miss = base.rig.names.filter((_, i) => !joints[i]);
@@ -446,7 +448,7 @@ const LP_GROUPS: ReadonlySet<GroupKey> = new Set(['lp', 'ltlp']);
  */
 export function clipPlan(g: GroupKey, clipsFile: ClipsFile): Array<[string, number]> {
   const cfile: ClipsFile = { ...clipsFile, clips: Object.fromEntries(Object.entries(clipsFile.clips).map(([k, v]) => [k, { ...v, retargetFrom: 'nam' as const }])) };
-  const own = g === 'nu' || g === 'nulp' ? new Set(Object.keys(NU_EXTRA_CLIPS)) : new Set<string>();
+  const own = g === 'nulp' ? new Set(Object.keys(NU_EXTRA_CLIPS)) : new Set<string>();
   const ktOwn = new Set(Object.entries(KT_EXTRA_CLIPS).filter(([k, v]) => !own.has(k) && (LP_GROUPS.has(g) || !v.lpOnly)).map(([k]) => k));
   const chosen = pickMap(cfile, []).filter(([k]) => !own.has(k) && !ktOwn.has(k));
   for (const k of ktOwn) chosen.push([k, -3]);
@@ -479,7 +481,7 @@ export interface BuildResult {
   report: string[];
 }
 
-export async function buildChrV4(opts: { srcRoot: string; outDir: string; clipsPath: string; infoPath?: string; list?: boolean }): Promise<BuildResult> {
+export async function buildChr(opts: { srcRoot: string; outDir: string; clipsPath: string; infoPath?: string; list?: boolean }): Promise<BuildResult> {
   const io = new NodeIO().registerExtensions(ALL_EXTENSIONS).registerDependencies({ 'meshopt.decoder': MeshoptDecoder }); // rig/clip Tripo có thể nén meshopt
   await MeshoptDecoder.ready;
   const report: string[] = [];
@@ -488,15 +490,15 @@ export async function buildChrV4(opts: { srcRoot: string; outDir: string; clipsP
   fs.mkdirSync(opts.outDir, { recursive: true });
   // Mọi nhóm: rig Tripo bake xoay về +Z, clip retarget từ rig v4 nam cũ (`NAM_DONOR`) + clip riêng (Tu Tiên nam, Lâm Thồn, nữ).
   const have = (k: keyof typeof GROUPS): boolean => fs.existsSync(path.join(opts.srcRoot, '3d/nhan-vat', GROUPS[k].file));
-  const donorFile = path.join(opts.srcRoot, '3d/nhan-vat/chr_v4_nam/tripo', NAM_DONOR);
+  const donorFile = path.join(opts.srcRoot, '3d/nhan-vat/chr_kiem_tu_nam/tripo', NAM_DONOR);
   const sets: Partial<Record<GroupKey, string[]>> = {};
-  for (const g of (['nam', 'lp', 'lt', 'ltlp', 'nulp', 'nu'] as const).filter(have)) {
+  for (const g of (['lp', 'ltlp', 'nulp'] as const).filter(have)) {
     const G = GROUPS[g];
-    const nu = g === 'nu' || g === 'nulp'; // Kiếm tu nữ: thêm clip riêng `NU_EXTRA_CLIPS`
+    const nu = g === 'nulp'; // Kiếm tu nữ: thêm clip riêng `NU_EXTRA_CLIPS`
     const src0 = loadSource(await io.read(path.join(opts.srcRoot, '3d/nhan-vat', G.file)), G.face);
     const anims: import('@gltf-transform/core').Animation[] = [];
     if (opts.list) {
-      if (g !== 'nam') continue;
+      if (g !== 'lp') continue;
       const lister = loadSource(await io.read(donorFile));
       const la = lister.doc.getRoot().listAnimations();
       const groups = new Map<string, number[]>();
@@ -710,26 +712,29 @@ export async function buildChrV4(opts: { srcRoot: string; outDir: string; clipsP
   const bad = opts.list ? [] : clipSetErrors(sets);
   if (bad.length) throw new Error(`danh sách clip giữa các thư viện lệch nhau:\n${bad.join('\n')}`);
   if (opts.infoPath && !opts.list)
-    fs.writeFileSync(opts.infoPath, JSON.stringify({ _doc: 'Sinh bởi tools/asset-pipeline/src/chr-v4.ts, đừng sửa tay. hitAt/refSpeed ở tỉ lệ model gốc (cao ~0,98 m).', clips: infoAll }, null, 2) + '\n');
+    fs.writeFileSync(opts.infoPath, JSON.stringify({ _doc: 'Sinh bởi tools/asset-pipeline/src/chr-build.ts, đừng sửa tay. hitAt/refSpeed ở tỉ lệ model gốc (cao ~0,98 m).', clips: infoAll }, null, 2) + '\n');
   return { report };
 }
 
 export function findSourceRoot(): string {
   const c = [process.env.DTL_ASSET_SOURCE, path.resolve(ROOT, '../dtl-asset-source')].filter(Boolean) as string[];
-  const hit = c.find((p) => fs.existsSync(path.join(p, '3d/nhan-vat/chr_v4_nam/tripo/rig_v02.glb')));
-  if (!hit) throw new Error('không thấy thư mục nguồn chứa 3d/nhan-vat/chr_v4_nam/tripo/rig_v02.glb (đặt DTL_ASSET_SOURCE)');
+  const hit = c.find((p) => fs.existsSync(path.join(p, '3d/nhan-vat/chr_kiem_tu_nam/tripo/rig_lp.glb')));
+  if (!hit) throw new Error('không thấy thư mục nguồn chứa 3d/nhan-vat/chr_kiem_tu_nam/tripo/rig_lp.glb (đặt DTL_ASSET_SOURCE)');
   return hit;
 }
 
 const isMain = !!process.argv[1] && import.meta.url === pathToFileURL(path.resolve(process.argv[1])).href;
 if (isMain) {
   const list = process.argv.includes('--list');
-  const r = await buildChrV4({
-    srcRoot: findSourceRoot(),
+  const srcRoot = findSourceRoot();
+  // model trước (chr-tripo-model.ts: xoay +Z cùng góc `bakeFacing` với thư viện clip), rồi thư viện clip
+  if (!list) for (const m of TRIPO_MODELS) console.log('[chr-build] ' + (await buildTripoModel(srcRoot, m, path.join(ROOT, 'assets/build/raw'))));
+  const r = await buildChr({
+    srcRoot,
     outDir: path.join(ROOT, 'assets/build/raw'),
     clipsPath: path.join(ROOT, 'tools/asset-pipeline/data/chr-v4-clips.json'),
     infoPath: path.join(ROOT, 'apps/client/src/game/character/tripoV4Clips.json'),
     list,
   });
-  console.log(r.report.map((l) => '[chr-v4] ' + l).join('\n'));
+  console.log(r.report.map((l) => '[chr-build] ' + l).join('\n'));
 }

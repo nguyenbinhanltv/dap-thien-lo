@@ -1,0 +1,13 @@
+{
+  "$schema": "../../../meta.schema.json",
+  "id": "anim_lam_thon",
+  "type": "anim",
+  "budgetClass": "anim",
+  "itemId": null,
+  "status": "animated",
+  "license": {
+    "source": "Thư viện clip của Lâm Thồn (chr_lam_thon): đúng bộ clip Kiếm tu nam retarget sang rig Lâm Thồn (08/12), dựng bằng chr-build.ts (`pnpm chr:build`). Tên không số phiên bản từ 08/12 (trước đó `anim_tripo_lt_lp`).",
+    "owner": "dự án",
+    "date": "2026-12-01"
+  }
+}

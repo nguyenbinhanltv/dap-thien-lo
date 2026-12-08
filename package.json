@@ -32,6 +32,7 @@
     "bench:load": "pnpm --filter @dtl/perf load",
     "assets:build": "pnpm --filter @dtl/asset-pipeline run build",
     "assets:optimize": "pnpm --filter @dtl/asset-pipeline run optimize",
+    "chr:build": "pnpm --filter @dtl/asset-pipeline run chr-build",
     "shots": "pnpm --filter @dtl/perf run shots --",
     "check:black": "pnpm --filter @dtl/perf run check:black",
     "assets:terrain": "pnpm --filter @dtl/asset-pipeline exec tsx src/terrain-textures.ts",

@@ -61,10 +61,10 @@ describe('bản VFX AAA (mặc định BẬT từ 01/12)', () => {
 });
 
 
-describe('cờ ?chr (low-poly mặc định, ?chr=hi bản thường)', () => {
-  it('chỉ =hi bật chrHi; mặc định, =lp và giá trị lạ giữ low-poly', () => {
+describe('cờ ?chr (bản chi tiết ?chr=hi đã bỏ 08/12)', () => {
+  it('mọi giá trị, kể cả =hi, giữ model mặc định', () => {
     expect(readFlags('').chrHi).toBe(false);
-    expect(readFlags('?chr=hi').chrHi).toBe(true);
+    expect(readFlags('?chr=hi').chrHi).toBe(false);
     expect(readFlags('?chr=lp').chrHi).toBe(false);
     expect(readFlags('?chr=v4').chrHi).toBe(false);
     expect(FLAG_DOCS.chr?.scope).toBe('diag');
