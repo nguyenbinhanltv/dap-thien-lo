@@ -348,12 +348,12 @@ export default {
         const l = await pg.evaluate(() => ({ paused: window.__dienvo!.time.paused, ...window.__dienvo!.anim.lineup() }));
         const off = l.models.filter((m) => Math.abs(m.tA - l.t) > 1 / 30 + 1e-6);
         if (!l.paused) all.push('clip ba model: bấm mốc không Dừng');
-        if (Math.abs(l.t - 0.7) > 1 / 30) all.push(`clip ba model: mốc trúng ở ${l.t.toFixed(3)} s (dữ liệu attack 0,7 s)`);
+        if (Math.abs(l.t - 0.7) > 1 / 30) all.push(`clip ba model: mốc trúng ở ${l.t.toFixed(3)} s (dữ liệu atk_old_1 0,7 s)`);
         if (off.length) all.push(`clip ba model: model lệch mốc ${JSON.stringify(off)}`);
         console.log(
-          `  clip ba model: attack mốc trúng ${l.t.toFixed(3)} s, mốc từng model ${l.models.map((m) => `${m.g}=${m.tA.toFixed(3)}`).join(' ')}`,
+          `  clip ba model: atk_old_1 mốc trúng ${l.t.toFixed(3)} s, mốc từng model ${l.models.map((m) => `${m.g}=${m.tA.toFixed(3)}`).join(' ')}`,
         );
-      } else all.push('clip ba model: Thanh thời gian không có mốc trúng của attack');
+      } else all.push('clip ba model: Thanh thời gian không có mốc trúng của atk_old_1');
       await shoot('anim3', from);
       const from2 = all.length;
       await pg.evaluate(() => window.__dienvo!.anim.pickClip('base_run', 'kiem_tu'));
@@ -366,8 +366,8 @@ export default {
       const feet = await pg.evaluate(() =>
         window.__dienvo!.anim.marks().map((m) => ({ g: m.g, n: m.a.filter((x) => x.kind === 'foot' && x.src === 'infer').length })),
       );
-      console.log(`  clip ba model: run mốc chạm đất (suy) ${feet.map((f) => `${f.g}=${f.n}`).join(' ')}`);
-      if (feet.length !== 3 || feet.some((f) => f.n < 2)) all.push(`clip ba model: run thiếu mốc chạm đất ${JSON.stringify(feet)}`);
+      console.log(`  clip ba model: base_run mốc chạm đất (suy) ${feet.map((f) => `${f.g}=${f.n}`).join(' ')}`);
+      if (feet.length !== 3 || feet.some((f) => f.n < 2)) all.push(`clip ba model: base_run thiếu mốc chạm đất ${JSON.stringify(feet)}`);
       await pg.evaluate(() => window.__dienvo!.time.setPaused(false));
       await wait(600);
       await shoot('anim-run', from2);
