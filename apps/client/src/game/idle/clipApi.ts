@@ -1,6 +1,6 @@
 // Gán clip chiến đấu v4 (toàn clip Tripo) cho sự kiện trận trên sân khấu idle (StageClipApi): `ult_van_kiem` (thiếu thì `ult_old`) cho tuyệt chiêu
 // Kiếm tu, `move_dodge` cho chiêu lướt, clip riêng `skill_*` của chiêu hoặc clip đòn MƯỢN TẠM cho chiêu chưa có clip riêng (`character/skillClips.ts`),
-// vào sân / thắng (`cue_enter` / `cue_win`, clip riêng của nữ cùng tên), hất ngã + đứng dậy (`react_knockdown` / `react_getup`) khi Ải Chủ đánh trúng nặng.
+// vào sân / thắng (`cue_enter` / `cue_win`, clip riêng Kiếm tu T2 cùng tên, rút/tra kiếm theo mốc trong clip), hất ngã + đứng dậy (`react_knockdown` / `react_getup`) khi Ải Chủ đánh trúng nặng.
 // Bảng ánh xạ ở `character/idleClips.ts` (SSOT docs/handbook/chr-v4.md). Chỉ BỔ SUNG lên đường cũ (FxMsg/hit-react/chết): luôn trả false nên số/VFX/banner
 // vẫn chạy như trước; chạy SAU đường cũ để clip chiêu thay động tác dự phòng (`attack()`) mà FxMsg vừa gọi.
 import { METHOD_SKILLS, SKILLS } from '@dtl/content';
@@ -38,7 +38,7 @@ export interface CastClip {
 
 /**
  * Clip mà cue `cast` của người chơi phát qua `playClip` (dùng chung với `hordeFeelFx` để biết động tác chiêu dài bao lâu, #C61): tuyệt chiêu → clip
- * riêng của hướng, lướt → `move_dodge`, chiêu khác → clip mượn tạm (`SKILL_CLIP_BORROW`). Model `g` thiếu clip trong bảng thì chọn sẵn clip thay theo
+ * riêng của hướng, lướt → clip riêng nếu bảng có (Kiếm Ảnh Bộ, Nghịch Kiếm) không thì `move_dodge`, chiêu khác → clip mượn tạm (`SKILL_CLIP_BORROW`). Model `g` thiếu clip trong bảng thì chọn sẵn clip thay theo
  * `tripoV4Clips.json` (không đợi `playClip` báo lỗi), nên nhịp và thời lượng luôn tính đúng clip sẽ phát.
  */
 export function castClipOf(skill: string, school: IdleSchool, g: V4Key, ult: boolean): CastClip | null {
@@ -92,7 +92,7 @@ export function makeStageClips(env: ClipEnv): StageClipApi {
           break;
         }
         case 'spawn': {
-          // vào sân: `cue_enter` (Kiếm tu nữ: clip riêng cùng tên); đang chạy thì model bỏ clip (#C58, clip phụ). Lâm Thồn chưa phát (lỗi đã biết, để sau).
+          // vào sân: `cue_enter` (clip riêng Kiếm tu T2, rút kiếm theo mốc); đang chạy thì model bỏ clip (#C58, clip phụ). Lâm Thồn chưa phát (lỗi đã biết, để sau).
           if (!env.isPlayer(c.idx) || (env.pathOf(c.idx) ?? 'kiem_tu') !== 'kiem_tu') break;
           const plan = idleClipFor({ t: 'enter' }, 'kiem_tu');
           const m = model(c.idx);

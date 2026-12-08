@@ -27,13 +27,15 @@ describe('danh mục clip (dữ liệu)', () => {
     }
   });
 
-  it('vai trò khớp đường game: đứng nghỉ = thế thủ base_guard (08/12 bỏ idle/kt_idle); đòn thường atk_* (Lâm Thồn atk_old_*)', () => {
+  it('vai trò khớp đường game: đứng nghỉ Kiếm tu = base_idle riêng (T2 08/12), Lâm Thồn = thế thủ base_guard; đòn thường atk_* (Lâm Thồn atk_old_*)', () => {
     const m = by('m');
     const lt = by('lt');
     for (const x of [m, lt, by('f')]) {
       expect(x.get('base_guard')).toMatchObject({ cat: 'base', unused: false });
-      for (const c of ['idle', 'kt_idle', 'base_idle']) expect(x.get(c), c).toBeUndefined();
+      for (const c of ['idle', 'kt_idle']) expect(x.get(c), c).toBeUndefined();
     }
+    for (const x of [m, by('f')]) expect(x.get('base_idle')).toMatchObject({ cat: 'base', src: 'tripo_own', loop: true, unused: false });
+    expect(lt.get('base_idle')).toBeUndefined();
     expect(m.get('base_walk')).toMatchObject({ cat: 'base', src: 'tripo' });
     expect(m.get('base_run')).toMatchObject({ cat: 'base', src: 'tripo', unused: false });
     for (const c of ['atk_1', 'atk_2', 'atk_3']) {
@@ -57,11 +59,12 @@ describe('danh mục clip (dữ liệu)', () => {
     }
     expect(m.get('move_dodge')).toMatchObject({ cat: 'react', unused: false });
     for (const c of ['cue_enter', 'cue_win', 'react_stun', 'react_knockdown', 'react_getup']) expect(m.get(c), c).toMatchObject({ unused: false });
-    expect(m.get('cue_enter')).toMatchObject({ cat: 'stage', src: 'tripo' });
+    expect(m.get('cue_enter')).toMatchObject({ cat: 'stage', src: 'tripo_own' });
   });
 
-  it('chiêu chưa có clip riêng: chỗ dùng ghi "mượn tạm", clip vẫn ở nhóm vai chính (atk_old_1 ở Đòn thường)', () => {
-    for (const g of LAB_MODELS) {
+  it('chiêu chưa có clip riêng: chỗ dùng ghi "mượn tạm", clip vẫn ở nhóm vai chính (Lâm Thồn atk_old_1); Kiếm tu (T2 08/12) không còn chiêu idle mượn', () => {
+    for (const g of ['m', 'f'] as const) for (const e of clipCatalog(g)) expect(e.uses.some((u) => u.borrow), `${g}:${e.name}`).toBe(false);
+    for (const g of ['lt'] as const) {
       const e = by(g).get('atk_old_1')!;
       const borrowed = e.uses.filter((u) => u.borrow);
       expect(borrowed.length, g).toBeGreaterThan(0);
@@ -71,14 +74,15 @@ describe('danh mục clip (dữ liệu)', () => {
     }
   });
 
-  it('Kiếm tu nữ (08/12): base_walk, base_guard, cue_enter, cue_win, react_hit, react_death dùng clip CHUNG như nam (clip nữ riêng lỗi, đã bỏ); chỉ clip P1 Kiếm tu là riêng', () => {
+  it('Kiếm tu nữ (T2 08/12): base_walk, base_guard, base_run chung như nam; cue_enter, cue_win, react_hit, react_death là clip riêng Kiếm tu; base_idle riêng nữ', () => {
     const f = by('f');
-    expect(f.get('cue_enter')).toMatchObject({ src: 'tripo', cat: 'stage', unused: false });
-    expect(f.get('cue_win')).toMatchObject({ src: 'tripo', cat: 'stage', unused: false });
+    expect(f.get('cue_enter')).toMatchObject({ src: 'tripo_own', cat: 'stage', unused: false });
+    expect(f.get('cue_win')).toMatchObject({ src: 'tripo_own', cat: 'stage', unused: false });
     expect(f.get('base_guard')).toMatchObject({ src: 'tripo', cat: 'base', unused: false });
+    expect(f.get('base_idle')).toMatchObject({ src: 'tripo_own', cat: 'base', unused: false });
     expect(f.get('base_walk')).toMatchObject({ src: 'tripo', cat: 'base' });
-    expect(f.get('react_hit')).toMatchObject({ src: 'tripo', cat: 'react', unused: false });
-    expect(f.get('react_death')).toMatchObject({ src: 'tripo', cat: 'react', unused: false });
+    expect(f.get('react_hit')).toMatchObject({ src: 'tripo_own', cat: 'react', unused: false });
+    expect(f.get('react_death')).toMatchObject({ src: 'tripo_own', cat: 'react', unused: false });
     expect(f.get('base_run')).toMatchObject({ src: 'tripo', cat: 'base' });
     expect(f.get('atk_2')).toMatchObject({ src: 'tripo_own', cat: 'basic' });
   });

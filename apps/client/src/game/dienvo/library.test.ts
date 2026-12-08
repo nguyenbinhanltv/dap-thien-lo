@@ -124,8 +124,10 @@ describe('Thư viện: dữ liệu thật', () => {
       const ids = new Set(groupItems(lib.char.find((x) => x.key === charNodeKey(owner))!).map((i) => i.id));
       for (const c of clipNamesOf(p)) expect(ids.has(c.name), `${p}:${c.name}`).toBe(true);
     }
-    // chiêu mượn clip ghi "(mượn tạm)" ở dòng phụ
-    expect(groupItems(lib.char[1]!).some((i) => i.sub.includes('(mượn tạm)'))).toBe(true);
+    // chiêu mượn clip ghi "(mượn tạm)" ở dòng phụ (Lâm Thồn còn mượn; Kiếm tu từ T2 08/12 mọi chiêu idle đã có clip riêng)
+    const charNode = (g: 'm' | 'lt') => lib.char.find((x) => x.key === charNodeKey(CLIP_OWNER[g]))!;
+    expect(groupItems(charNode('lt')).some((i) => i.sub.includes('(mượn tạm)'))).toBe(true);
+    expect(groupItems(charNode('m')).some((i) => i.sub.includes('(mượn tạm)'))).toBe(false);
   });
   it('Quái: thường / tinh anh / đầu lĩnh / Ải Chủ theo dữ liệu', () => {
     expect(lib.monster.map((g) => g.key)).toEqual(['monster:normal', 'monster:elite', 'monster:boss', 'monster:ac']);

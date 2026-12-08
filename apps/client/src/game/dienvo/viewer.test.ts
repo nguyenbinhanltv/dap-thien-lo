@@ -41,7 +41,9 @@ describe('Soi: kế hoạch theo loại đối tượng', () => {
     const sk = await soiSample('skill');
     expect((await skillIds('kiem_tu', SOI_LEVEL)).includes(sk.id)).toBe(true);
     // đứng nghỉ `base_idle` nếu thư viện có, không thì thế thủ `base_guard`, không nữa thì clip đầu
-    expect((await soiSample('clip')).id).toBe('base_guard');
+    // Kiếm tu nam có `base_idle` riêng từ T2 08/12
+    expect((await soiSample('clip')).id).toBe('base_idle');
+    expect((await soiSample('clip', ['atk_1', 'base_guard'])).id).toBe('base_guard');
     expect((await soiSample('clip', ['atk_1', 'base_guard', 'base_idle'])).id).toBe('base_idle');
     expect((await soiSample('clip', ['atk_1', 'base_run'])).id).toBe('atk_1');
     expect(await monsterOf(await soiSample('monster'))).toBe('mon_soi_xam');

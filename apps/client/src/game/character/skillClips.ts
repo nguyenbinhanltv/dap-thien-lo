@@ -9,7 +9,7 @@
 // thư viện (docs/handbook/chr-v4.md) rồi sửa đúng MỘT dòng của bảng thành tên clip đó; model nào thiếu clip thì tự lùi về `BORROW_FALLBACK` (xem
 // `idleClipFor` / `castClipOf`), không phải sửa chỗ khác.
 
-/** Đứng nghỉ (trạng thái `idle`): clip `base_idle` nếu thư viện có (dành chỗ, 08/12 chưa có clip), không thì thế thủ `BASE_GUARD`. */
+/** Đứng nghỉ (trạng thái `idle`): clip `base_idle` nếu thư viện có (Kiếm tu nam/nữ từ T2 08/12), không thì thế thủ `BASE_GUARD` (Lâm Thồn). */
 export const BASE_IDLE = 'base_idle';
 /** Thế thủ (trạng thái `combatIdle`), cũng là nền mà clip một lần quay về. */
 export const BASE_GUARD = 'base_guard';
@@ -32,7 +32,7 @@ export const basicMoveOf = (n = 0): string => BASIC_MOVE_IDS[((n % 3) + 3) % 3]!
 /** Khung trúng (giây) mà clip đòn thường được căn vào: trùng `hitAt` các đòn của `skl_phi_kiem` (skills.json, test kiểm). */
 export const BASIC_HIT = 0.26;
 
-/** Clip lướt: chiêu `kind: 'dash'` (Kiếm Ảnh Bộ, Nghịch Kiếm Chuyển Phong, Phong Ảnh Bộ) và các chiêu lướt-chém trong `SKILL_CLIP_BORROW`. */
+/** Clip lướt: chiêu `kind: 'dash'` chưa có clip riêng trong `SKILL_CLIP_BORROW` (Phong Ảnh Bộ của Lâm Thồn), và clip lùi khi model thiếu clip riêng của chiêu lướt. */
 export const DASH_CLIP = 'move_dodge';
 /** Tuyệt chiêu theo hướng tu (clip Tripo riêng). Kiếm tu: `ult_van_kiem` (08/12); model thiếu thì lùi `ULT_FALLBACK`. */
 export const ULT_CLIP: Readonly<Record<string, string>> = { kiem_tu: 'ult_van_kiem', tuyet_thuc: 'ult_co_chi' };
@@ -42,8 +42,9 @@ export const ULT_FALLBACK = 'ult_old';
 export const BORROW_FALLBACK = 'atk_old_1';
 
 /**
- * Chiêu (không phải tuyệt chiêu, không phải `kind: 'dash'`) → clip. Clip Tripo riêng `skill_*` (08/12, plan docs/prompts/kiem-tu-anim.md) soạn ở nhịp
- * thật (khung trúng = `hitAt` mô phỏng ở nhịp 1); model thiếu clip (Lâm Thồn) tự lùi `BORROW_FALLBACK`.
+ * Chiêu (không phải tuyệt chiêu) → clip. Clip Tripo riêng `skill_*` (T1 + T2 08/12, plan docs/prompts/kiem-tu-anim.md) soạn ở nhịp thật (khung trúng =
+ * `hitAt` mô phỏng ở nhịp 1); model thiếu clip (Lâm Thồn) tự lùi `BORROW_FALLBACK` (chiêu `kind: 'dash'`: lùi `DASH_CLIP`). Chiêu `kind: 'dash'` không có
+ * dòng ở đây phát `DASH_CLIP`.
  * Phần còn lại TẠM MƯỢN, CHỜ CLIP RIÊNG: `atk_old_1` (nhát chém đơn, khung trúng 0,7 s gốc) cho chiêu đơn mục tiêu nhanh; `atk_old_2` (quét rộng,
  * 1,0 s) cho chiêu vùng / hộ thể / hồi / trận / nhiều nhát; `atk_old_3` (đòn nặng 3 s, khung trúng 1,63 s) chỉ cho chiêu chậm có `hitAt` ≥ 0,5 s
  * (chiêu nhanh phát `atk_old_3` thì kẹp nhịp 2,2× vẫn trúng muộn ~0,74 s). Thuấn Di Trảm (lướt-chém) dùng clip lướt. Chiêu chung (không công pháp)
@@ -53,21 +54,24 @@ export const SKILL_CLIP_BORROW: Readonly<Record<string, string>> = {
   // chiêu chung (Kiếm tu + Lâm Thồn)
   skl_kiem_khi_tram: 'skill_kiem_khi_tram',
   skl_loi_dinh_nhat_kiem: 'skill_loi_dinh',
-  skl_linh_khi_ho_the: 'atk_old_2',
+  skl_linh_khi_ho_the: 'skill_ho_the',
   skl_thien_kiem_vu: 'skill_thien_kiem_vu',
-  skl_hoi_nguyen_thuat: 'atk_old_2',
+  skl_hoi_nguyen_thuat: 'skill_hoi_nguyen',
   // Kiếm tu (Lạc Kiếm Quyết)
   skl_phi_kiem_truy_hon: 'skill_phi_kiem_truy_hon',
-  skl_thuan_di_tram: DASH_CLIP,
+  skl_thuan_di_tram: 'skill_thuan_di',
   skl_hoanh_kiem_pha_mach: 'skill_hoanh_kiem',
-  skl_kiem_vu_tam_diep: 'atk_old_2',
-  skl_phan_anh_kiem_anh: 'atk_old_2',
-  skl_ngu_kiem_tran: 'atk_old_2',
-  skl_kiem_dan_ban_menh: 'atk_old_3',
+  skl_kiem_vu_tam_diep: 'skill_tam_diep',
+  skl_phan_anh_kiem_anh: 'atk_old_2', // T3: chưa có clip riêng (`kind: buff` chưa mô phỏng nên chưa ra trận)
+  skl_ngu_kiem_tran: 'skill_ngu_kiem_tran',
+  skl_kiem_dan_ban_menh: 'skill_kiem_dan',
   // chiêu "tuyệt chiêu thứ hai": đòn nặng, không dùng `ult_old` để tuyệt chiêu thật vẫn riêng
-  skl_thien_kiem_hoa_hinh: 'atk_old_3',
+  skl_thien_kiem_hoa_hinh: 'skill_hoa_hinh',
+  // hai chiêu lướt `kind: 'dash'` của Kiếm tu có clip riêng (T2 08/12): bảng thắng `DASH_CLIP` (`idleClipFor`); Phong Ảnh Bộ của Lâm Thồn không có dòng → `move_dodge`
+  skl_kiem_anh_bo: 'skill_kiem_anh_bo',
+  skl_nghich_kiem_chuyen_phong: 'skill_nghich_kiem',
   // chiêu của tư thế Ngự Kiếm Trận: dùng lại clip của chiêu thường cùng hình (plan mục 3.3)
-  skl_tran_kiem: 'atk_old_1',
+  skl_tran_kiem: 'skill_tran_kiem',
   skl_tran_kiem_tram: 'skill_kiem_khi_tram',
   skl_tran_kiem_vu: 'skill_thien_kiem_vu',
   // Lâm Thồn (Tuyệt Thức Quyết)

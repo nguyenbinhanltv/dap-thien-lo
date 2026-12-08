@@ -1,11 +1,11 @@
 // Nhân vật v4 (Tripo, `?chr=v4`): hai model Tripo 78 xương do người dùng sinh (nam `chr_v4_nam`, nữ `chr_v4_nu`) + thư viện clip chung `anim_tripo_v4`.
 // Dựng bằng cùng bộ máy với người chơi dạng `SkinnedPlayer` (clip nền theo `ClipMap`, kiếm lưng/tay, vệt kiếm). MỌI animation là clip Tripo (07/12: đã gỡ
 // pose IK `pose_*`, bộ kt `?animx` và dữ liệu packages/content/data/poses):
-//  - clip nền (đứng, thủ thế, đi, chạy, trúng đòn, chết, lướt) từ thư viện Tripo, tên `<nhóm>_<tên>` (08/12); clip riêng của model (Kiếm tu nữ) mang
-//    cùng tên với clip chung cùng vai nên thư viện của model đã chọn sẵn; đứng nghỉ = `base_idle` nếu có, không thì thế thủ `base_guard`;
+//  - clip nền (đứng, thủ thế, đi, chạy, trúng đòn, chết, lướt) từ thư viện Tripo, tên `<nhóm>_<tên>` (08/12); clip riêng của model (Kiếm tu: `base_idle`, `react_hit`,
+//    `react_death`, `cue_enter`, `cue_win` từ T2 08/12; nữ có `base_idle` riêng) mang cùng tên với clip chung cùng vai nên thư viện của model đã chọn sẵn; đứng nghỉ = `base_idle` nếu có, không thì thế thủ `base_guard`;
 //  - ba đòn thường (`perform('phi_kiem' | '_2' | '_3')`) là clip Tripo riêng Kiếm tu `atk_1..3` (nhịp 1); model thiếu (Lâm Thồn) dùng `atk_old_*`
 //    đã cắt + đổi nhịp cho khung trúng rơi đúng `hitAt`;
-//  - chiêu, tuyệt chiêu, lướt, vào sân, thắng phát qua `playClip` (sân khấu: `idle/clipApi.ts`; bảng clip + clip mượn tạm: `skillClips.ts`);
+//  - chiêu, tuyệt chiêu, lướt, vào sân (rút kiếm theo mốc `swordAt`), thắng (tra kiếm) phát qua `playClip` (sân khấu: `idle/clipApi.ts`; bảng clip + clip mượn tạm: `skillClips.ts`);
 //  - một trang phục duy nhất mỗi giới (từ 01/12): không có bộ khác, tủ đồ hay nhuộm.
 // Quy trình đưa clip mới vào: docs/handbook/chr-v4.md.
 import * as THREE from 'three/webgpu';
@@ -72,6 +72,12 @@ interface ClipMeta {
   hitAt?: number;
   /** Clip Tripo riêng của model (sinh cho đúng nhân vật này), không phải clip chung retarget từ rig v4 nam cũ. */
   own?: boolean;
+  /**
+   * Mốc đổi kiếm trong clip (giây ở nhịp 1, clip riêng Kiếm tu `cue_enter`/`cue_win`, `KT_SWORD_CUES` của pipeline): clip bắt đầu với kiếm ở chỗ ngược lại,
+   * tới mốc thì kiếm sang tay (`swordDrawn` true: rút) hoặc lên lưng (false: tra).
+   */
+  swordAt?: number;
+  swordDrawn?: boolean;
 }
 const CLIPS_BY = { m: CLIP_INFO.clips.nam, f: CLIP_INFO.clips.nu, lt: CLIP_INFO.clips.lt, lp: CLIP_INFO.clips.lp, ltlp: CLIP_INFO.clips.ltlp, flp: CLIP_INFO.clips.nulp } as unknown as Record<V4Key, Record<string, ClipMeta>>;
 /** Số đo clip theo giới (hitAt, refSpeed, số bước chân). */
@@ -79,8 +85,8 @@ export const clipsOf = (g: V4Key): Record<string, ClipMeta> => CLIPS_BY[g];
 export const CLIPS = CLIPS_BY.m;
 
 /**
- * Trạng thái nền → clip Tripo (tên chung của mọi thư viện; clip riêng của model mang cùng tên). Đứng nghỉ `base_idle` chưa có clip (08/12): `clipMapOf`
- * lùi về thế thủ. Nhảy/bay/thiền/niệm chú không có clip Tripo (game idle không vào các trạng thái đó): lùi về đứng / thủ thế (`states.ts` FALLBACK).
+ * Trạng thái nền → clip Tripo (tên chung của mọi thư viện; clip riêng của model mang cùng tên). Đứng nghỉ `base_idle` (Kiếm tu nam/nữ từ T2 08/12): thư viện
+ * không có (Lâm Thồn) thì `clipMapOf` lùi về thế thủ. Nhảy/bay/thiền/niệm chú không có clip Tripo (game idle không vào các trạng thái đó): lùi về đứng / thủ thế (`states.ts` FALLBACK).
  */
 export const V4_CLIP_MAP: ClipMap = {
   idle: BASE_IDLE,
@@ -310,7 +316,18 @@ class TripoV4Player extends SkinnedPlayer {
   private leanBones: Array<{ bone: THREE.Object3D; w: number; base: THREE.Quaternion; out: THREE.Quaternion }> = [];
   private readonly scaleK: number;
 
-  constructor(o: SkinnedOpts, steps: number, sword: SwordSocketDef | null, blade: BladeMount | null, kiem: boolean) {
+  /** Mốc đổi kiếm của clip đang phát (`ClipMeta.swordAt`): đồng hồ `t` theo nhịp phát; null = không chờ. */
+  private swordCue: { t: number; rate: number; at: number; drawn: boolean } | null = null;
+
+  constructor(
+    o: SkinnedOpts,
+    steps: number,
+    sword: SwordSocketDef | null,
+    blade: BladeMount | null,
+    kiem: boolean,
+    /** Số đo clip của thư viện model này (`clipsOf`): mốc đổi kiếm `swordAt`. */
+    private readonly meta: Readonly<Record<string, ClipMeta>> = {},
+  ) {
     super(o, steps, sword, blade);
     this.scaleK = o.scale ?? 1;
     this.kiem = kiem;
@@ -337,18 +354,42 @@ class TripoV4Player extends SkinnedPlayer {
     // Chỉ khi đòn thật sự được xếp/phát (`perform` trả true cả khi đang bay/trên không mà không phát gì) và đồng hồ cùng mốc với clip: bắt đầu ở `from` (đòn đã phát dở, vd. `FX_LEAD`), chờ `delay`.
     const L = ok && this.kiem && o?.lunge !== false && this.performing(id) ? KT_LUNGE[id] : undefined;
     if (L !== undefined) this.body = { fn: (u) => lungeBody(u, BASIC_HIT, L), u: Math.max(0, o?.from ?? 0) - (o?.delay ?? 0), end: 0.9 };
+    // đòn thường cắt clip vào sân/thắng: bỏ mốc đổi kiếm đang chờ (kiếm đã vào tay)
+    if (this.performing(id)) this.swordCue = null;
     return ok;
   }
 
-  /** Clip chiêu / tuyệt chiêu / lướt (`playClip` của sân khấu): kiếm vào tay khi clip chiêu thật sự phát (trước đây động tác IK của chiêu làm việc này). */
+  /**
+   * Clip chiêu / tuyệt chiêu / lướt (`playClip` của sân khấu): kiếm vào tay khi clip chiêu thật sự phát (trước đây động tác IK của chiêu làm việc này).
+   * Clip có mốc đổi kiếm (`swordAt`: vào sân rút kiếm, thắng tra kiếm; plan docs/prompts/kiem-tu-anim.md mục 8 bước 3): kiếm bắt đầu ở chỗ ngược lại,
+   * tới mốc thì đổi (`update`).
+   */
   override playClip(name: string, rate = 1, o?: ClipOpts): boolean {
     const ok = super.playClip(name, rate, o);
-    if (ok && o?.cast) {
+    if (!ok) return ok;
+    if (o?.cast) {
       this.engage();
       // clip chiêu thay đòn thường đang lao tới
       this.body = null;
     }
+    const m = this.meta[name];
+    this.swordCue = m?.swordAt !== undefined && m.swordDrawn !== undefined ? { t: 0, rate: Math.max(1e-3, rate), at: m.swordAt, drawn: m.swordDrawn } : null;
+    if (this.swordCue) this.setSwordDrawn(!this.swordCue.drawn);
     return ok;
+  }
+
+  /** Chạy đồng hồ mốc đổi kiếm của clip đang phát; chết thì bỏ. */
+  private tickSwordCue(dt: number, a: AnimState): void {
+    const c = this.swordCue;
+    if (!c) return;
+    if (a.dead) {
+      this.swordCue = null;
+      return;
+    }
+    c.t += dt * c.rate;
+    if (c.t < c.at) return;
+    this.swordCue = null;
+    this.setSwordDrawn(c.drawn);
   }
 
   protected override postPose(dt: number, a: AnimState): void {
@@ -531,6 +572,7 @@ class TripoV4Player extends SkinnedPlayer {
     }
     this.applyBody(dt, a);
     this.aimChestLayer(ik, a);
+    this.tickSwordCue(dt, a);
     const want = this.swordDrawn;
     if (want === this.curled) return;
     this.curled = want;
@@ -647,7 +689,7 @@ export class TripoV4Players {
         scale,
         refSpeed: meta.refSpeed,
         bounds: t.bounds,
-        // đứng nghỉ phát nhịp gốc (thế thủ `base_guard` khi chưa có `base_idle`; clip đứng chung cũ của Tripo phát ×1,4 đã gỡ 08/12)
+        // đứng nghỉ phát nhịp gốc (`base_idle` Kiếm tu; thế thủ `base_guard` khi thư viện không có `base_idle`, vd. Lâm Thồn; clip đứng chung cũ của Tripo phát ×1,4 đã gỡ 08/12)
         rates: { idle: 1 } as Partial<Record<CharState, number>>,
         performs: t.moves ?? undefined,
         maxLocoScale: 2.2,
@@ -659,6 +701,7 @@ export class TripoV4Players {
       t.sword,
       blade,
       t.kiem,
+      CL,
     );
     // Clip đi có số đo riêng (trước đây đi bị phát theo refSpeed của clip chạy: chân đi lướt chậm gấp 2,6 lần).
     const walkMeta = CL[t.clipMap.walk ?? 'base_walk'];

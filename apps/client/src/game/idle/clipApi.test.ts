@@ -53,11 +53,11 @@ describe('StageClipApi', () => {
     b.play({ k: 'cast', idx: 0, skill: 'skl_ult_x', target: 1 });
     expect(b.calls).toEqual([]);
   });
-  it('chiêu thường của cả Kiếm tu lẫn Lâm Thồn phát clip mượn tạm; lướt → move_dodge', () => {
+  it('chiêu thường: Kiếm tu clip riêng (cả hai chiêu lướt, T2), Lâm Thồn clip mượn tạm; Phong Ảnh Bộ → move_dodge', () => {
     const a = setup('kiem_tu');
     a.play({ k: 'cast', idx: 0, skill: 'skl_thien_kiem_hoa_hinh', target: 1 });
     a.play({ k: 'cast', idx: 0, skill: 'skl_kiem_anh_bo', target: 1 });
-    expect(a.calls.map((c) => c.split(':')[1])).toEqual(['atk_old_3', 'move_dodge']);
+    expect(a.calls.map((c) => c.split(':')[1])).toEqual(['skill_hoa_hinh', 'skill_kiem_anh_bo']);
     const b = setup('tuyet_thuc', 'lt');
     for (const skill of ['skl_kiem_khi_tram', 'skl_mai_hoa_phong_an', 'skl_ngung_than_an', 'skl_ho_phong_hoan_vu', 'skl_phong_anh_bo'])
       b.play({ k: 'cast', idx: 0, skill, target: 1 });
@@ -95,14 +95,14 @@ describe('castHoldSec (#C61: nhát vung Biển Quái nhường đúng độ dài
       expect(sec).toBeLessThan(ult ? 2.4 : 1.1); // ngắn hơn số đoán cũ: hết khoảng chết sau chiêu
     }
   });
-  it('Lâm Thồn: chiêu thường có clip (mượn), tuyệt chiêu 0; mọi model có clip đã chọn', () => {
+  it('Lâm Thồn: chiêu thường có clip (mượn), tuyệt chiêu 0; mọi model Kiếm tu có clip riêng đã chọn', () => {
     expect(castHoldSec('skl_kiem_khi_tram', 'tuyet_thuc', 'ltlp', false)).toBeGreaterThan(0.1);
     expect(castHoldSec('skl_co_chi_tran_the', 'tuyet_thuc', 'ltlp', true)).toBe(0);
-    for (const g of ['m', 'lp', 'f', 'flp'] as const) expect(castClipOf('skl_thien_kiem_hoa_hinh', 'kiem_tu', g, false), g).toMatchObject({ clip: 'atk_old_3' });
+    for (const g of ['m', 'lp', 'f', 'flp'] as const) expect(castClipOf('skl_thien_kiem_hoa_hinh', 'kiem_tu', g, false), g).toMatchObject({ clip: 'skill_hoa_hinh' });
   });
 });
 
-describe('G-nhịp: clip Tripo riêng P1 phát ở nhịp ~1 (khung trúng clip = khung trúng mô phỏng)', () => {
+describe('G-nhịp: clip Tripo riêng P1 + T2 phát ở nhịp ~1 (khung trúng clip = khung trúng mô phỏng)', () => {
   const P1: Array<[string, string, boolean]> = [
     ['skl_kiem_khi_tram', 'skill_kiem_khi_tram', false],
     ['skl_thien_kiem_vu', 'skill_thien_kiem_vu', false],
@@ -112,6 +112,17 @@ describe('G-nhịp: clip Tripo riêng P1 phát ở nhịp ~1 (khung trúng clip 
     ['skl_tran_kiem_tram', 'skill_kiem_khi_tram', false],
     ['skl_tran_kiem_vu', 'skill_thien_kiem_vu', false],
     ['skl_van_kiem_quy_tong', 'ult_van_kiem', true],
+    // T2 (08/12)
+    ['skl_linh_khi_ho_the', 'skill_ho_the', false],
+    ['skl_hoi_nguyen_thuat', 'skill_hoi_nguyen', false],
+    ['skl_kiem_vu_tam_diep', 'skill_tam_diep', false],
+    ['skl_kiem_dan_ban_menh', 'skill_kiem_dan', false],
+    ['skl_thuan_di_tram', 'skill_thuan_di', false],
+    ['skl_thien_kiem_hoa_hinh', 'skill_hoa_hinh', false],
+    ['skl_ngu_kiem_tran', 'skill_ngu_kiem_tran', false],
+    ['skl_tran_kiem', 'skill_tran_kiem', false],
+    ['skl_kiem_anh_bo', 'skill_kiem_anh_bo', false],
+    ['skl_nghich_kiem_chuyen_phong', 'skill_nghich_kiem', false],
   ];
   it('mọi model Kiếm tu: clip riêng, rate = 1,00 ± 0,05', () => {
     for (const g of ['m', 'lp', 'f', 'flp'] as const)
@@ -127,11 +138,13 @@ describe('G-nhịp: clip Tripo riêng P1 phát ở nhịp ~1 (khung trúng clip 
     expect(castHitSec('skl_kiem_khi_tram')).toBe(0.28);
     expect(castHitSec('skl_van_kiem_quy_tong')).toBe(0.75);
   });
-  it('Lâm Thồn thiếu clip riêng: lùi clip mượn `atk_old_1` (fellBack)', () => {
+  // chiêu lướt có clip riêng (T2) lùi clip lướt `move_dodge`, không lùi clip đòn
+  const DASH_T2 = new Set(['skl_kiem_anh_bo', 'skl_nghich_kiem_chuyen_phong']);
+  it('Lâm Thồn thiếu clip riêng: lùi clip mượn `atk_old_1` (chiêu lướt: `move_dodge`) (fellBack)', () => {
     for (const g of ['lt', 'ltlp'] as const)
       for (const [skill, , ult] of P1) {
         if (ult) continue;
-        expect(castClipOf(skill, 'tuyet_thuc', g, false), `${g}:${skill}`).toMatchObject({ clip: 'atk_old_1', fellBack: true });
+        expect(castClipOf(skill, 'tuyet_thuc', g, false), `${g}:${skill}`).toMatchObject({ clip: DASH_T2.has(skill) ? 'move_dodge' : 'atk_old_1', fellBack: true });
       }
   });
 });
