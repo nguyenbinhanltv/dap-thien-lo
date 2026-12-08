@@ -1,6 +1,6 @@
 import type * as THREE from 'three/webgpu';
 import { currentSearch, FLAGS } from '../../base/flags';
-import { TRUC_CO_LEVEL } from '@dtl/shared';
+import { TRUC_CO_LEVEL, type LocoDir } from '@dtl/shared';
 import { swordOverride } from '../core/testParams';
 import { APPEARANCE, MONSTER, monsterName, realmName, SWORD_MODELS, swordModelOf, t } from '@dtl/content';
 import { bodyRadiusOf } from '@dtl/shared';
@@ -119,6 +119,12 @@ export class PlayerVis {
   mvz = 0;
   /** Hướng đi (tới/lùi/ngang) đã lọc nhấp nháy khi quay gấp (#C52). */
   readonly dirHold = new LocoDirHold();
+  /**
+   * Hướng chân do sân khấu ép (T3 08/12, Chơi tay, model có clip chạy lùi/ngang riêng): sân khấu quay thân và chọn clip theo CÙNG một ô hướng trong
+   * cùng khung, không qua bộ lọc `dirHold` (lọc giữ 0,15 s làm clip ngang/lùi trễ sau thân: thân đã quay mà chân vẫn chạy clip cũ, trượt ngang).
+   * null = theo vận tốc như mọi nhân vật khác.
+   */
+  locoDir: LocoDir | null = null;
   /** Vị trí vài chục khung gần nhất (để lướt hiển thị biết xuất phát từ đâu, K-4). */
   hist: { t: number; x: number; z: number }[] = [];
   /** Chuyển sự kiện chiêu của model ra ngoài (engine/VFX/âm thanh/camera đăng ký). */

@@ -10,7 +10,7 @@ import { MonsterModel } from '../core/models';
 import { MONSTER_SKINS, MonsterSkins } from './monsterSkins';
 import { lodLevel, MID_DIST, mixerDue, mixerInterval, mixerPhase, SkinnedMonster } from './skinned';
 import { deathYawOffset } from './hitDir';
-import { baseState, clipFor } from './states';
+import { animStep, baseState, clipFor } from './states';
 import { type AnimState, legacyModelsRequested } from './view';
 
 const PUBLIC_ASSETS = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../../../public/assets');
@@ -347,6 +347,18 @@ describe('sói có xương (mon_soi_xam thật)', () => {
     expect(act.time).toBe(t0);
     w.dispose();
     skins.dispose();
+  });
+
+  it('animStep (T3): model có ghim chân đang chạy đi giờ thật, bỏ khựng; còn lại giữ khựng và đồng hồ trận như cũ', () => {
+    const dt = 1 / 60;
+    // khựng đòn (own = 0): đứng / model không ghim chân thì khựng, đang chạy có ghim chân thì chân vẫn bước
+    expect(animStep(dt, 0, undefined, false, false)).toBe(0);
+    expect(animStep(dt, 0, undefined, false, true)).toBe(dt);
+    expect(animStep(dt, dt / 2, undefined, false, false)).toBe(dt / 2);
+    // đồng hồ trận (quái chế độ chơi tay, #C47) không đổi: đòn đã hẹn đi theo đồng hồ trận, còn lại lấy nhỏ hơn với khựng riêng
+    expect(animStep(dt, dt, dt / 4, true, true)).toBeCloseTo((3 * dt) / 4, 12);
+    expect(animStep(dt, 0, dt / 4, false, true)).toBe(0);
+    expect(animStep(dt, dt, 2 * dt, false, false)).toBe(0);
   });
 
   it('LOD và tần số mixer theo khoảng cách', async () => {

@@ -6,10 +6,13 @@ import {
   AIM_BACK,
   AimHold,
   aimHoldSec,
+  AIM_SECTOR_HYST,
   aimLocoSector,
   aimRunBack,
   aimYaw,
   bodyYawWhileAiming,
+  LOCO_SNAP_HYST,
+  locoDirOfSector,
   lerpPose,
   slewYaw,
   SNAP_DIST,
@@ -294,5 +297,30 @@ describe('AimHold: giữ hướng ngắm khi ra chiêu lúc đang chạy (vòng 
       const body = wrapAngle(mv - k);
       expect(Math.abs(wrapAngle(aim - body))).toBeLessThanOrEqual(45 * d + 15 * d + 1e-9);
     }
+  });
+  it('T3 aimLocoSector đối xứng: chéo sau trái và chéo sau phải (±135°) đều ra lùi, ±45° ra hai ngang đối nhau', () => {
+    const d = Math.PI / 180;
+    const aim = -1.2;
+    // prev ở xa (ngang phía bên kia) để bỏ trễ, chỉ thử phép làm tròn
+    expect(aimLocoSector(aim, wrapAngle(aim + 135 * d), -Math.PI / 2, 0)).toBeCloseTo(Math.PI, 9);
+    expect(aimLocoSector(aim, wrapAngle(aim - 135 * d), Math.PI / 2, 0)).toBeCloseTo(Math.PI, 9);
+    expect(aimLocoSector(aim, wrapAngle(aim + 45 * d), Math.PI, 0)).toBeCloseTo(Math.PI / 2, 9);
+    expect(aimLocoSector(aim, wrapAngle(aim - 45 * d), Math.PI, 0)).toBeCloseTo(-Math.PI / 2, 9);
+    for (const deg of [20, 60, 100, 140, 170]) {
+      const l = aimLocoSector(aim, wrapAngle(aim + deg * d), 0, 0);
+      const r = aimLocoSector(aim, wrapAngle(aim - deg * d), 0, 0);
+      expect(Math.abs(r)).toBeCloseTo(Math.abs(l), 9);
+    }
+  });
+  it('T3 locoDirOfSector + LOCO_SNAP_HYST: ô hướng ra đúng hướng chân của bảng clip, trễ nhỏ hơn trễ ô ngắm', () => {
+    expect(locoDirOfSector(0)).toBe('forward');
+    expect(locoDirOfSector(Math.PI / 2)).toBe('left');
+    expect(locoDirOfSector(-Math.PI / 2)).toBe('right');
+    expect(locoDirOfSector(Math.PI)).toBe('back');
+    expect(LOCO_SNAP_HYST).toBeLessThan(AIM_SECTOR_HYST);
+    // thân đang vẽ quay giữa hai ô: đổi hướng chân ở 45° + 5° chứ không giữ tới 60°
+    const d = Math.PI / 180;
+    expect(aimLocoSector(0, 49 * d, 0, LOCO_SNAP_HYST)).toBe(0);
+    expect(aimLocoSector(0, 51 * d, 0, LOCO_SNAP_HYST)).toBeCloseTo(Math.PI / 2, 9);
   });
 });

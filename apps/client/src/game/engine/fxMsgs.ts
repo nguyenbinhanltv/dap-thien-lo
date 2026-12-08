@@ -34,6 +34,7 @@ import { claimedSkillFx } from '../fx/fxClaim';
 import { fxTriggered, hasKiemFx, replacedFx } from '../fx/skillFx';
 import { dashSkillIdOf } from '../combat/skillPose';
 import { type SkillEvent } from '../character/view';
+import { MOVE_MIN } from '../character/states';
 import { hitStopScale } from '../fx/fxSettings';
 import { hitPitch, hitStopOf, layersOf, materialOf, shakeOf, tierFromTr, WHOOSH_GAIN, whooshDelay, type HitCtx } from '../combat/hitjuice';
 import { DASH_LOOKBACK, HIT_CTX_TTL, HIT_WAIT, KNOCKDOWN_FRAC, QUIET, SKILL_INFO, STINGS, _v, _v2 } from './common';
@@ -171,6 +172,7 @@ export function handleFx(eng: Game, m: FxMsg, held = false): void {
       n: m.n,
       gap,
       skill: m.s,
+      moving: pSrc ? pSrc.speed > MOVE_MIN : false,
     });
     if (hold > 0) {
       setTimeout(() => eng.onFx(m, true), hold * 1000);
