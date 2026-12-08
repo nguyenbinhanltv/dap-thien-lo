@@ -10,7 +10,7 @@ import { playerPrefetchIds } from './playerSkins';
 import { SwordSocket } from './sword';
 import { BASIC_HIT, BASIC_MOVES, DIR_LOCO_CLIPS, TURN_CLIPS } from './skillClips';
 import { DIR_LOCO } from './ikpose';
-import { TripoV4Players, V4_ATK_RATE, V4_CLIP_MAP, V4_HEIGHT, V4_LIBS, V4_MODELS, basicAttackClip, basicMoveClip, clipsOf, dirLocoRefs, templateOf, v4KeyOf, warpClip } from './tripoV4';
+import { TripoV4Players, V4_CLIP_MAP, V4_HEIGHT, V4_LIBS, V4_MODELS, basicMoveClip, clipsOf, dirLocoRefs, templateOf, v4KeyOf } from './tripoV4';
 
 const PUBLIC_ASSETS = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../../../public/assets');
 const MANIFEST = JSON.parse(fs.readFileSync(path.join(PUBLIC_ASSETS, 'manifest.json'), 'utf8')) as Manifest;
@@ -37,41 +37,22 @@ describe('tripoV4 mặc định', () => {
 });
 
 describe('tripoV4 clip helpers', () => {
-  it('warpClip cắt từ giây `from` và phát nhanh', () => {
+  it('basicMoveClip: clip riêng atk_* phát nguyên clip nhịp 1; thư viện thiếu thì không có động tác (không còn đường lùi atk_old_*)', () => {
     const ts = Array.from({ length: 61 }, (_, i) => i / 30);
-    const c = clip('x', ts, ts.flatMap((t) => [t, 0, 0]));
-    const w = warpClip(c, 'w', 0.5, 1, 2);
-    expect(w.duration).toBeCloseTo(0.5, 1);
-    expect(w.tracks[0]!.values[0]).toBeCloseTo(0.5, 2);
-    expect(w.tracks[0]!.values[w.tracks[0]!.values.length - 3]).toBeCloseTo(1.5, 1);
-  });
-  it('basicAttackClip: khung trúng nguồn rơi đúng hit0 sau khi đổi nhịp', () => {
-    const ts = Array.from({ length: 61 }, (_, i) => i / 30);
-    const c = clip('x', ts, ts.flatMap((t) => [t, 0, 0]));
-    const w = basicAttackClip(c, 'atk', 0.9, 0.26, 1.7);
-    const times = w.tracks[0]!.times;
-    const vals = w.tracks[0]!.values;
-    let k = 0;
-    while (vals[k * 3]! < 0.9 - 1e-3 && k < times.length - 1) k++;
-    expect(times[k]).toBeCloseTo(0.26, 1);
-    expect(w.duration).toBeGreaterThan(0.6);
-  });
-  it('basicMoveClip: clip riêng atk_* phát nguyên clip nhịp 1; thiếu thì atk_old_* cắt + nhịp V4_ATK_RATE', () => {
-    const ts = Array.from({ length: 61 }, (_, i) => i / 30);
-    const long = clip('atk_old_1', ts, ts.flatMap((t) => [t, 0, 0]));
     const own = clip('atk_1', ts.slice(0, 24), ts.slice(0, 24).flatMap((t) => [t, 0, 0]));
-    const both = new Map([['atk_old_1', long], ['atk_1', own]]);
-    const CL = { atk_old_1: { duration: 2, loop: false, fps: 30, refSpeed: 0, hitAt: 0.7 }, atk_1: { duration: 0.8, loop: false, fps: 30, refSpeed: 0, hitAt: 0.267 } };
-    const a = basicMoveClip(both, CL, 'phi_kiem')!;
+    const base = new Map([['atk_1', own]]);
+    const CL = { atk_1: { duration: 0.8, loop: false, fps: 30, refSpeed: 0, hitAt: 0.267 } };
+    const a = basicMoveClip(base, CL, 'phi_kiem')!;
     expect(a).toMatchObject({ src: 'atk_1', rate: 1 });
     expect(a.clip.name).toBe('move_phi_kiem');
     expect(a.clip.duration).toBeCloseTo(own.duration, 5);
     expect(own.name).toBe('atk_1'); // clip gốc của thư viện không bị đổi tên
-    const b = basicMoveClip(new Map([['atk_old_1', long]]), CL, 'phi_kiem')!;
-    expect(b).toMatchObject({ src: 'atk_old_1', rate: V4_ATK_RATE });
-    expect(b.clip.duration).toBeLessThan(long.duration);
     expect(basicMoveClip(new Map(), CL, 'phi_kiem')).toBeNull();
-    expect(basicMoveClip(both, CL, 'khong_co')).toBeNull();
+    expect(basicMoveClip(base, CL, 'khong_co')).toBeNull();
+  });
+  it('ba đòn thường: khung trúng atk_1..3 ở mọi thư viện (cả Lâm Thồn) trong ±1 khung của BASIC_HIT ở nhịp 1', () => {
+    for (const k of ['m', 'lp', 'f', 'flp', 'lt', 'ltlp'] as const)
+      for (const c of Object.values(BASIC_MOVES)) expect(Math.abs(clipsOf(k)[c]!.hitAt! - BASIC_HIT), `${k}:${c}`).toBeLessThanOrEqual(1 / 30 + 1e-3);
   });
 });
 
@@ -119,9 +100,9 @@ describe.skipIf(!have)('tripoV4 asset', () => {
 });
 
 describe('T3 chạy lùi / ngang / xoay riêng Kiếm tu', () => {
-  it('bốn thư viện Kiếm tu có clip lùi / ngang (vòng lặp, tốc độ gốc riêng) và xoay 90° đã bỏ quay; Lâm Thồn không có nên lùi về `run`', () => {
+  it('mọi thư viện (cả Lâm Thồn từ 08/12) có clip lùi / ngang (vòng lặp, tốc độ gốc riêng) và xoay 90° đã bỏ quay', () => {
     expect(V4_CLIP_MAP).toMatchObject({ back: DIR_LOCO_CLIPS.back, strafeL: DIR_LOCO_CLIPS.strafeL, strafeR: DIR_LOCO_CLIPS.strafeR });
-    for (const k of ['m', 'lp', 'f', 'flp'] as const) {
+    for (const k of ['m', 'lp', 'f', 'flp', 'lt', 'ltlp'] as const) {
       const CL = clipsOf(k);
       const refs = dirLocoRefs(CL);
       expect(refs, k).not.toBeNull();
@@ -140,7 +121,6 @@ describe('T3 chạy lùi / ngang / xoay riêng Kiếm tu', () => {
       // phản ảnh: clip riêng, đỉnh 0,4 s như hitAt của chiêu
       expect(CL.skill_phan_anh!.hitAt, k).toBeCloseTo(0.4, 1);
     }
-    for (const k of ['lt', 'ltlp'] as const) expect(dirLocoRefs(clipsOf(k)), k).toBeNull();
   });
 });
 
@@ -148,8 +128,12 @@ describe('Lâm Thồn (khóa lt)', () => {
   it('asset, thư viện clip và chiều cao riêng', () => {
     expect(V4_MODELS.lt).toBe('chr_lam_thon');
     expect(V4_LIBS.lt).toBe('anim_tripo_lt');
-    expect(Object.keys(clipsOf('lt'))).toEqual(expect.arrayContaining(['base_guard', 'atk_old_1', 'ult_co_chi']));
-    expect(clipsOf('lt').ult_co_chi!.duration).toBeGreaterThan(2);
+    // 08/12: cùng danh sách clip với Kiếm tu nam (`m`), không còn clip riêng cũ `ult_co_chi` và đòn cũ `atk_old_*` / `ult_old`
+    expect(Object.keys(clipsOf('lt')).sort()).toEqual(Object.keys(clipsOf('m')).sort());
+    for (const c of ['atk_old_1', 'atk_old_2', 'atk_old_3', 'ult_old', 'ult_co_chi']) expect(clipsOf('lt')[c], c).toBeUndefined();
+    // mốc đổi kiếm của clip vào sân / thắng đi theo clip sang Lâm Thồn
+    expect(clipsOf('lt').cue_enter).toMatchObject({ swordAt: 0.25, swordDrawn: true });
+    expect(clipsOf('ltlp').cue_win).toMatchObject({ swordAt: 1.6, swordDrawn: false });
   });
 });
 
@@ -158,22 +142,26 @@ describe('Kiếm tu nam low-poly (khóa lp, mặc định) và Lâm Thồn low-p
     expect(V4_MODELS.lp).toBe('chr_v4_nam_lp');
     expect(V4_LIBS.lp).toBe('anim_tripo_v4_nam_lp');
     expect(V4_HEIGHT.lp).toBe(V4_HEIGHT.m);
-    expect(Object.keys(clipsOf('lp'))).toEqual(expect.arrayContaining(['base_guard', 'base_run', 'atk_old_1', 'atk_old_2', 'atk_old_3', 'react_knockdown', 'atk_1']));
-    expect(clipsOf('lp').atk_old_1!.hitAt).toBeCloseTo(clipsOf('m').atk_old_1!.hitAt!, 1); // cùng clip nguồn nên cùng khoảnh khắc đánh
+    expect(Object.keys(clipsOf('lp'))).toEqual(expect.arrayContaining(['base_guard', 'base_run', 'react_knockdown', 'atk_1', 'atk_2', 'atk_3']));
+    expect(clipsOf('lp').ult_van_kiem!.hitAt).toBeCloseTo(clipsOf('m').ult_van_kiem!.hitAt!, 1); // cùng clip nguồn nên cùng khoảnh khắc đánh
     expect(V4_MODELS.ltlp).toBe('chr_lam_thon_lp');
     expect(V4_LIBS.ltlp).toBe('anim_tripo_lt_lp');
-    expect(Object.keys(clipsOf('ltlp'))).toEqual(expect.arrayContaining(['base_guard', 'atk_old_1', 'ult_co_chi']));
+    expect(Object.keys(clipsOf('ltlp')).sort()).toEqual(Object.keys(clipsOf('lp')).sort());
   });
 });
 
 const haveLt = !!MANIFEST.assets[V4_MODELS.lt] && fs.existsSync(path.join(PUBLIC_ASSETS, MANIFEST.assets[V4_MODELS.lt]!.file)) && !!MANIFEST.assets[V4_LIBS.lt] && fs.existsSync(path.join(PUBLIC_ASSETS, MANIFEST.assets[V4_LIBS.lt]!.file));
 describe.skipIf(!haveLt)('Lâm Thồn: model + thư viện clip thật', () => {
-  it('dựng template: 78 xương, đủ clip game và clip riêng ult_co_chi, chiều cao hợp lý', async () => {
+  it('dựng template: đủ clip game (cùng bộ clip Kiếm tu), chiều cao hợp lý, ba đòn thường atk_* nhịp 1', async () => {
     const [h, lib] = await Promise.all([cache.acquire(V4_MODELS.lt), cache.acquire(V4_LIBS.lt)]);
     const t = templateOf(h, lib, 'lt');
     expect(t.height).toBeGreaterThan(0.5);
     expect(t.height).toBeLessThan(1.5);
-    for (const name of ['base_guard', 'base_walk', 'base_run', 'atk_old_1', 'atk_old_2', 'atk_old_3', 'ult_old', 'ult_co_chi']) expect(clipsOf('lt')[name], name).toBeDefined();
+    expect(t.clips.map((c) => c.name).sort()).toEqual(Object.keys(clipsOf('lt')).sort());
+    for (const id of Object.keys(BASIC_MOVES)) expect(t.moves?.get(id)?.full.duration, id).toBeCloseTo(clipsOf('lt')[BASIC_MOVES[id]!]!.duration, 1);
+    expect(t.clipMap.idle).toBe('base_idle');
+    h.release();
+    lib.release();
   });
 });
 
@@ -187,10 +175,10 @@ describe.skipIf(!haveLp)('Kiếm tu nam low-poly: model + thư viện clip thậ
     expect(t.sword).not.toBeNull();
     expect(t.mat.length).toBeGreaterThan(0);
     for (const m of t.mat) expect(m.flatShading).toBe(true);
-    for (const name of ['base_guard', 'base_run', 'atk_old_1', 'atk_old_2', 'atk_old_3', 'atk_1', 'atk_2', 'atk_3']) expect(t.clips.some((c) => c.name === name), name).toBe(true);
+    for (const name of ['base_guard', 'base_run', 'atk_1', 'atk_2', 'atk_3']) expect(t.clips.some((c) => c.name === name), name).toBe(true);
     // clip sân khấu gọi theo tên là clip Tripo của thư viện (cùng thời lượng), không còn pose IK `pose_*`
     const libDur = (n: string) => lib.animations.find((c) => c.name === n)!.duration;
-    for (const name of ['cue_enter', 'react_stun', 'react_knockdown', 'react_getup', 'cue_win', 'ult_old', 'move_dodge']) {
+    for (const name of ['cue_enter', 'react_stun', 'react_knockdown', 'react_getup', 'cue_win', 'ult_van_kiem', 'move_dodge']) {
       const c = t.clips.filter((x) => x.name === name);
       expect(c, name).toHaveLength(1);
       expect(c[0]!.duration, name).toBeCloseTo(libDur(name), 3);
@@ -203,13 +191,13 @@ describe.skipIf(!haveLp)('Kiếm tu nam low-poly: model + thư viện clip thậ
 
 const haveLtLp = !!MANIFEST.assets[V4_MODELS.ltlp] && fs.existsSync(path.join(PUBLIC_ASSETS, MANIFEST.assets[V4_MODELS.ltlp]!.file)) && !!MANIFEST.assets[V4_LIBS.ltlp] && fs.existsSync(path.join(PUBLIC_ASSETS, MANIFEST.assets[V4_LIBS.ltlp]!.file));
 describe.skipIf(!haveLtLp)('Lâm Thồn low-poly: model + thư viện clip thật', () => {
-  it('dựng template: đổ bóng phẳng, đủ clip game và clip riêng ult_co_chi', async () => {
+  it('dựng template: đổ bóng phẳng, đủ clip game (cùng bộ clip Kiếm tu lp)', async () => {
     const [h, lib] = await Promise.all([cache.acquire(V4_MODELS.ltlp), cache.acquire(V4_LIBS.ltlp)]);
     const t = templateOf(h, lib, 'ltlp');
     expect(t.height).toBeGreaterThan(0.5);
     expect(t.height).toBeLessThan(1.5);
     for (const m of t.mat) expect(m.flatShading).toBe(true);
-    for (const name of ['base_guard', 'base_run', 'atk_old_1', 'ult_co_chi']) expect(t.clips.some((c) => c.name === name), name).toBe(true);
+    expect(t.clips.map((c) => c.name).sort()).toEqual(Object.keys(clipsOf('lp')).sort());
     h.release();
     lib.release();
   });
@@ -220,9 +208,9 @@ describe('v4KeyOf (khóa số đo clip theo model đang nạp)', () => {
     expect(v4KeyOf('m')).toBe('lp');
     expect(v4KeyOf('lt')).toBe('ltlp');
     expect(v4KeyOf('f')).toBe('flp');
-    // Số đo đúng rig: atk_old_3 của Lâm Thồn hi và lp lệch nhau; sân khấu idle phải đọc bản đang hiển thị (lp)
-    expect(clipsOf(v4KeyOf('lt')).atk_old_3!.hitAt).toBe(clipsOf('ltlp').atk_old_3!.hitAt);
-    expect(clipsOf('lt').atk_old_3!.hitAt).not.toBe(clipsOf('ltlp').atk_old_3!.hitAt);
+    // Số đo đúng rig: atk_2 của Lâm Thồn hi và lp lệch nhau một khung; sân khấu idle phải đọc bản đang hiển thị (lp)
+    expect(clipsOf(v4KeyOf('lt')).atk_2!.hitAt).toBe(clipsOf('ltlp').atk_2!.hitAt);
+    expect(clipsOf('lt').atk_2!.hitAt).not.toBe(clipsOf('ltlp').atk_2!.hitAt);
   });
 });
 
@@ -318,19 +306,19 @@ describe.skipIf(!haveLp || !haveLtLp)('playClip: clip Tripo, clip riêng model c
     expect(view).not.toBeNull();
     return view as unknown as { playClip(n: string, r?: number): boolean };
   };
-  it('Kiếm tu nam: clip chiêu mượn tạm (atk_old_*), lướt, tuyệt chiêu phát được; tên pose cũ và tên clip cũ (trước 08/12) thì không', async () => {
+  it('Kiếm tu nam: clip chiêu, lướt, tuyệt chiêu phát được; tên pose cũ, tên clip cũ (trước 08/12) và clip đòn cũ đã gỡ thì không', async () => {
     const players = new TripoV4Players(cache);
     const p = await viewOf(players, 'm');
-    for (const c of ['atk_old_1', 'atk_old_2', 'atk_old_3', 'move_dodge', 'ult_old', 'cue_win', 'ult_van_kiem']) expect(p.playClip(c), c).toBe(true);
+    for (const c of ['skill_kiem_khi_tram', 'move_dodge', 'cue_win', 'ult_van_kiem']) expect(p.playClip(c), c).toBe(true);
     expect(p.playClip('pose_kt_win')).toBe(false);
-    for (const c of ['kt_win', 'victory', 'attack', 'idle', 'kt_idle']) expect(p.playClip(c), c).toBe(false);
+    for (const c of ['kt_win', 'victory', 'attack', 'idle', 'kt_idle', 'atk_old_1', 'atk_old_2', 'atk_old_3', 'ult_old']) expect(p.playClip(c), c).toBe(false);
     players.dispose();
   });
-  it('Lâm Thồn: clip Tripo phát được (kể cả clip mượn), pose cũ không', async () => {
+  it('Lâm Thồn: clip Kiếm tu (chiêu, tuyệt chiêu) phát được; clip riêng cũ, đòn cũ và pose cũ thì không', async () => {
     const players = new TripoV4Players(cache);
     const p = await viewOf(players, 'lt');
-    for (const c of ['atk_old_1', 'atk_old_2', 'atk_old_3', 'cue_win']) expect(p.playClip(c), c).toBe(true);
-    expect(p.playClip('pose_kt_dodge')).toBe(false);
+    for (const c of ['skill_thuan_di', 'skill_tran_kiem', 'skill_ngu_kiem_tran', 'skill_kiem_anh_bo', 'ult_van_kiem', 'cue_win']) expect(p.playClip(c), c).toBe(true);
+    for (const c of ['pose_kt_dodge', 'ult_co_chi', 'atk_old_1', 'ult_old']) expect(p.playClip(c), c).toBe(false);
     players.dispose();
   });
 });
@@ -373,15 +361,16 @@ describe.skipIf(!haveLp || !haveLtLp)('Mốc đổi kiếm trong clip vào sân 
     expect(p.swordDrawn).toBe(false);
     players.dispose();
   });
-  it('Lâm Thồn: cue_win là clip chung, không có mốc (kiếm không đổi)', async () => {
-    expect(clipsOf('ltlp').cue_win!.swordAt).toBeUndefined();
+  it('Lâm Thồn (08/12: cùng clip Kiếm tu): cue_win có mốc, kiếm ở tay rồi tra lên lưng ở 1,6 s', async () => {
+    expect(clipsOf('ltlp').cue_win).toMatchObject({ swordAt: 1.6, swordDrawn: false });
     const players = new TripoV4Players(cache);
     const p = await viewOf(players, 'lt');
     run(p, 0.1);
-    const before = p.swordDrawn;
     expect(p.playClip('cue_win')).toBe(true);
-    run(p, 2);
-    expect(p.swordDrawn).toBe(before);
+    run(p, 0.5);
+    expect(p.swordDrawn).toBe(true);
+    run(p, 1.3);
+    expect(p.swordDrawn).toBe(false);
     players.dispose();
   });
 });

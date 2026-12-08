@@ -124,9 +124,9 @@ describe('Thư viện: dữ liệu thật', () => {
       const ids = new Set(groupItems(lib.char.find((x) => x.key === charNodeKey(owner))!).map((i) => i.id));
       for (const c of clipNamesOf(p)) expect(ids.has(c.name), `${p}:${c.name}`).toBe(true);
     }
-    // chiêu mượn clip ghi "(mượn tạm)" ở dòng phụ (Lâm Thồn còn mượn; Kiếm tu từ T2 08/12 mọi chiêu idle đã có clip riêng)
+    // không còn chiêu "mượn tạm": mọi nhân vật dùng cùng một bộ clip (08/12), dòng phụ không ghi mượn
     const charNode = (g: 'm' | 'lt') => lib.char.find((x) => x.key === charNodeKey(CLIP_OWNER[g]))!;
-    expect(groupItems(charNode('lt')).some((i) => i.sub.includes('(mượn tạm)'))).toBe(true);
+    expect(groupItems(charNode('lt')).some((i) => i.sub.includes('(mượn tạm)'))).toBe(false);
     expect(groupItems(charNode('m')).some((i) => i.sub.includes('(mượn tạm)'))).toBe(false);
   });
   it('Quái: thường / tinh anh / đầu lĩnh / Ải Chủ theo dữ liệu', () => {
@@ -189,20 +189,20 @@ describe('Thư viện: cây nhiều cấp', () => {
     // nhóm con mở nhưng nút cha gập: vẫn ẩn
     expect(libRows(lib.char, '', new Set([sub.key]), [], []).some((r) => r.t === 'i')).toBe(false);
   });
-  it('tìm xuyên cấp: nhánh khớp tự mở, nhãn tổ tiên cũng khớp ("lam thon atk_old")', () => {
-    const rows = libRows(lib.char, 'lam thon atk_old', new Set(), [], []);
+  it('tìm xuyên cấp: nhánh khớp tự mở, nhãn tổ tiên cũng khớp ("lam thon atk_")', () => {
+    const rows = libRows(lib.char, 'lam thon atk_', new Set(), [], []);
     const items = rows.filter((r) => r.t === 'i');
     expect(items.length).toBeGreaterThan(0);
-    expect(items.every((r) => r.t === 'i' && r.it.owner === CLIP_OWNER.lt && r.it.id.startsWith('atk_old'))).toBe(true);
+    expect(items.every((r) => r.t === 'i' && r.it.owner === CLIP_OWNER.lt && r.it.id.startsWith('atk_'))).toBe(true);
     expect(rows.filter((r) => r.t === 'g').every((r) => r.t === 'g' && r.open)).toBe(true);
     expect(rows[0]).toMatchObject({ t: 'g', depth: 0, g: { key: lt }, n: items.length });
     // từ khóa chỉ có ở clip: mọi nút nhân vật có clip đó đều hiện
-    const all = libRows(lib.char, 'ult_old', new Set(), [], []);
+    const all = libRows(lib.char, 'ult_van_kiem', new Set(), [], []);
     expect(new Set(all.filter((r) => r.t === 'g' && r.depth === 0).map((r) => r.g.key)).size).toBe(LAB_MODELS.length);
     expect(libRows(lib.char, 'zzzqqq', new Set(), [], [])).toEqual([]);
   });
   it('groupPath: đường nhóm tổ tiên của mục; ★ nhận cả clip ở cấp sâu', () => {
-    const it = findItem(lib, 'clip', 'atk_old_1', CLIP_OWNER.lt)!;
+    const it = findItem(lib, 'clip', 'atk_1', CLIP_OWNER.lt)!;
     expect(groupPath(lib.char, it.key)).toEqual([lt, `char:${CLIP_OWNER.lt}:basic`]);
     expect(groupPath(lib.char, 'clip:khong_co:x')).toEqual([]);
     const rows = libRows(lib.char, '', new Set([FAV_G]), [libFavKey(it)], []);

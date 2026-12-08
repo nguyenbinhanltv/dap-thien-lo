@@ -89,7 +89,7 @@ interface Slot<K extends string> {
   port: LabAnimPort | null;
   a: Bound | null;
   b: Bound | null;
-  /** Tên clip A/B đã thử gắn ('' = chưa); model không có clip (Lâm Thồn không có clip riêng Kiếm tu) thì `a`/`b` null: game tự diễn idle. */
+  /** Tên clip A/B đã thử gắn ('' = chưa); model không có clip (từ 08/12 ba model cùng danh sách clip: chỉ khi tên lạ) thì `a`/`b` null: game tự diễn idle. */
   aKey: string;
   bKey: string;
   muted: Set<THREE.AnimationAction>;
@@ -627,8 +627,8 @@ export class ClipLab<K extends string = LabModel> {
   }
 }
 
-/** Clip mẫu của bước kiểm (có khung trúng trong dữ liệu ở cả ba model). */
-export const CHECK_CLIP = 'atk_old_1';
+/** Clip mẫu của bước kiểm (có khung trúng trong dữ liệu ở cả ba model; 08/12 `atk_1` thay `atk_old_1` đã gỡ). */
+export const CHECK_CLIP = 'atk_1';
 
 /**
  * Bước "Clip ba model" của Kiểm toàn bộ: Soi clip mẫu, hiện cả ba model, chờ nạp (tối đa ~20 s), tua tới mốc trúng đầu → mọi model đứng đúng

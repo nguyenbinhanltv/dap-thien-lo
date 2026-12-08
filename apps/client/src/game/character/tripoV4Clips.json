@@ -22,39 +22,11 @@
         "refSpeed": 1.812,
         "steps": 8
       },
-      "atk_old_1": {
-        "duration": 2,
-        "loop": false,
-        "fps": 30,
-        "refSpeed": 0.125,
-        "hitAt": 0.7
-      },
-      "atk_old_2": {
-        "duration": 2,
-        "loop": false,
-        "fps": 30,
-        "refSpeed": 0.181,
-        "hitAt": 1
-      },
-      "atk_old_3": {
-        "duration": 3,
-        "loop": false,
-        "fps": 30,
-        "refSpeed": 0.092,
-        "hitAt": 1.633
-      },
       "move_dodge": {
         "duration": 2,
         "loop": false,
         "fps": 30,
         "refSpeed": 0.76
-      },
-      "ult_old": {
-        "duration": 3,
-        "loop": false,
-        "fps": 30,
-        "refSpeed": 0.161,
-        "hitAt": 1.333
       },
       "react_stun": {
         "duration": 1.967,
@@ -337,39 +309,11 @@
         "refSpeed": 1.738,
         "steps": 8
       },
-      "atk_old_1": {
-        "duration": 2,
-        "loop": false,
-        "fps": 30,
-        "refSpeed": 0.115,
-        "hitAt": 0.7
-      },
-      "atk_old_2": {
-        "duration": 2,
-        "loop": false,
-        "fps": 30,
-        "refSpeed": 0.151,
-        "hitAt": 1
-      },
-      "atk_old_3": {
-        "duration": 3,
-        "loop": false,
-        "fps": 30,
-        "refSpeed": 0.083,
-        "hitAt": 1.633
-      },
       "move_dodge": {
         "duration": 2,
         "loop": false,
         "fps": 30,
         "refSpeed": 0.235
-      },
-      "ult_old": {
-        "duration": 3,
-        "loop": false,
-        "fps": 30,
-        "refSpeed": 0.183,
-        "hitAt": 1.333
       },
       "react_stun": {
         "duration": 1.967,
@@ -652,63 +596,11 @@
         "refSpeed": 1.606,
         "steps": 8
       },
-      "atk_old_1": {
-        "duration": 2,
-        "loop": false,
-        "fps": 30,
-        "refSpeed": 0.12,
-        "hitAt": 0.7
-      },
-      "atk_old_2": {
-        "duration": 2,
-        "loop": false,
-        "fps": 30,
-        "refSpeed": 0.184,
-        "hitAt": 1
-      },
-      "atk_old_3": {
-        "duration": 3,
-        "loop": false,
-        "fps": 30,
-        "refSpeed": 0.085,
-        "hitAt": 2.1
-      },
       "move_dodge": {
         "duration": 2,
         "loop": false,
         "fps": 30,
         "refSpeed": 0.807
-      },
-      "react_hit": {
-        "duration": 2,
-        "loop": false,
-        "fps": 30,
-        "refSpeed": 0.102
-      },
-      "react_death": {
-        "duration": 2,
-        "loop": false,
-        "fps": 30,
-        "refSpeed": 0.097
-      },
-      "cue_win": {
-        "duration": 3,
-        "loop": false,
-        "fps": 30,
-        "refSpeed": 0.041
-      },
-      "cue_enter": {
-        "duration": 2,
-        "loop": false,
-        "fps": 30,
-        "refSpeed": 0.214
-      },
-      "ult_old": {
-        "duration": 3,
-        "loop": false,
-        "fps": 30,
-        "refSpeed": 0.109,
-        "hitAt": 1.367
       },
       "react_stun": {
         "duration": 1.967,
@@ -716,25 +608,258 @@
         "fps": 30,
         "refSpeed": 0.124
       },
-      "react_knockdown": {
-        "duration": 2,
+      "atk_1": {
+        "duration": 0.8,
         "loop": false,
         "fps": 30,
-        "refSpeed": 0.131
+        "refSpeed": 0.53,
+        "hitAt": 0.267,
+        "own": true
       },
-      "react_getup": {
-        "duration": 2,
+      "atk_2": {
+        "duration": 0.8,
         "loop": false,
         "fps": 30,
-        "refSpeed": 0.408
+        "refSpeed": 0.271,
+        "hitAt": 0.233,
+        "own": true
       },
-      "ult_co_chi": {
+      "atk_3": {
+        "duration": 0.933,
+        "loop": false,
+        "fps": 30,
+        "refSpeed": 0.285,
+        "hitAt": 0.233,
+        "own": true
+      },
+      "skill_kiem_khi_tram": {
+        "duration": 1.133,
+        "loop": false,
+        "fps": 30,
+        "refSpeed": 0.385,
+        "hitAt": 0.267,
+        "own": true
+      },
+      "skill_thien_kiem_vu": {
+        "duration": 1.2,
+        "loop": false,
+        "fps": 30,
+        "refSpeed": 0.4,
+        "hitAt": 0.4,
+        "own": true
+      },
+      "skill_phi_kiem_truy_hon": {
+        "duration": 1.133,
+        "loop": false,
+        "fps": 30,
+        "refSpeed": 0.083,
+        "hitAt": 0.3,
+        "own": true
+      },
+      "skill_hoanh_kiem": {
+        "duration": 1.233,
+        "loop": false,
+        "fps": 30,
+        "refSpeed": 0.331,
+        "hitAt": 0.4,
+        "own": true
+      },
+      "skill_loi_dinh": {
+        "duration": 2.233,
+        "loop": false,
+        "fps": 30,
+        "refSpeed": 0.232,
+        "hitAt": 1.5,
+        "own": true
+      },
+      "ult_van_kiem": {
+        "duration": 1.233,
+        "loop": false,
+        "fps": 30,
+        "refSpeed": 0.276,
+        "hitAt": 0.767,
+        "own": true
+      },
+      "skill_ho_the": {
+        "duration": 1.133,
+        "loop": false,
+        "fps": 30,
+        "refSpeed": 0.132,
+        "hitAt": 0.333,
+        "own": true
+      },
+      "skill_hoi_nguyen": {
+        "duration": 1.2,
+        "loop": false,
+        "fps": 30,
+        "refSpeed": 0.164,
+        "hitAt": 0.4,
+        "own": true
+      },
+      "skill_tam_diep": {
+        "duration": 1.233,
+        "loop": false,
+        "fps": 30,
+        "refSpeed": 0.575,
+        "hitAt": 0.233,
+        "own": true
+      },
+      "skill_kiem_dan": {
+        "duration": 1.233,
+        "loop": false,
+        "fps": 30,
+        "refSpeed": 0.052,
+        "hitAt": 0.467,
+        "own": true
+      },
+      "skill_thuan_di": {
+        "duration": 1.2,
+        "loop": false,
+        "fps": 30,
+        "refSpeed": 0.37,
+        "hitAt": 0.233,
+        "own": true
+      },
+      "skill_hoa_hinh": {
+        "duration": 1.233,
+        "loop": false,
+        "fps": 30,
+        "refSpeed": 0.372,
+        "hitAt": 0.6,
+        "own": true
+      },
+      "skill_ngu_kiem_tran": {
+        "duration": 1.233,
+        "loop": false,
+        "fps": 30,
+        "refSpeed": 0.179,
+        "hitAt": 0.367,
+        "own": true
+      },
+      "skill_tran_kiem": {
+        "duration": 1,
+        "loop": false,
+        "fps": 30,
+        "refSpeed": 0.055,
+        "hitAt": 0.267,
+        "own": true
+      },
+      "skill_kiem_anh_bo": {
+        "duration": 1.133,
+        "loop": false,
+        "fps": 30,
+        "refSpeed": 1.029,
+        "hitAt": 0.333,
+        "own": true
+      },
+      "skill_nghich_kiem": {
+        "duration": 1.133,
+        "loop": false,
+        "fps": 30,
+        "refSpeed": 0.316,
+        "hitAt": 0.267,
+        "own": true
+      },
+      "base_idle": {
+        "duration": 3.967,
+        "loop": true,
+        "fps": 30,
+        "refSpeed": 0.004,
+        "own": true
+      },
+      "react_hit": {
+        "duration": 1.5,
+        "loop": false,
+        "fps": 30,
+        "refSpeed": 0.252,
+        "own": true
+      },
+      "react_death": {
         "duration": 3,
         "loop": false,
         "fps": 30,
-        "refSpeed": 0.019,
-        "hitAt": 0.467,
+        "refSpeed": 0.072,
         "own": true
+      },
+      "cue_enter": {
+        "duration": 2.5,
+        "loop": false,
+        "fps": 30,
+        "refSpeed": 0.053,
+        "own": true,
+        "swordAt": 0.25,
+        "swordDrawn": true
+      },
+      "cue_win": {
+        "duration": 3,
+        "loop": false,
+        "fps": 30,
+        "refSpeed": 0.062,
+        "own": true,
+        "swordAt": 1.6,
+        "swordDrawn": false
+      },
+      "skill_phan_anh": {
+        "duration": 1.233,
+        "loop": false,
+        "fps": 30,
+        "refSpeed": 0.243,
+        "hitAt": 0.367,
+        "own": true
+      },
+      "react_knockdown": {
+        "duration": 1.633,
+        "loop": false,
+        "fps": 30,
+        "refSpeed": 0.131,
+        "own": true
+      },
+      "react_getup": {
+        "duration": 2.1,
+        "loop": false,
+        "fps": 30,
+        "refSpeed": 0.414,
+        "own": true
+      },
+      "move_run_back": {
+        "duration": 1.067,
+        "loop": true,
+        "fps": 30,
+        "refSpeed": 1.327,
+        "steps": 4,
+        "own": true
+      },
+      "move_strafe_l": {
+        "duration": 0.467,
+        "loop": true,
+        "fps": 30,
+        "refSpeed": 1.532,
+        "steps": 2,
+        "own": true
+      },
+      "move_strafe_r": {
+        "duration": 0.5,
+        "loop": true,
+        "fps": 30,
+        "refSpeed": 1.417,
+        "steps": 2,
+        "own": true
+      },
+      "move_turn_l": {
+        "duration": 1.5,
+        "loop": false,
+        "fps": 30,
+        "refSpeed": 0.172,
+        "own": true,
+        "turn": 97
+      },
+      "move_turn_r": {
+        "duration": 1.5,
+        "loop": false,
+        "fps": 30,
+        "refSpeed": 0.161,
+        "own": true,
+        "turn": -90
       }
     },
     "ltlp": {
@@ -758,63 +883,11 @@
         "refSpeed": 1.691,
         "steps": 8
       },
-      "atk_old_1": {
-        "duration": 2,
-        "loop": false,
-        "fps": 30,
-        "refSpeed": 0.119,
-        "hitAt": 0.7
-      },
-      "atk_old_2": {
-        "duration": 2,
-        "loop": false,
-        "fps": 30,
-        "refSpeed": 0.167,
-        "hitAt": 1
-      },
-      "atk_old_3": {
-        "duration": 3,
-        "loop": false,
-        "fps": 30,
-        "refSpeed": 0.081,
-        "hitAt": 1.633
-      },
       "move_dodge": {
         "duration": 2,
         "loop": false,
         "fps": 30,
         "refSpeed": 0.688
-      },
-      "react_hit": {
-        "duration": 2,
-        "loop": false,
-        "fps": 30,
-        "refSpeed": 0.103
-      },
-      "react_death": {
-        "duration": 2,
-        "loop": false,
-        "fps": 30,
-        "refSpeed": 0.094
-      },
-      "cue_win": {
-        "duration": 3,
-        "loop": false,
-        "fps": 30,
-        "refSpeed": 0.043
-      },
-      "cue_enter": {
-        "duration": 2,
-        "loop": false,
-        "fps": 30,
-        "refSpeed": 0.206
-      },
-      "ult_old": {
-        "duration": 3,
-        "loop": false,
-        "fps": 30,
-        "refSpeed": 0.172,
-        "hitAt": 1.333
       },
       "react_stun": {
         "duration": 1.967,
@@ -822,25 +895,258 @@
         "fps": 30,
         "refSpeed": 0.126
       },
-      "react_knockdown": {
-        "duration": 2,
+      "atk_1": {
+        "duration": 0.8,
         "loop": false,
         "fps": 30,
-        "refSpeed": 0.122
+        "refSpeed": 0.52,
+        "hitAt": 0.267,
+        "own": true
       },
-      "react_getup": {
-        "duration": 2,
+      "atk_2": {
+        "duration": 0.8,
         "loop": false,
         "fps": 30,
-        "refSpeed": 0.323
+        "refSpeed": 0.282,
+        "hitAt": 0.267,
+        "own": true
       },
-      "ult_co_chi": {
+      "atk_3": {
+        "duration": 0.933,
+        "loop": false,
+        "fps": 30,
+        "refSpeed": 0.239,
+        "hitAt": 0.267,
+        "own": true
+      },
+      "skill_kiem_khi_tram": {
+        "duration": 1.133,
+        "loop": false,
+        "fps": 30,
+        "refSpeed": 0.352,
+        "hitAt": 0.267,
+        "own": true
+      },
+      "skill_thien_kiem_vu": {
+        "duration": 1.2,
+        "loop": false,
+        "fps": 30,
+        "refSpeed": 0.375,
+        "hitAt": 0.4,
+        "own": true
+      },
+      "skill_phi_kiem_truy_hon": {
+        "duration": 1.133,
+        "loop": false,
+        "fps": 30,
+        "refSpeed": 0.087,
+        "hitAt": 0.3,
+        "own": true
+      },
+      "skill_hoanh_kiem": {
+        "duration": 1.233,
+        "loop": false,
+        "fps": 30,
+        "refSpeed": 0.341,
+        "hitAt": 0.4,
+        "own": true
+      },
+      "skill_loi_dinh": {
+        "duration": 2.233,
+        "loop": false,
+        "fps": 30,
+        "refSpeed": 0.202,
+        "hitAt": 1.5,
+        "own": true
+      },
+      "ult_van_kiem": {
+        "duration": 1.233,
+        "loop": false,
+        "fps": 30,
+        "refSpeed": 0.293,
+        "hitAt": 0.767,
+        "own": true
+      },
+      "skill_ho_the": {
+        "duration": 1.133,
+        "loop": false,
+        "fps": 30,
+        "refSpeed": 0.151,
+        "hitAt": 0.367,
+        "own": true
+      },
+      "skill_hoi_nguyen": {
+        "duration": 1.2,
+        "loop": false,
+        "fps": 30,
+        "refSpeed": 0.154,
+        "hitAt": 0.4,
+        "own": true
+      },
+      "skill_tam_diep": {
+        "duration": 1.233,
+        "loop": false,
+        "fps": 30,
+        "refSpeed": 0.546,
+        "hitAt": 0.2,
+        "own": true
+      },
+      "skill_kiem_dan": {
+        "duration": 1.233,
+        "loop": false,
+        "fps": 30,
+        "refSpeed": 0.054,
+        "hitAt": 0.5,
+        "own": true
+      },
+      "skill_thuan_di": {
+        "duration": 1.2,
+        "loop": false,
+        "fps": 30,
+        "refSpeed": 0.371,
+        "hitAt": 0.2,
+        "own": true
+      },
+      "skill_hoa_hinh": {
+        "duration": 1.233,
+        "loop": false,
+        "fps": 30,
+        "refSpeed": 0.413,
+        "hitAt": 0.6,
+        "own": true
+      },
+      "skill_ngu_kiem_tran": {
+        "duration": 1.233,
+        "loop": false,
+        "fps": 30,
+        "refSpeed": 0.178,
+        "hitAt": 0.4,
+        "own": true
+      },
+      "skill_tran_kiem": {
+        "duration": 1,
+        "loop": false,
+        "fps": 30,
+        "refSpeed": 0.064,
+        "hitAt": 0.267,
+        "own": true
+      },
+      "skill_kiem_anh_bo": {
+        "duration": 1.133,
+        "loop": false,
+        "fps": 30,
+        "refSpeed": 1.029,
+        "hitAt": 0.3,
+        "own": true
+      },
+      "skill_nghich_kiem": {
+        "duration": 1.133,
+        "loop": false,
+        "fps": 30,
+        "refSpeed": 0.278,
+        "hitAt": 0.3,
+        "own": true
+      },
+      "base_idle": {
+        "duration": 3.967,
+        "loop": true,
+        "fps": 30,
+        "refSpeed": 0.004,
+        "own": true
+      },
+      "react_hit": {
+        "duration": 1.5,
+        "loop": false,
+        "fps": 30,
+        "refSpeed": 0.254,
+        "own": true
+      },
+      "react_death": {
         "duration": 3,
         "loop": false,
         "fps": 30,
-        "refSpeed": 0.013,
-        "hitAt": 0.567,
+        "refSpeed": 0.066,
         "own": true
+      },
+      "cue_enter": {
+        "duration": 2.5,
+        "loop": false,
+        "fps": 30,
+        "refSpeed": 0.058,
+        "own": true,
+        "swordAt": 0.25,
+        "swordDrawn": true
+      },
+      "cue_win": {
+        "duration": 3,
+        "loop": false,
+        "fps": 30,
+        "refSpeed": 0.062,
+        "own": true,
+        "swordAt": 1.6,
+        "swordDrawn": false
+      },
+      "skill_phan_anh": {
+        "duration": 1.233,
+        "loop": false,
+        "fps": 30,
+        "refSpeed": 0.31,
+        "hitAt": 0.4,
+        "own": true
+      },
+      "react_knockdown": {
+        "duration": 1.633,
+        "loop": false,
+        "fps": 30,
+        "refSpeed": 0.107,
+        "own": true
+      },
+      "react_getup": {
+        "duration": 2.1,
+        "loop": false,
+        "fps": 30,
+        "refSpeed": 0.422,
+        "own": true
+      },
+      "move_run_back": {
+        "duration": 1.067,
+        "loop": true,
+        "fps": 30,
+        "refSpeed": 1.336,
+        "steps": 4,
+        "own": true
+      },
+      "move_strafe_l": {
+        "duration": 0.467,
+        "loop": true,
+        "fps": 30,
+        "refSpeed": 1.425,
+        "steps": 2,
+        "own": true
+      },
+      "move_strafe_r": {
+        "duration": 0.5,
+        "loop": true,
+        "fps": 30,
+        "refSpeed": 1.382,
+        "steps": 2,
+        "own": true
+      },
+      "move_turn_l": {
+        "duration": 1.5,
+        "loop": false,
+        "fps": 30,
+        "refSpeed": 0.176,
+        "own": true,
+        "turn": 97
+      },
+      "move_turn_r": {
+        "duration": 1.5,
+        "loop": false,
+        "fps": 30,
+        "refSpeed": 0.158,
+        "own": true,
+        "turn": -90
       }
     },
     "nulp": {
@@ -864,39 +1170,11 @@
         "refSpeed": 1.689,
         "steps": 8
       },
-      "atk_old_1": {
-        "duration": 2,
-        "loop": false,
-        "fps": 30,
-        "refSpeed": 0.133,
-        "hitAt": 0.7
-      },
-      "atk_old_2": {
-        "duration": 2,
-        "loop": false,
-        "fps": 30,
-        "refSpeed": 0.189,
-        "hitAt": 1
-      },
-      "atk_old_3": {
-        "duration": 3,
-        "loop": false,
-        "fps": 30,
-        "refSpeed": 0.09,
-        "hitAt": 1.633
-      },
       "move_dodge": {
         "duration": 2,
         "loop": false,
         "fps": 30,
         "refSpeed": 0.784
-      },
-      "ult_old": {
-        "duration": 3,
-        "loop": false,
-        "fps": 30,
-        "refSpeed": 0.124,
-        "hitAt": 1.333
       },
       "react_stun": {
         "duration": 1.967,
@@ -1179,39 +1457,11 @@
         "refSpeed": 1.634,
         "steps": 8
       },
-      "atk_old_1": {
-        "duration": 2,
-        "loop": false,
-        "fps": 30,
-        "refSpeed": 0.123,
-        "hitAt": 0.7
-      },
-      "atk_old_2": {
-        "duration": 2,
-        "loop": false,
-        "fps": 30,
-        "refSpeed": 0.192,
-        "hitAt": 1
-      },
-      "atk_old_3": {
-        "duration": 3,
-        "loop": false,
-        "fps": 30,
-        "refSpeed": 0.083,
-        "hitAt": 1.633
-      },
       "move_dodge": {
         "duration": 2,
         "loop": false,
         "fps": 30,
         "refSpeed": 0.863
-      },
-      "ult_old": {
-        "duration": 3,
-        "loop": false,
-        "fps": 30,
-        "refSpeed": 0.105,
-        "hitAt": 1.333
       },
       "react_stun": {
         "duration": 1.967,
