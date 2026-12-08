@@ -71,15 +71,16 @@ describe('danh mục clip (dữ liệu)', () => {
     }
   });
 
-  it('Kiếm tu nữ: clip Tripo riêng mang CÙNG TÊN clip chung cùng vai (base_walk, base_guard, cue_enter, cue_win, react_hit, react_death)', () => {
+  it('Kiếm tu nữ (08/12): base_walk, base_guard, cue_enter, cue_win, react_hit, react_death dùng clip CHUNG như nam (clip nữ riêng lỗi, đã bỏ); chỉ clip P1 Kiếm tu là riêng', () => {
     const f = by('f');
-    expect(f.get('cue_enter')).toMatchObject({ src: 'tripo_own', cat: 'stage', unused: false });
-    expect(f.get('cue_win')).toMatchObject({ src: 'tripo_own', cat: 'stage', unused: false });
-    expect(f.get('base_guard')).toMatchObject({ src: 'tripo_own', cat: 'base', unused: false });
-    expect(f.get('base_walk')).toMatchObject({ src: 'tripo_own', cat: 'base' });
-    expect(f.get('react_hit')).toMatchObject({ src: 'tripo_own', cat: 'react', unused: false });
-    expect(f.get('react_death')).toMatchObject({ src: 'tripo_own', cat: 'react', unused: false });
+    expect(f.get('cue_enter')).toMatchObject({ src: 'tripo', cat: 'stage', unused: false });
+    expect(f.get('cue_win')).toMatchObject({ src: 'tripo', cat: 'stage', unused: false });
+    expect(f.get('base_guard')).toMatchObject({ src: 'tripo', cat: 'base', unused: false });
+    expect(f.get('base_walk')).toMatchObject({ src: 'tripo', cat: 'base' });
+    expect(f.get('react_hit')).toMatchObject({ src: 'tripo', cat: 'react', unused: false });
+    expect(f.get('react_death')).toMatchObject({ src: 'tripo', cat: 'react', unused: false });
     expect(f.get('base_run')).toMatchObject({ src: 'tripo', cat: 'base' });
+    expect(f.get('atk_2')).toMatchObject({ src: 'tripo_own', cat: 'basic' });
   });
 
   it('clip Tripo game không phát vẫn vào đúng nhóm theo tên (Lâm Thồn: ult_old / ult_co_chi ở Tuyệt chiêu, cue_enter ở Vào sân)', () => {

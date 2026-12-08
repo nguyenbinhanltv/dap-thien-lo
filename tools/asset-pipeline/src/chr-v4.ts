@@ -16,7 +16,7 @@ import { Document, NodeIO, type Node as GNode } from '@gltf-transform/core';
 import { ALL_EXTENSIONS } from '@gltf-transform/extensions';
 import { MeshoptDecoder } from 'meshoptimizer';
 import { ROOT } from './config.js';
-import { TRIPO_FACE_DEG, bakeFacing } from './chr-tripo-facing.js';
+import { TRIPO_FACE_DEG, bakeFacing, yawQ } from './chr-tripo-facing.js';
 import { type Q, type V, type Rig, forward, qangle, qinv, qmul, qnorm, qrot, qslerp, vlerp, vsub } from './chr-v4-math.js';
 
 /** Mở đầu prompt Tripo → tên clip game (gợi ý khi `--list`; chỉ clip game còn dùng, 07/12 gỡ nhóm không chế độ nào phát). */
@@ -64,40 +64,39 @@ export const LT_EXTRA_CLIPS: Record<string, string> = { ult_co_chi: 'co_chi.glb'
 /**
  * Clip Tripo riêng của Kiếm tu (nhóm `lp`): Tripo text_to_motion + retarget thẳng lên rig `rig_lp.glb` (cùng rig với model, khung chưa xoay hướng nên retarget
  * sang rig đã `bakeFacing`), ở `3d/nhan-vat/chr_v4_nam/tripo/clips/<file>` (tên file nguồn giữ như lúc tải, không theo tên clip game). `from`/`to`: cắt đoạn
- * (giây); `from` âm = giữ khung đầu thêm |from| giây (đẩy khung trúng về `hitAt` của chiêu khi Tripo ra đòn sớm); `noRoot`: bỏ chuyển dịch ngang của Hip.
+ * (giây); `from` âm = giữ khung đầu thêm |from| giây (đẩy khung trúng về `hitAt` của chiêu khi Tripo ra đòn sớm); `noRoot`: bỏ chuyển dịch ngang của Hip;
+ * `hitMin`: chỉ tìm khung trúng từ giây này (theo trục đã cắt) khi clip có nhiều đỉnh tốc độ tay gần bằng nhau.
  * Xuất sang `lp`, `nam` (hi) và hai nhóm nữ `nu`/`nulp` (retarget theo góc thế giới; nhóm nữ giữ clip nữ cùng tên nếu có); `lpOnly`: chỉ nhóm `lp`.
  * Clip P1 (08/12): cắt sao cho khung trúng đo = `hitAt` chiêu ± 1/30 s, độ dài = độ dài đích (+1 khung). 08/12 bỏ `kt_idle.glb` (lỗi; file nguồn giữ
  * nguyên): đứng nghỉ dùng thế thủ `base_guard` cho tới khi có `base_idle` mới.
- * Bản thử v02 của `atk_2`, `skill_phi_kiem_truy_hon` (`atk_2_v02.glb`, `phi_kiem_truy_hon_v02.glb`, 08/12) bị loại: không thấy nhát quét / vòng kiếm
- * chỉ, biên độ tay nhỏ; giữ bản v01 (file v02 còn trong thư mục nguồn).
+ * `atk_2`, `skill_phi_kiem_truy_hon` dùng bản v03 (08/12, prompt ngắn): `atk_2_v03.glb` giơ kiếm qua đầu + bước dài rồi quét ngang (đỉnh tay phải 0,83 s),
+ * `phi_kiem_truy_hon_v03.glb` kéo tay trái rồi đâm kiếm chỉ thẳng trước ngang vai (đỉnh 0,53 s). Bản v01 (`kt_atk_2.glb`, `kt_phi_kiem_truy_hon.glb`) và
+ * v02 (bị loại) còn trong thư mục nguồn.
+ * Cắt lại 08/12 sau sửa hướng rig nguồn (`loadSource(..., TRIPO_FACE_DEG)`): khung trúng đo dời nên `atk_3`, `skill_thien_kiem_vu`, `skill_loi_dinh` dời `from`/`to`
+ * (giữ độ dài) để `hitAt` lại trùng chiêu ± 1/30 s.
  */
-export const KT_EXTRA_CLIPS: Record<string, { file: string; from?: number; to?: number; noRoot?: boolean; lpOnly?: boolean }> = {
+export const KT_EXTRA_CLIPS: Record<string, { file: string; from?: number; to?: number; noRoot?: boolean; lpOnly?: boolean; hitMin?: number }> = {
   // 07/12 thôi xuất `kt_run.glb` (Kiếm tu chạy bằng `base_run` từ #C54) và `kt_meditate.glb` (game idle không thiền).
   atk_1: { file: 'kt_atk_1.glb', from: -0.06, to: 0.69, noRoot: true },
-  atk_2: { file: 'kt_atk_2.glb', from: 0.07, to: 0.82, noRoot: true },
-  atk_3: { file: 'kt_atk_3.glb', from: 0.07, to: 0.97, noRoot: true },
+  atk_2: { file: 'atk_2_v03.glb', from: 0.57, to: 1.32, noRoot: true },
+  atk_3: { file: 'kt_atk_3.glb', from: 0.11, to: 1.01, noRoot: true },
   skill_kiem_khi_tram: { file: 'kt_kiem_khi_tram.glb', from: -0.06, to: 1.04, noRoot: true },
-  skill_thien_kiem_vu: { file: 'kt_thien_kiem_vu.glb', from: 0.11, to: 1.26, noRoot: true },
-  skill_phi_kiem_truy_hon: { file: 'kt_phi_kiem_truy_hon.glb', from: 0.0, to: 1.1, noRoot: true },
+  skill_thien_kiem_vu: { file: 'kt_thien_kiem_vu.glb', from: 0.16, to: 1.31, noRoot: true },
+  skill_phi_kiem_truy_hon: { file: 'phi_kiem_truy_hon_v03.glb', from: 0.23, to: 1.33, noRoot: true },
   skill_hoanh_kiem: { file: 'kt_hoanh_kiem.glb', from: -0.03, to: 1.17, noRoot: true },
-  skill_loi_dinh: { file: 'kt_loi_dinh.glb', from: -0.07, to: 2.13, noRoot: true },
+  // Lôi Đình: tay phải có ba đỉnh tốc độ gần bằng nhau (~1,2 / 1,37 / 1,5 s sau cắt); nhát chém là đỉnh cuối, `hitMin` bỏ hai đỉnh đầu (nữ hi chọn nhầm 1,2 s).
+  skill_loi_dinh: { file: 'kt_loi_dinh.glb', from: 0.06, to: 2.26, noRoot: true, hitMin: 1.4 },
   ult_van_kiem: { file: 'kt_ult_van_kiem.glb', from: -0.32, to: 0.88, noRoot: true },
 };
 export const KT_RIG = '3d/nhan-vat/chr_v4_nam/tripo/rig_lp.glb';
 /**
- * Clip riêng của Kiếm tu nữ (02/12): Tripo text_to_motion + retarget lên rig nữ low-poly `NU_RIG`, ở `3d/nhan-vat/chr_v4_nu/tripo/clips/<file>`.
- * Dùng cho cả hai nhóm nữ (`nulp`, `nu`), THAY clip chung CÙNG TÊN (cùng vai) của thư viện, nên client không cần bảng clip riêng. 08/12 bỏ
- * `kt_idle.glb` của nữ (xấu; file nguồn giữ nguyên).
+ * Clip riêng của Kiếm tu nữ: Tripo text_to_motion + retarget lên rig nữ low-poly `NU_RIG`, ở `3d/nhan-vat/chr_v4_nu/tripo/clips/<file>`; nếu có thì dùng
+ * cho cả hai nhóm nữ (`nulp`, `nu`), THAY clip chung CÙNG TÊN (cùng vai) của thư viện. 08/12 TRỐNG: người dùng thấy các clip nữ riêng lỗi, nên
+ * `base_guard`, `base_walk`, `react_hit`, `react_death`, `cue_enter`, `cue_win` của nữ dùng clip chung như nam (retarget từ `rig_v04.glb`). File nguồn
+ * (`kt_idle_combat.glb`, `walk.glb`, `kt_hit_l.glb`, `kt_death.glb`, `kt_enter.glb`, `kt_win.glb`; `kt_run.glb`, `kt_idle.glb` thôi xuất trước đó) giữ nguyên
+ * trong thư mục nguồn; khai báo cũ xem lịch sử của file này.
  */
-export const NU_EXTRA_CLIPS: Record<string, { file: string; from?: number; to?: number; noRoot?: boolean }> = {
-  // `kt_run.glb` thôi xuất 07/12: nữ chạy bằng `base_run` của Tripo từ #C63.
-  base_walk: { file: 'walk.glb', noRoot: true },
-  base_guard: { file: 'kt_idle_combat.glb' },
-  cue_enter: { file: 'kt_enter.glb' },
-  cue_win: { file: 'kt_win.glb' },
-  react_hit: { file: 'kt_hit_l.glb' },
-  react_death: { file: 'kt_death.glb' },
-};
+export const NU_EXTRA_CLIPS: Record<string, { file: string; from?: number; to?: number; noRoot?: boolean }> = {};
 export const NU_RIG = '3d/nhan-vat/chr_v4_nu/tripo/rig_lp.glb';
 /** Clip đánh bằng hai tay: hitAt lấy theo tay nhanh nhất trong hai tay (còn lại: chỉ tay phải). Phi Kiếm Truy Hồn: đỉnh là kiếm chỉ tay trái. */
 export const TWO_HAND_HITS = new Set<string>(['skill_phi_kiem_truy_hon']);
@@ -119,13 +118,18 @@ export interface ClipsFile {
   note?: string;
 }
 
-interface Source {
+export interface Source {
   doc: Document;
   joints: GNode[];
   rig: Rig;
+  /**
+   * Quay Y đã nướng vào xương gốc của `rig` (`bakeFacing`). Clip Tripo riêng (GLB cùng cây xương, CHƯA nướng) có kênh quay của xương gốc
+   * ghi đè thế nghỉ đã nướng, nên `samplePose` nhân trước quay này vào mẫu của xương gốc: tư thế clip nằm trong cùng khung thế giới (+Z) với rig.
+   */
+  yaw?: Q;
 }
 
-function loadSource(doc: Document, faceDeg = 0): Source {
+export function loadSource(doc: Document, faceDeg = 0): Source {
   bakeFacing(doc, faceDeg);
   const joints = doc.getRoot().listSkins()[0]!.listJoints();
   const idx = new Map(joints.map((j, i) => [j, i]));
@@ -140,7 +144,7 @@ function loadSource(doc: Document, faceDeg = 0): Source {
     if (Math.abs(s[0] - 1) + Math.abs(s[1] - 1) + Math.abs(s[2] - 1) > 1e-4) throw new Error(`xương ${rig.names[i]} có scale ≠ 1`);
     if (rig.parent[i]! >= i) throw new Error(`xương ${rig.names[i]} đứng trước cha`);
   }
-  return { doc, joints, rig };
+  return { doc, joints, rig, ...(faceDeg ? { yaw: yawQ(faceDeg) } : {}) };
 }
 
 /** Băm dữ liệu một clip (tên xương + đường + giá trị) để gộp các bản sinh lại trùng bit. */
@@ -179,15 +183,24 @@ interface Frame {
   hip: V;
 }
 
-/** Lấy mẫu một clip nguồn tại t (giây): quay mọi xương + dịch Hip. */
-function samplePose(src: Source, anim: import('@gltf-transform/core').Animation, t: number, hipIdx: number): Frame {
+/**
+ * Lấy mẫu một clip nguồn tại t (giây): quay mọi xương + dịch Hip. `src.yaw` (rig đã `bakeFacing`): nhân trước vào quay (và dịch, nếu Hip là gốc) của
+ * xương gốc lấy từ kênh clip, vì kênh clip mang khung CHƯA nướng.
+ */
+export function samplePose(src: Source, anim: import('@gltf-transform/core').Animation, t: number, hipIdx: number): Frame {
   const q = src.rig.q.map((x) => x) as Q[];
   let hip = src.rig.t[hipIdx];
+  const isRoot = (j: number): boolean => src.rig.parent[j]! < 0;
   for (const ch of anim.listChannels()) {
     const j = src.joints.indexOf(ch.getTargetNode() as GNode);
     if (j < 0) continue;
-    if (ch.getTargetPath() === 'rotation') q[j] = sampleChannel(ch, t, 4) as Q;
-    else if (ch.getTargetPath() === 'translation' && j === hipIdx) hip = sampleChannel(ch, t, 3) as V;
+    if (ch.getTargetPath() === 'rotation') {
+      const r = sampleChannel(ch, t, 4) as Q;
+      q[j] = src.yaw && isRoot(j) ? qnorm(qmul(src.yaw, r)) : r;
+    } else if (ch.getTargetPath() === 'translation' && j === hipIdx) {
+      const h = sampleChannel(ch, t, 3) as V;
+      hip = src.yaw && isRoot(j) ? qrot(src.yaw, h) : h;
+    }
   }
   return { q, hip: hip! };
 }
@@ -303,7 +316,7 @@ async function loadLtExtra(io: NodeIO, srcRoot: string, game: string, base: Sour
   if (miss.length) throw new Error(`clip ${game}: thiếu xương ${miss.slice(0, 4).join(', ')}`);
   const anim = doc.getRoot().listAnimations()[0];
   if (!anim) throw new Error(`clip ${game}: không có animation`);
-  return { source: { doc, joints, rig: base.rig }, anim };
+  return { source: { doc, joints, rig: base.rig, ...(base.yaw ? { yaw: base.yaw } : {}) }, anim };
 }
 
 async function loadKtExtra(io: NodeIO, srcRoot: string, game: string, base: Source, nu = false): Promise<{ source: Source; anim: import('@gltf-transform/core').Animation }> {
@@ -314,7 +327,7 @@ async function loadKtExtra(io: NodeIO, srcRoot: string, game: string, base: Sour
   if (miss.length) throw new Error(`clip ${game}: thiếu xương ${miss.slice(0, 4).join(', ')}`);
   const anim = doc.getRoot().listAnimations()[0];
   if (!anim) throw new Error(`clip ${game}: không có animation`);
-  return { source: { doc, joints, rig: base.rig }, anim };
+  return { source: { doc, joints, rig: base.rig, ...(base.yaw ? { yaw: base.yaw } : {}) }, anim };
 }
 
 export interface BuildResult {
@@ -389,13 +402,16 @@ export async function buildChrV4(opts: { srcRoot: string; outDir: string; clipsP
   const ends = new Map<string, [Frame, Frame]>();
 
   for (const [game, e] of chosen) {
+    // Rig nguồn của clip riêng (Kiếm tu `KT_RIG`, nữ `NU_RIG`, Lâm Thồn cũ `LT_OLD_RIG`) là rig Tripo mới, CHƯA nướng nhìn +X: phải nướng cùng góc
+    // `TRIPO_FACE_DEG` như rig đích (`src0`) để `retargetFrame` tính lệch quay thế giới trong CÙNG một khung. Trước 08/12 nạp không nướng (khung lệch 90°
+    // quanh Y): mọi động tác gập/vung của clip riêng quay quanh sai trục (cúi về trước thành nghiêng ngang, tay vặn), clip chung từ `rig_v04.glb` (vốn +Z) không bị.
     const ex =
       e === -2
-        ? await loadLtExtra(io, opts.srcRoot, game, loadSource(await io.read(path.join(opts.srcRoot, LT_OLD_RIG))))
+        ? await loadLtExtra(io, opts.srcRoot, game, loadSource(await io.read(path.join(opts.srcRoot, LT_OLD_RIG)), TRIPO_FACE_DEG))
         : e === -3
-          ? await loadKtExtra(io, opts.srcRoot, game, loadSource(await io.read(path.join(opts.srcRoot, KT_RIG))))
+          ? await loadKtExtra(io, opts.srcRoot, game, loadSource(await io.read(path.join(opts.srcRoot, KT_RIG)), TRIPO_FACE_DEG))
           : e === -4
-            ? await loadKtExtra(io, opts.srcRoot, game, loadSource(await io.read(path.join(opts.srcRoot, NU_RIG))), true)
+            ? await loadKtExtra(io, opts.srcRoot, game, loadSource(await io.read(path.join(opts.srcRoot, NU_RIG)), TRIPO_FACE_DEG), true)
             : undefined;
     const kt = e === -3 ? KT_EXTRA_CLIPS[game] : e === -4 ? NU_EXTRA_CLIPS[game] : undefined;
     const rt = e === -1 ? cfile.clips[game]!.retargetFrom! : undefined;
@@ -442,9 +458,10 @@ export async function buildChrV4(opts: { srcRoot: string; outDir: string; clipsP
     let hitAt: number | undefined;
     if (HIT_CLIPS.has(game)) {
       const hands = TWO_HAND_HITS.has(game) ? [rHand, lHand] : [rHand];
+      const hitMin = e === -3 ? (KT_EXTRA_CLIPS[game]?.hitMin ?? 0) : 0;
       let best = -1;
       for (let i = 2; i < n - 2; i++) {
-        if (i / fps < D * 0.15) continue;
+        if (i / fps < D * 0.15 || i / fps < hitMin) continue;
         let sp = 0;
         for (const h of hands) {
           const a = W[i - 1]!.Wp[h]!;

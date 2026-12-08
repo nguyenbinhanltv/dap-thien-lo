@@ -356,14 +356,14 @@ describe.skipIf(!haveLp)('Hất ngã: knockdown() nối clip Tripo react_knockdo
 });
 
 const haveAsset = (id: string): boolean => !!MANIFEST.assets[id] && fs.existsSync(path.join(PUBLIC_ASSETS, MANIFEST.assets[id]!.file));
-describe.skipIf(!haveAsset(V4_MODELS.flp) || !haveAsset(V4_LIBS.flp))('Kiếm tu nữ low-poly: clip Tripo nữ riêng mang cùng tên clip chung cùng vai', () => {
-  it('trạng thái nền: đứng nghỉ = thế thủ base_guard (chưa có base_idle), react_hit / react_death của thư viện nữ; chạy dùng `base_run` Tripo (#C63)', async () => {
+describe.skipIf(!haveAsset(V4_MODELS.flp) || !haveAsset(V4_LIBS.flp))('Kiếm tu nữ low-poly: clip nền / phản ứng / vào sân / thắng là clip chung như nam (08/12)', () => {
+  it('trạng thái nền: đứng nghỉ = thế thủ base_guard (chưa có base_idle), react_hit / react_death chung; chạy dùng `base_run` Tripo (#C63)', async () => {
     const [h, lib] = await Promise.all([cache.acquire(V4_MODELS.flp), cache.acquire(V4_LIBS.flp)]);
     const t = templateOf(h, lib, 'flp');
     for (const m of t.mat) expect(m.flatShading).toBe(true);
     expect(t.clipMap).toMatchObject({ idle: 'base_guard', combatIdle: 'base_guard', walk: 'base_walk', hit: 'react_hit', death: 'react_death', run: 'base_run' });
-    expect(clipsOf('flp').base_guard!.own).toBe(true);
-    expect(clipsOf('flp').base_run!.own).toBeUndefined();
+    for (const id of ['base_guard', 'base_walk', 'base_run', 'react_hit', 'react_death', 'cue_enter', 'cue_win']) expect(clipsOf('flp')[id]!.own, id).toBeUndefined();
+    expect(clipsOf('flp').atk_2!.own).toBe(true);
     for (const id of ['cue_win', 'cue_enter']) expect(t.clips.some((c) => c.name === id), id).toBe(true);
     expect(t.clips.some((c) => c.name.startsWith('pose_'))).toBe(false);
     h.release();

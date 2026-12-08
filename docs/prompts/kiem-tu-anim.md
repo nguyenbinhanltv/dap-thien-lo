@@ -11,7 +11,7 @@ Dữ liệu concept: `tools/codex-assets/motions.json` (một mục một clip; 
 | Vai clip mỗi giới (bảng mục 3) | **33** (4 nền, 3 đòn thường, 18 chiêu, 1 tuyệt chiêu, 5 phản ứng, 2 vào sân/thắng) |
 | Motion Tripo lõi cần làm | **25**: 20 **chung** (một motion, retarget sang cả hai giới) + 5 **riêng nam** (nữ đã có clip riêng cùng vai) |
 | Trong đó P1 | **9** (3 đòn thường, 5 chiêu hay thấy, tuyệt chiêu) |
-| Clip riêng nữ | 7 đã có (`NU_EXTRA_CLIPS`, 02/12): giữ; làm lại là tùy chọn P3 |
+| Clip riêng nữ | 08/12 bỏ hết (`NU_EXTRA_CLIPS` trống): 6 clip nữ riêng lỗi, nữ dùng clip chung như nam; làm lại là tùy chọn P3 |
 | Tùy chọn (mục 4 + làm lại) | 15 motion (7 nữ + 8 chung) |
 | Ảnh Codex cả bộ | **40** (25 lõi + 15 tùy chọn); PR này sinh 6 ảnh mẫu |
 | Credit Tripo ước tính | lõi ~750, P1 ~270, tùy chọn ~450 (mục 8) |
@@ -247,7 +247,7 @@ Giá tham khảo (Tripo Studio MCP, ghi 30/11, chưa kiểm trên hóa đơn): t
 | T2 (cần duyệt) | P2: 10 chiêu + 5 vai nền riêng nam | 15 | ~450 |
 | T3 (tùy chọn) | `skill_phan_anh` + mục 4 (8 chung) + 7 nữ | 16 | ~480 |
 
-**Kết quả T1 (08/12)**: 9 clip đã cắt + nối vào game ở cả bốn model Kiếm tu (`docs/handbook/chr-v4.md` mục "Clip riêng P1"). Tripo ra đòn **sớm** (khung trúng 0,2–0,5 s, Lôi Đình ~1,5 s, không phải ~1,0 s như prompt) nên cắt bằng `from` nhỏ hoặc âm (giữ khung đầu). Soát hình ở Diễn Võ: `skill_kiem_khi_tram` đạt; `atk_1`, `skill_thien_kiem_vu` (giơ trời nhưng không chém xuống chỉ đất), `skill_hoanh_kiem` (kiếm dựng đứng trước mặt thay vì quét ngang), `skill_loi_dinh` (không giơ kiếm qua đầu, chỉ bật bước + hạ thấp) tạm dùng được; **nên làm lại**: `atk_2` (không có nhát chém, kiếm đứng yên; bản thử `atk_2_v02.glb` 08/12 cũng không đạt, giữ v01), `atk_3` (không rõ nhát đâm), `skill_phi_kiem_truy_hon` (thế đứng yên tay trái duỗi từ khung đầu, kiếm dựng xuyên vai; bản thử `phi_kiem_truy_hon_v02.glb` 08/12 cũng không đạt, giữ v01), `ult_van_kiem` (không giơ trời/chỉ, thân xoay ~60° không trở lại, kiếm cuối clip xuyên thân).
+**Kết quả T1 (08/12)**: (soát hình dưới đây làm TRƯỚC khi sửa hướng rig nguồn của clip riêng, xem `docs/handbook/chr-v4.md` mục "Clip riêng P1": động tác lệch trục làm clip trông "dị tật"; cần soát lại) 9 clip đã cắt + nối vào game ở cả bốn model Kiếm tu (`docs/handbook/chr-v4.md` mục "Clip riêng P1"). Tripo ra đòn **sớm** (khung trúng 0,2–0,5 s, Lôi Đình ~1,5 s, không phải ~1,0 s như prompt) nên cắt bằng `from` nhỏ hoặc âm (giữ khung đầu). Soát hình ở Diễn Võ: `skill_kiem_khi_tram` đạt; `atk_1`, `skill_thien_kiem_vu` (giơ trời nhưng không chém xuống chỉ đất), `skill_hoanh_kiem` (kiếm dựng đứng trước mặt thay vì quét ngang), `skill_loi_dinh` (không giơ kiếm qua đầu, chỉ bật bước + hạ thấp) tạm dùng được; **nên làm lại**: `atk_2` (không có nhát chém, kiếm đứng yên; bản thử `atk_2_v02.glb` 08/12 cũng không đạt; **bản v03 `atk_2_v03.glb` đạt, đã thay 08/12**), `atk_3` (không rõ nhát đâm), `skill_phi_kiem_truy_hon` (thế đứng yên tay trái duỗi từ khung đầu, kiếm dựng xuyên vai; bản thử `phi_kiem_truy_hon_v02.glb` 08/12 cũng không đạt; **bản v03 `phi_kiem_truy_hon_v03.glb` đạt, đã thay 08/12**), `ult_van_kiem` (không giơ trời/chỉ, thân xoay ~60° không trở lại, kiếm cuối clip xuyên thân).
 
 Text_to_motion không tất định: mỗi motion một lần; không đạt (khung trúng không rõ, thân vặn, xuyên kiếm) thì báo trước khi chạy lại (một lần chạy lại = một lần trả phí mới).
 
