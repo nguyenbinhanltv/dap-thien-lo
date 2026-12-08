@@ -26,7 +26,7 @@ interface Flags {
   batching: boolean;
   /** `?procfx=0` tắt các ô sprite đã thay bằng shader thủ tục (render/vfx/procSprites; mặc định BẬT cho ô đã qua cổng chất lượng; dùng để so A/B). */
   procFx: boolean;
-  /** Lớp Thân Pháp (cường điệu góc chéo, nảy bước, pivot, clip Patch...) trên nhân vật v3; mặc định BẬT, `?thanphap=0` tắt. Lớp riêng Kiếm tu (idle, pose `_tp`, cut-in, lướt thấp) chỉ chạy với công pháp Kiếm tu. */
+  /** Lớp Thân Pháp (cường điệu góc chéo, nảy bước, pivot, clip Patch...; `animFx.ts`); mặc định BẬT, `?thanphap=0` tắt. Lớp riêng Kiếm tu (idle, pose `_tp`, cut-in, lướt thấp) chỉ chạy với công pháp Kiếm tu. */
   thanPhap: boolean;
   /** `?vfxwarm=0` tắt biên dịch trước VFX (chẩn đoán). */
   vfxWarm: boolean;
@@ -51,8 +51,6 @@ interface Flags {
   renderer: string | null;
   /** `?keeptex=1` giữ bản sao texture phía CPU sau khi đã lên GPU (đối chứng heap JS, O4′). */
   keepTex: boolean;
-  /** `?chr=hi` (bản chi tiết ~24k tam giác) đã bỏ 08/12 cùng asset của nó: luôn false, cờ rơi về model mặc định; bước C gỡ hẳn. */
-  chrHi: boolean;
   /** `?gputime=1` bật timestamp query (chỉ công cụ đo). */
   gpuTime: boolean;
   /** `?slowmo=<0.05..1>` chậm thời gian hiển thị (chỉ dev). */
@@ -174,7 +172,6 @@ export const FLAG_DOCS: Readonly<Record<string, { scope: 'user' | 'diag' | 'test
   proplod0: { scope: 'test', doc: 'hệ số ngưỡng LOD0 của prop (mặc định 0,7)' },
   shadowhz: { scope: 'test', doc: 'tần suất vẽ lại bản đồ bóng tối đa (Hz, 0 = mỗi khung, mặc định 50)' },
   renderer: { scope: 'diag', doc: 'webgl2|webgpu|auto' },
-  chr: { scope: 'diag', doc: 'đã bỏ 08/12 (bản chi tiết =hi không còn asset): mọi giá trị dùng model mặc định; bước C gỡ cờ' },
   keeptex: { scope: 'diag', doc: '=1 giữ bản sao texture CPU sau khi tải lên GPU (đối chứng heap JS)' },
   gputime: { scope: 'diag', doc: '=1 timestamp query (công cụ đo)' },
   slowmo: { scope: 'diag', doc: 'chậm hiển thị (dev)' },
@@ -285,7 +282,6 @@ export function readFlags(search: string, path: string = '/'): Flags {
     shadowHz: q.get('shadowhz') === null ? 50 : Math.max(0, Number(q.get('shadowhz')) || 0),
     renderer: q.get('renderer'),
     keepTex: q.get('keeptex') === '1',
-    chrHi: false,
     gpuTime: q.get('gputime') === '1',
     slowmo: Math.min(1, Math.max(0.05, Number(q.get('slowmo')) || 1)),
     quiet: q.get('quiet') === '1',

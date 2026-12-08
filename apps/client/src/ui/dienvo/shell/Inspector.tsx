@@ -40,7 +40,7 @@ function SectionBody({ ctx, k }: { ctx: DienVoCtx; k: DvSection }) {
   const GM = FLAGS.dienvoGm;
   switch (k) {
     case 'scene':
-      return GM ? <GmGroup /> : <SceneGroup scene={ctx.scene} display={activeDisplay(ctx.meters().backend, fxQuality(), FLAGS.chrHi)} />;
+      return GM ? <GmGroup /> : <SceneGroup scene={ctx.scene} display={activeDisplay(ctx.meters().backend, fxQuality())} />;
     case 'play':
       return GM ? (
         <p className="dv-hint">{t('dienvo.act.gm_off')}</p>

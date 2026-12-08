@@ -1,5 +1,5 @@
-// Mốc của clip cho trình phát clip nhiều model (DV2-2a): khung TRÚNG lấy từ dữ liệu thật (`hitAt` của tripoV4Clips.json, sinh bởi
-// tools/asset-pipeline/src/chr-v4.ts), khung CHẠM ĐẤT SUY từ chuyển động xương bàn chân (độ cao hạ về sát mức thấp nhất và vận tốc dọc về ~0),
+// Mốc của clip cho trình phát clip nhiều model (DV2-2a): khung TRÚNG lấy từ dữ liệu thật (`hitAt` của heroClips.json, sinh bởi
+// tools/asset-pipeline/src/chr-build.ts), khung CHẠM ĐẤT SUY từ chuyển động xương bàn chân (độ cao hạ về sát mức thấp nhất và vận tốc dọc về ~0),
 // vì dữ liệu clip chỉ có số bước (`steps`), không có mốc. Kèm phép tính thời gian hòa hai clip. Logic thuần, test được không cần GPU.
 
 export type MarkKind = 'hit' | 'foot';
@@ -25,7 +25,7 @@ export const FOOT_HI = 0.45;
 export const FOOT_STILL = 0.03;
 
 /**
- * Mốc từ dữ liệu clip (`hitAt` trong khoảng độ dài clip): một số (clip nhân vật v4) hoặc nhiều số (quái: mỗi đòn lớn dùng clip này một mốc chạm,
+ * Mốc từ dữ liệu clip (`hitAt` trong khoảng độ dài clip): một số (clip nhân vật) hoặc nhiều số (quái: mỗi đòn lớn dùng clip này một mốc chạm,
  * DV2-4a); trùng thì gộp, xếp theo thời gian.
  */
 export function dataMarks(meta: { hitAt?: number | readonly number[] } | undefined, dur: number): ClipMark[] {

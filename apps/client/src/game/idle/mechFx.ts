@@ -65,7 +65,7 @@ for (const s of [...SKILLS, ...METHOD_SKILLS]) {
 }
 export const lingerOf = (skill: string | undefined): { kind: LingerKind; sec: number } | undefined => (skill ? LINGER.get(skill) : undefined);
 
-/** Hướng pháp (niệm chiêu, không chém): đứng yên tại chỗ thay vì xông vào (`stage.ts#setStay`). Clip niệm `cast*` của v4 đã gỡ 07/12 cùng các hướng này. */
+/** Hướng pháp (niệm chiêu, không chém): đứng yên tại chỗ thay vì xông vào (`stage.ts#setStay`). Clip niệm `cast*` của nhân vật đã gỡ 07/12 cùng các hướng này. */
 export const CASTER_PATHS: ReadonlySet<string> = new Set(['dan_su', 'hon_tu', 'cam_che_su', 'co_tu', 'loi_tu']);
 
 /** Bảng màu mặc định khi không rõ công pháp. */

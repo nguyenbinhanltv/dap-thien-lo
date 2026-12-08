@@ -1,8 +1,8 @@
-// Model Tripo dựng 01/12 (Kiếm tu nam, Lâm Thồn, bản low-poly) nhìn theo +X khi bind (v4 cũ nhìn theo +Z như quy ước game).
+// Model Tripo dựng 01/12 (Kiếm tu nam, Lâm Thồn, bản low-poly) nhìn theo +X khi bind (rig nguồn clip chung `rig_v04.glb` nhìn theo +Z như quy ước game).
 // `bakeFacing` xoay xương gốc quanh Y (quay + dịch) để cả model lẫn khung thế giới của rig quay về +Z: lưới skin giữ nguyên
-// (ma trận bind nghịch đảo không đổi), nhờ đó retarget thế giới của chr-v4.ts dùng nguyên.
+// (ma trận bind nghịch đảo không đổi), nhờ đó retarget thế giới của chr-build.ts dùng nguyên.
 import type { Document } from '@gltf-transform/core';
-import { type Q, type V, qmul, qnorm, qrot } from './chr-v4-math.js';
+import { type Q, type V, qmul, qnorm, qrot } from './chr-math.js';
 
 /** Góc xoay Y để model Tripo mới (nhìn +X) nhìn +Z. */
 export const TRIPO_FACE_DEG = -90;

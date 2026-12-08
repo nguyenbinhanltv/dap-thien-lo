@@ -11,7 +11,7 @@ import { logger } from '../../base/log';
 const previewLog = logger('preview');
 
 /**
- * Họa Cảnh / Dạ Họa: vật liệu nhân vật v3 mang `mrtNode` ghi mặt nạ vào đích phụ `aux` (`markVfxMask`). Vẽ chúng vào một đích chỉ có MỘT màu và
+ * Họa Cảnh / Dạ Họa: vật liệu nhân vật (người chơi, quái) mang `mrtNode` ghi mặt nạ vào đích phụ `aux` (`markVfxMask`). Vẽ chúng vào một đích chỉ có MỘT màu và
  * không có MRT của renderer thì `mrtNode` thay luôn đầu ra màu: shader không còn đầu ra nào (WGSL "structures must have at least one member"),
  * khung xem trước trống và lỗi lặp mỗi khung. Nên ở các phong cách đó khung xem trước vẽ vào đích HAI màu (`output`, `aux`) với cùng bố cục MRT
  * của pass cảnh; chỉ màu thứ nhất được đọc về.

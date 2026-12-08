@@ -1,14 +1,14 @@
-// Trình phát clip nhiều model của Diễn Võ Trường (DV2-2a, mô-đun Nhân vật): soi CẢ BA model nhân vật v4 đứng cạnh nhau trên sân đo
-// (Kiếm tu nam, Kiếm tu nữ, Lâm Thồn; bản low-poly mặc định, `?chr=hi` bản thường — `v4KeyOf` của tripoV4.ts) cùng chạy MỘT clip,
+// Trình phát clip nhiều model của Diễn Võ Trường (DV2-2a, mô-đun Nhân vật): soi CẢ BA model nhân vật đứng cạnh nhau trên sân đo
+// (Kiếm tu nam, Kiếm tu nữ, Lâm Thồn — `HeroKey` của heroModels.ts) cùng chạy MỘT clip,
 // đồng bộ một playhead theo Thanh thời gian (dt của devTick đã nhân Dừng/Bước/tốc độ), Lặp, phát ngược, tua tới mốc, hòa sang clip B.
-// Model dựng riêng bằng `TripoV4Players` (cùng đường nạp với người chơi, KHÔNG đi qua EntityManager), mỗi khung gọi `update` như game
+// Model dựng riêng bằng `HeroPlayers` (cùng đường nạp với người chơi, KHÔNG đi qua EntityManager), mỗi khung gọi `update` như game
 // (máy trạng thái + các lớp sau mixer chạy nguyên), còn mixer bị ép qua cổng `labAnim` (móc `pre`): action của clip A/B đứng yên ở đúng
 // mốc playhead, mọi action khác của game tạm tắt. Lớp xử lý sau mixer/vẽ xương là DV2-2b. Chỉ phòng tập dev; không đổi game.
-// DV2-4a: hàng soi không gắn cứng vào ba model v4: `LabRoster` (danh sách model + dữ liệu clip: độ dài, lặp, mốc trúng) và hàm dựng model được tiêm
-// vào, nên cùng lớp này phát clip của MỘT con quái (`monLab.ts`: roster `'mon'`, model dựng từ skin quái của game). Mặc định vẫn là ba model v4.
+// DV2-4a: hàng soi không gắn cứng vào ba model nhân vật: `LabRoster` (danh sách model + dữ liệu clip: độ dài, lặp, mốc trúng) và hàm dựng model được tiêm
+// vào, nên cùng lớp này phát clip của MỘT con quái (`monLab.ts`: roster `'mon'`, model dựng từ skin quái của game). Mặc định vẫn là ba model nhân vật.
 import * as THREE from 'three/webgpu';
 import type { CharacterView, LabAnimPort, AnimState } from '../character/view';
-import { TripoV4Players, clipsOf, v4KeyOf } from '../character/tripoV4';
+import { HeroPlayers, clipsOf, heroKeyOf } from '../character/heroModels';
 import { boneKey } from '../character/ikpose';
 import {
   FOOT_FPS,
@@ -23,7 +23,7 @@ import {
   type ClipMark,
 } from './clipMarks';
 
-/** Model của hàng soi: giới v4 (`m` nam, `f` nữ) và Lâm Thồn (`lt`); khóa thật (low-poly hay không) do `v4KeyOf` quyết. */
+/** Model của hàng soi: Kiếm tu nam (`m`), nữ (`f`) và Lâm Thồn (`lt`), trùng `HeroKey`. */
 export type LabModel = 'm' | 'f' | 'lt';
 export const LAB_MODELS: readonly LabModel[] = ['m', 'f', 'lt'];
 /** Hiện cả hàng hay một model. */
@@ -43,10 +43,10 @@ export interface LabRoster<K extends string> {
   meta(g: K, clip: string): LabClipMeta | undefined;
 }
 
-/** Ba model nhân vật v4: dữ liệu clip từ `tripoV4Clips.json` (`clipsOf`). */
-export const V4_ROSTER: LabRoster<LabModel> = {
+/** Ba model nhân vật: dữ liệu clip từ `heroClips.json` (`clipsOf`). */
+export const HERO_ROSTER: LabRoster<LabModel> = {
   models: LAB_MODELS,
-  meta: (g, c) => clipsOf(v4KeyOf(g))[c],
+  meta: (g, c) => clipsOf(heroKeyOf(g))[c],
 };
 /** Model của nhân vật / chủ mục clip (`lam_thon` = Lâm Thồn; `kiem_tu_nu` = chủ mục clip của Kiếm tu nữ trong danh mục clip). */
 export const modelOfPath = (p: string | undefined): LabModel => (p === 'lam_thon' ? 'lt' : p === 'kiem_tu_nu' ? 'f' : 'm');
@@ -150,9 +150,9 @@ export interface LabMakerKit<K extends string = LabModel> {
   dispose(): void;
 }
 
-/** Dựng bằng `TripoV4Players` (cùng đường nạp/khuôn với người chơi), kiếm Long Uyên theo kiểu "của mình" như nhân vật của người chơi. */
-export function v4Maker(): LabMakerKit<LabModel> {
-  const kits = new TripoV4Players();
+/** Dựng bằng `HeroPlayers` (cùng đường nạp/khuôn với người chơi), kiếm Long Uyên theo kiểu "của mình" như nhân vật của người chơi. */
+export function heroMaker(): LabMakerKit<LabModel> {
+  const kits = new HeroPlayers();
   return {
     make: (g) => {
       if (kits.pending(g)) return null;
@@ -205,14 +205,14 @@ export class ClipLab<K extends string = LabModel> {
   private readonly makeMaker: () => LabMakerKit<K>;
   private readonly roster: LabRoster<K>;
 
-  /** Mặc định: ba model v4 (`v4Maker`, `V4_ROSTER`); quái truyền roster + hàm dựng riêng (`monLab.ts`). */
+  /** Mặc định: ba model nhân vật (`heroMaker`, `HERO_ROSTER`); quái truyền roster + hàm dựng riêng (`monLab.ts`). */
   constructor(
     private readonly scene: THREE.Object3D,
     makeMaker?: () => LabMakerKit<K>,
     roster?: LabRoster<K>,
   ) {
-    this.makeMaker = makeMaker ?? (v4Maker as unknown as () => LabMakerKit<K>);
-    this.roster = roster ?? (V4_ROSTER as unknown as LabRoster<K>);
+    this.makeMaker = makeMaker ?? (heroMaker as unknown as () => LabMakerKit<K>);
+    this.roster = roster ?? (HERO_ROSTER as unknown as LabRoster<K>);
     this.owner = this.roster.models[0]!;
   }
 

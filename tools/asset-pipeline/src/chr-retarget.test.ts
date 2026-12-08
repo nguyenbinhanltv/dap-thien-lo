@@ -2,7 +2,7 @@ import { Document } from '@gltf-transform/core';
 import { describe, expect, it } from 'vitest';
 import { TRIPO_FACE_DEG, yawQ } from './chr-tripo-facing.js';
 import { type Source, hipWorldRatio, loadSource, retargetFrame, pickMap, samplePose } from './chr-build.js';
-import { type Q, type Rig, type V, forward, qangle, qnorm, qrot } from './chr-v4-math.js';
+import { type Q, type Rig, type V, forward, qangle, qnorm, qrot } from './chr-math.js';
 
 const s = Math.SQRT1_2;
 const rig = (hipQ: Q, hipT: [number, number, number]): Rig => ({

@@ -10,11 +10,13 @@ import { playerPrefetchIds } from './playerSkins';
 import { SwordSocket } from './sword';
 import { BASIC_HIT, BASIC_MOVES, DIR_LOCO_CLIPS, TURN_CLIPS } from './skillClips';
 import { DIR_LOCO } from './ikpose';
-import { TripoV4Players, V4_CLIP_MAP, V4_HEIGHT, V4_LIBS, V4_MODELS, basicMoveClip, clipsOf, dirLocoRefs, templateOf, v4KeyOf } from './tripoV4';
+import { HeroPlayers, HERO_CLIP_MAP, HERO_HEIGHT, HERO_LIBS, HERO_MODELS, type HeroKey, basicMoveClip, clipsOf, dirLocoRefs, heroKeyOf, templateOf } from './heroModels';
+
+const HERO_KEYS: readonly HeroKey[] = ['m', 'f', 'lt'];
 
 const PUBLIC_ASSETS = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../../../public/assets');
 const MANIFEST = JSON.parse(fs.readFileSync(path.join(PUBLIC_ASSETS, 'manifest.json'), 'utf8')) as Manifest;
-const have = !!MANIFEST.assets[V4_MODELS.m] && fs.existsSync(path.join(PUBLIC_ASSETS, MANIFEST.assets[V4_MODELS.m]!.file));
+const have = !!MANIFEST.assets[HERO_MODELS.m] && fs.existsSync(path.join(PUBLIC_ASSETS, MANIFEST.assets[HERO_MODELS.m]!.file));
 const cache = new AssetCache({
   base: '',
   fetchManifest: async () => MANIFEST,
@@ -27,16 +29,16 @@ const cache = new AssetCache({
 const clip = (name: string, times: number[], vals: number[], track = 'Hip.position') =>
   new THREE.AnimationClip(name, times[times.length - 1], [new THREE.VectorKeyframeTrack(track, times, vals)]);
 
-describe('tripoV4 mặc định', () => {
-  it('playerPrefetchIds theo v4 khớp tên asset trong tripoV4', () => {
-    // Một model mỗi nhân vật (Kiếm tu nam, nữ, Lâm Thồn; `?chr=hi` đã bỏ 08/12, xem flags.test.ts).
-    expect(playerPrefetchIds('m')).toEqual([V4_MODELS.lp, V4_LIBS.lp]);
-    expect(playerPrefetchIds('f')).toEqual([V4_MODELS.flp, V4_LIBS.flp]);
-    expect(playerPrefetchIds('lt')).toEqual([V4_MODELS.ltlp, V4_LIBS.ltlp]);
+describe('heroModels mặc định', () => {
+  it('playerPrefetchIds khớp tên asset trong heroModels', () => {
+    // Một model mỗi nhân vật (Kiếm tu nam, nữ, Lâm Thồn).
+    expect(playerPrefetchIds('m')).toEqual([HERO_MODELS.m, HERO_LIBS.m]);
+    expect(playerPrefetchIds('f')).toEqual([HERO_MODELS.f, HERO_LIBS.f]);
+    expect(playerPrefetchIds('lt')).toEqual([HERO_MODELS.lt, HERO_LIBS.lt]);
   });
 });
 
-describe('tripoV4 clip helpers', () => {
+describe('heroModels clip helpers', () => {
   it('basicMoveClip: clip riêng atk_* phát nguyên clip nhịp 1; thư viện thiếu thì không có động tác (không còn đường lùi atk_old_*)', () => {
     const ts = Array.from({ length: 61 }, (_, i) => i / 30);
     const own = clip('atk_1', ts.slice(0, 24), ts.slice(0, 24).flatMap((t) => [t, 0, 0]));
@@ -51,14 +53,14 @@ describe('tripoV4 clip helpers', () => {
     expect(basicMoveClip(base, CL, 'khong_co')).toBeNull();
   });
   it('ba đòn thường: khung trúng atk_1..3 ở mọi thư viện (cả Lâm Thồn) trong ±1 khung của BASIC_HIT ở nhịp 1', () => {
-    for (const k of ['m', 'lp', 'f', 'flp', 'lt', 'ltlp'] as const)
+    for (const k of HERO_KEYS)
       for (const c of Object.values(BASIC_MOVES)) expect(Math.abs(clipsOf(k)[c]!.hitAt! - BASIC_HIT), `${k}:${c}`).toBeLessThanOrEqual(1 / 30 + 1e-3);
   });
 });
 
-describe.skipIf(!have)('tripoV4 asset', () => {
+describe.skipIf(!have)('heroModels asset', () => {
   it('mẫu dựng được: thư viện có đủ clip (chỉ clip Tripo), ba đòn thường atk_*, kiếm lưng trên vai và kiếm tay đúng hướng', async () => {
-    const [h, lib] = await Promise.all([cache.acquire(V4_MODELS.m), cache.acquire(V4_LIBS.m)]);
+    const [h, lib] = await Promise.all([cache.acquire(HERO_MODELS.m), cache.acquire(HERO_LIBS.m)]);
     const t = templateOf(h, lib, 'm');
     for (const n of Object.keys(clipsOf('m'))) expect(lib.animations.some((c) => c.name === n), n).toBe(true);
     expect(t.clips.map((c) => c.name).sort()).toEqual(Object.keys(clipsOf('m')).sort());
@@ -101,8 +103,8 @@ describe.skipIf(!have)('tripoV4 asset', () => {
 
 describe('T3 chạy lùi / ngang / xoay riêng Kiếm tu', () => {
   it('mọi thư viện (cả Lâm Thồn từ 08/12) có clip lùi / ngang (vòng lặp, tốc độ gốc riêng) và xoay 90° đã bỏ quay', () => {
-    expect(V4_CLIP_MAP).toMatchObject({ back: DIR_LOCO_CLIPS.back, strafeL: DIR_LOCO_CLIPS.strafeL, strafeR: DIR_LOCO_CLIPS.strafeR });
-    for (const k of ['m', 'lp', 'f', 'flp', 'lt', 'ltlp'] as const) {
+    expect(HERO_CLIP_MAP).toMatchObject({ back: DIR_LOCO_CLIPS.back, strafeL: DIR_LOCO_CLIPS.strafeL, strafeR: DIR_LOCO_CLIPS.strafeR });
+    for (const k of HERO_KEYS) {
       const CL = clipsOf(k);
       const refs = dirLocoRefs(CL);
       expect(refs, k).not.toBeNull();
@@ -126,45 +128,42 @@ describe('T3 chạy lùi / ngang / xoay riêng Kiếm tu', () => {
 
 describe('Lâm Thồn (khóa lt)', () => {
   it('asset, thư viện clip và chiều cao riêng', () => {
-    expect(V4_MODELS.lt).toBe('chr_lam_thon');
-    expect(V4_LIBS.lt).toBe('anim_lam_thon');
+    expect(HERO_MODELS.lt).toBe('chr_lam_thon');
+    expect(HERO_LIBS.lt).toBe('anim_lam_thon');
     // 08/12: cùng danh sách clip với Kiếm tu nam (`m`), không còn clip riêng cũ `ult_co_chi` và đòn cũ `atk_old_*` / `ult_old`
     expect(Object.keys(clipsOf('lt')).sort()).toEqual(Object.keys(clipsOf('m')).sort());
     for (const c of ['atk_old_1', 'atk_old_2', 'atk_old_3', 'ult_old', 'ult_co_chi']) expect(clipsOf('lt')[c], c).toBeUndefined();
     // mốc đổi kiếm của clip vào sân / thắng đi theo clip sang Lâm Thồn
     expect(clipsOf('lt').cue_enter).toMatchObject({ swordAt: 0.25, swordDrawn: true });
-    expect(clipsOf('ltlp').cue_win).toMatchObject({ swordAt: 1.6, swordDrawn: false });
+    expect(clipsOf('lt').cue_win).toMatchObject({ swordAt: 1.6, swordDrawn: false });
   });
 });
 
-describe('Kiếm tu nam low-poly (khóa lp, mặc định) và Lâm Thồn low-poly (khóa ltlp)', () => {
-  it('asset, thư viện clip riêng (rig lp khác rig thường) và số đo clip', () => {
-    expect(V4_MODELS.lp).toBe('chr_kiem_tu_nam');
-    expect(V4_LIBS.lp).toBe('anim_kiem_tu_nam');
-    expect(V4_MODELS.flp).toBe('chr_kiem_tu_nu');
-    expect(V4_LIBS.flp).toBe('anim_kiem_tu_nu');
-    expect(V4_HEIGHT.lp).toBe(V4_HEIGHT.m);
-    expect(Object.keys(clipsOf('lp'))).toEqual(expect.arrayContaining(['base_guard', 'base_run', 'react_knockdown', 'atk_1', 'atk_2', 'atk_3']));
-    expect(clipsOf('lp').ult_van_kiem!.hitAt).toBeCloseTo(clipsOf('m').ult_van_kiem!.hitAt!, 1); // cùng clip nguồn nên cùng khoảnh khắc đánh
-    expect(V4_MODELS.ltlp).toBe('chr_lam_thon');
-    expect(V4_LIBS.ltlp).toBe('anim_lam_thon');
-    // `?chr=hi` đã bỏ 08/12: khóa bản thường chỉ là bí danh của bản low-poly
-    for (const [a, b] of [['m', 'lp'], ['f', 'flp'], ['lt', 'ltlp']] as const) {
-      expect(V4_MODELS[a], a).toBe(V4_MODELS[b]);
-      expect(V4_LIBS[a], a).toBe(V4_LIBS[b]);
-    }
-    expect(Object.keys(clipsOf('ltlp')).sort()).toEqual(Object.keys(clipsOf('lp')).sort());
+describe('Kiếm tu nam (khóa m, mặc định) và Kiếm tu nữ (khóa f)', () => {
+  it('asset, thư viện clip riêng và số đo clip; một khóa mỗi model', () => {
+    expect(HERO_MODELS.m).toBe('chr_kiem_tu_nam');
+    expect(HERO_LIBS.m).toBe('anim_kiem_tu_nam');
+    expect(HERO_MODELS.f).toBe('chr_kiem_tu_nu');
+    expect(HERO_LIBS.f).toBe('anim_kiem_tu_nu');
+    expect(HERO_HEIGHT).toEqual({ m: 1.78, f: 1.68, lt: 1.78 });
+    expect(Object.keys(HERO_MODELS).sort()).toEqual([...HERO_KEYS].sort());
+    expect(Object.keys(HERO_LIBS).sort()).toEqual([...HERO_KEYS].sort());
+    expect(Object.keys(clipsOf('m'))).toEqual(expect.arrayContaining(['base_guard', 'base_run', 'react_knockdown', 'atk_1', 'atk_2', 'atk_3']));
+    // cùng clip nguồn nên cùng khoảnh khắc đánh
+    expect(clipsOf('f').ult_van_kiem!.hitAt).toBeCloseTo(clipsOf('m').ult_van_kiem!.hitAt!, 1);
   });
 });
 
-const haveLt = !!MANIFEST.assets[V4_MODELS.lt] && fs.existsSync(path.join(PUBLIC_ASSETS, MANIFEST.assets[V4_MODELS.lt]!.file)) && !!MANIFEST.assets[V4_LIBS.lt] && fs.existsSync(path.join(PUBLIC_ASSETS, MANIFEST.assets[V4_LIBS.lt]!.file));
+const haveLt = !!MANIFEST.assets[HERO_MODELS.lt] && fs.existsSync(path.join(PUBLIC_ASSETS, MANIFEST.assets[HERO_MODELS.lt]!.file)) && !!MANIFEST.assets[HERO_LIBS.lt] && fs.existsSync(path.join(PUBLIC_ASSETS, MANIFEST.assets[HERO_LIBS.lt]!.file));
 describe.skipIf(!haveLt)('Lâm Thồn: model + thư viện clip thật', () => {
   it('dựng template: đủ clip game (cùng bộ clip Kiếm tu), chiều cao hợp lý, ba đòn thường atk_* nhịp 1', async () => {
-    const [h, lib] = await Promise.all([cache.acquire(V4_MODELS.lt), cache.acquire(V4_LIBS.lt)]);
+    const [h, lib] = await Promise.all([cache.acquire(HERO_MODELS.lt), cache.acquire(HERO_LIBS.lt)]);
     const t = templateOf(h, lib, 'lt');
     expect(t.height).toBeGreaterThan(0.5);
     expect(t.height).toBeLessThan(1.5);
+    for (const m of t.mat) expect(m.flatShading).toBe(true);
     expect(t.clips.map((c) => c.name).sort()).toEqual(Object.keys(clipsOf('lt')).sort());
+    expect(Object.keys(clipsOf('lt')).sort()).toEqual(Object.keys(clipsOf('m')).sort());
     for (const id of Object.keys(BASIC_MOVES)) expect(t.moves?.get(id)?.full.duration, id).toBeCloseTo(clipsOf('lt')[BASIC_MOVES[id]!]!.duration, 1);
     expect(t.clipMap.idle).toBe('base_idle');
     h.release();
@@ -172,11 +171,11 @@ describe.skipIf(!haveLt)('Lâm Thồn: model + thư viện clip thật', () => {
   });
 });
 
-const haveLp = !!MANIFEST.assets[V4_MODELS.lp] && fs.existsSync(path.join(PUBLIC_ASSETS, MANIFEST.assets[V4_MODELS.lp]!.file)) && !!MANIFEST.assets[V4_LIBS.lp] && fs.existsSync(path.join(PUBLIC_ASSETS, MANIFEST.assets[V4_LIBS.lp]!.file));
-describe.skipIf(!haveLp)('Kiếm tu nam low-poly: model + thư viện clip thật', () => {
+const haveM = !!MANIFEST.assets[HERO_MODELS.m] && fs.existsSync(path.join(PUBLIC_ASSETS, MANIFEST.assets[HERO_MODELS.m]!.file)) && !!MANIFEST.assets[HERO_LIBS.m] && fs.existsSync(path.join(PUBLIC_ASSETS, MANIFEST.assets[HERO_LIBS.m]!.file));
+describe.skipIf(!haveM)('Kiếm tu nam: model + thư viện clip thật', () => {
   it('dựng template: đổ bóng phẳng, gắn được xương kiếm, đủ clip đòn thường', async () => {
-    const [h, lib] = await Promise.all([cache.acquire(V4_MODELS.lp), cache.acquire(V4_LIBS.lp)]);
-    const t = templateOf(h, lib, 'lp');
+    const [h, lib] = await Promise.all([cache.acquire(HERO_MODELS.m), cache.acquire(HERO_LIBS.m)]);
+    const t = templateOf(h, lib, 'm');
     expect(t.height).toBeGreaterThan(0.5);
     expect(t.height).toBeLessThan(1.5);
     expect(t.sword).not.toBeNull();
@@ -196,35 +195,19 @@ describe.skipIf(!haveLp)('Kiếm tu nam low-poly: model + thư viện clip thậ
   });
 });
 
-const haveLtLp = !!MANIFEST.assets[V4_MODELS.ltlp] && fs.existsSync(path.join(PUBLIC_ASSETS, MANIFEST.assets[V4_MODELS.ltlp]!.file)) && !!MANIFEST.assets[V4_LIBS.ltlp] && fs.existsSync(path.join(PUBLIC_ASSETS, MANIFEST.assets[V4_LIBS.ltlp]!.file));
-describe.skipIf(!haveLtLp)('Lâm Thồn low-poly: model + thư viện clip thật', () => {
-  it('dựng template: đổ bóng phẳng, đủ clip game (cùng bộ clip Kiếm tu lp)', async () => {
-    const [h, lib] = await Promise.all([cache.acquire(V4_MODELS.ltlp), cache.acquire(V4_LIBS.ltlp)]);
-    const t = templateOf(h, lib, 'ltlp');
-    expect(t.height).toBeGreaterThan(0.5);
-    expect(t.height).toBeLessThan(1.5);
-    for (const m of t.mat) expect(m.flatShading).toBe(true);
-    expect(t.clips.map((c) => c.name).sort()).toEqual(Object.keys(clipsOf('lp')).sort());
-    h.release();
-    lib.release();
+describe('heroKeyOf (khóa model theo giới)', () => {
+  it('m / f / lt giữ nguyên, chuỗi lạ rơi về Kiếm tu nam; số đo clip lấy theo khóa đó', () => {
+    for (const k of HERO_KEYS) expect(heroKeyOf(k)).toBe(k);
+    expect(heroKeyOf('')).toBe('m');
+    expect(heroKeyOf('x')).toBe('m');
+    expect(clipsOf(heroKeyOf('lt'))).toBe(clipsOf('lt'));
   });
 });
 
-describe('v4KeyOf (khóa số đo clip theo model đang nạp)', () => {
-  it('mặc định low-poly: m → lp, lt → ltlp, f → flp; số đo clip lấy theo khóa đó', () => {
-    expect(v4KeyOf('m')).toBe('lp');
-    expect(v4KeyOf('lt')).toBe('ltlp');
-    expect(v4KeyOf('f')).toBe('flp');
-    // Số đo đúng rig: sân khấu idle đọc bản đang hiển thị (lp); 08/12 bỏ bản chi tiết nên khóa `lt` chỉ là bí danh của `ltlp`
-    expect(clipsOf(v4KeyOf('lt')).atk_2!.hitAt).toBe(clipsOf('ltlp').atk_2!.hitAt);
-    expect(clipsOf('lt')).toBe(clipsOf('ltlp'));
-  });
-});
-
-describe.skipIf(!haveLp)('Lớp thân Tu Tiên (ktBody) trả về nghỉ khi chết / sang LOD xa', () => {
+describe.skipIf(!haveM)('Lớp thân Tu Tiên (ktBody) trả về nghỉ khi chết / sang LOD xa', () => {
   it('chạy: đổ thân trên ở xương eo/sống, chân không đổi; rồi chết hoặc LOD1 thì về nghỉ', async () => {
-    const players = new TripoV4Players(cache);
-    let view: ReturnType<TripoV4Players['create']> = null;
+    const players = new HeroPlayers(cache);
+    let view: ReturnType<HeroPlayers['create']> = null;
     for (let i = 0; i < 400 && !view; i++) {
       players.pending('m');
       view = players.create('m');
@@ -268,8 +251,8 @@ describe.skipIf(!haveLp)('Lớp thân Tu Tiên (ktBody) trả về nghỉ khi ch
     players.dispose();
   });
   it('#C72 chạy lùi (hướng chạy sau lưng): thân trên thôi đổ tới, gần thẳng / ngả nhẹ về phía chạy; chân không đổi', async () => {
-    const players = new TripoV4Players(cache);
-    let view: ReturnType<TripoV4Players['create']> = null;
+    const players = new HeroPlayers(cache);
+    let view: ReturnType<HeroPlayers['create']> = null;
     for (let i = 0; i < 400 && !view; i++) {
       players.pending('m');
       view = players.create('m');
@@ -302,9 +285,9 @@ describe.skipIf(!haveLp)('Lớp thân Tu Tiên (ktBody) trả về nghỉ khi ch
   });
 });
 
-describe.skipIf(!haveLp || !haveLtLp)('playClip: clip Tripo, clip riêng model chỉ có ở model đó', () => {
-  const viewOf = async (players: TripoV4Players, g: string) => {
-    let view: ReturnType<TripoV4Players['create']> = null;
+describe.skipIf(!haveM || !haveLt)('playClip: clip Tripo, clip riêng model chỉ có ở model đó', () => {
+  const viewOf = async (players: HeroPlayers, g: string) => {
+    let view: ReturnType<HeroPlayers['create']> = null;
     for (let i = 0; i < 400 && !view; i++) {
       players.pending(g);
       view = players.create(g);
@@ -314,7 +297,7 @@ describe.skipIf(!haveLp || !haveLtLp)('playClip: clip Tripo, clip riêng model c
     return view as unknown as { playClip(n: string, r?: number): boolean };
   };
   it('Kiếm tu nam: clip chiêu, lướt, tuyệt chiêu phát được; tên pose cũ, tên clip cũ (trước 08/12) và clip đòn cũ đã gỡ thì không', async () => {
-    const players = new TripoV4Players(cache);
+    const players = new HeroPlayers(cache);
     const p = await viewOf(players, 'm');
     for (const c of ['skill_kiem_khi_tram', 'move_dodge', 'cue_win', 'ult_van_kiem']) expect(p.playClip(c), c).toBe(true);
     expect(p.playClip('pose_kt_win')).toBe(false);
@@ -322,7 +305,7 @@ describe.skipIf(!haveLp || !haveLtLp)('playClip: clip Tripo, clip riêng model c
     players.dispose();
   });
   it('Lâm Thồn: clip Kiếm tu (chiêu, tuyệt chiêu) phát được; clip riêng cũ, đòn cũ và pose cũ thì không', async () => {
-    const players = new TripoV4Players(cache);
+    const players = new HeroPlayers(cache);
     const p = await viewOf(players, 'lt');
     for (const c of ['skill_thuan_di', 'skill_tran_kiem', 'skill_ngu_kiem_tran', 'skill_kiem_anh_bo', 'ult_van_kiem', 'cue_win']) expect(p.playClip(c), c).toBe(true);
     for (const c of ['pose_kt_dodge', 'ult_co_chi', 'atk_old_1', 'ult_old']) expect(p.playClip(c), c).toBe(false);
@@ -330,10 +313,10 @@ describe.skipIf(!haveLp || !haveLtLp)('playClip: clip Tripo, clip riêng model c
   });
 });
 
-describe.skipIf(!haveLp || !haveLtLp)('Mốc đổi kiếm trong clip vào sân / thắng (T2 08/12)', () => {
+describe.skipIf(!haveM || !haveLt)('Mốc đổi kiếm trong clip vào sân / thắng (T2 08/12)', () => {
   type P = { update(dt: number, a: object): void; playClip(n: string, r?: number): boolean; swordDrawn: boolean };
-  const viewOf = async (players: TripoV4Players, g: string): Promise<P> => {
-    let view: ReturnType<TripoV4Players['create']> = null;
+  const viewOf = async (players: HeroPlayers, g: string): Promise<P> => {
+    let view: ReturnType<HeroPlayers['create']> = null;
     for (let i = 0; i < 400 && !view; i++) {
       players.pending(g);
       view = players.create(g);
@@ -347,10 +330,10 @@ describe.skipIf(!haveLp || !haveLtLp)('Mốc đổi kiếm trong clip vào sân 
     for (let t = 0; t < sec; t += 1 / 60) p.update(1 / 60, base);
   };
   it('Kiếm tu: cue_enter bắt đầu kiếm trên lưng, rút ở mốc; cue_win bắt đầu kiếm ở tay, tra ở mốc', async () => {
-    const players = new TripoV4Players(cache);
+    const players = new HeroPlayers(cache);
     const p = await viewOf(players, 'm');
-    const enter = clipsOf('lp').cue_enter!;
-    const win = clipsOf('lp').cue_win!;
+    const enter = clipsOf('m').cue_enter!;
+    const win = clipsOf('m').cue_win!;
     expect(enter).toMatchObject({ own: true, swordDrawn: true });
     expect(win).toMatchObject({ own: true, swordDrawn: false });
     run(p, 0.1);
@@ -369,8 +352,8 @@ describe.skipIf(!haveLp || !haveLtLp)('Mốc đổi kiếm trong clip vào sân 
     players.dispose();
   });
   it('Lâm Thồn (08/12: cùng clip Kiếm tu): cue_win có mốc, kiếm ở tay rồi tra lên lưng ở 1,6 s', async () => {
-    expect(clipsOf('ltlp').cue_win).toMatchObject({ swordAt: 1.6, swordDrawn: false });
-    const players = new TripoV4Players(cache);
+    expect(clipsOf('lt').cue_win).toMatchObject({ swordAt: 1.6, swordDrawn: false });
+    const players = new HeroPlayers(cache);
     const p = await viewOf(players, 'lt');
     run(p, 0.1);
     expect(p.playClip('cue_win')).toBe(true);
@@ -382,10 +365,10 @@ describe.skipIf(!haveLp || !haveLtLp)('Mốc đổi kiếm trong clip vào sân 
   });
 });
 
-describe.skipIf(!haveLp)('Lớp thân lao tới của đòn thường', () => {
+describe.skipIf(!haveM)('Lớp thân lao tới của đòn thường', () => {
   it('đồng hồ theo from/delay của perform; không lao khi đòn không phát (đang trên không)', async () => {
-    const players = new TripoV4Players(cache);
-    let view: ReturnType<TripoV4Players['create']> = null;
+    const players = new HeroPlayers(cache);
+    let view: ReturnType<HeroPlayers['create']> = null;
     for (let i = 0; i < 400 && !view; i++) {
       players.pending('m');
       view = players.create('m');
@@ -409,10 +392,10 @@ describe.skipIf(!haveLp)('Lớp thân lao tới của đòn thường', () => {
   });
 });
 
-describe.skipIf(!haveLp)('Hất ngã: knockdown() nối clip Tripo react_knockdown → nằm → react_getup', () => {
+describe.skipIf(!haveM)('Hất ngã: knockdown() nối clip Tripo react_knockdown → nằm → react_getup', () => {
   it('shot hất ngã mang clip đứng dậy `react_getup` (thiếu thì up = undefined và khâu đứng dậy không bao giờ phát)', async () => {
-    const players = new TripoV4Players(cache);
-    let view: ReturnType<TripoV4Players['create']> = null;
+    const players = new HeroPlayers(cache);
+    let view: ReturnType<HeroPlayers['create']> = null;
     for (let i = 0; i < 400 && !view; i++) {
       players.pending('m');
       view = players.create('m');
@@ -430,15 +413,15 @@ describe.skipIf(!haveLp)('Hất ngã: knockdown() nối clip Tripo react_knockdo
 });
 
 const haveAsset = (id: string): boolean => !!MANIFEST.assets[id] && fs.existsSync(path.join(PUBLIC_ASSETS, MANIFEST.assets[id]!.file));
-describe.skipIf(!haveAsset(V4_MODELS.flp) || !haveAsset(V4_LIBS.flp))('Kiếm tu nữ low-poly: đứng nghỉ riêng nữ, phản ứng / vào sân / thắng là clip riêng Kiếm tu (T2 08/12)', () => {
+describe.skipIf(!haveAsset(HERO_MODELS.f) || !haveAsset(HERO_LIBS.f))('Kiếm tu nữ: đứng nghỉ riêng nữ, phản ứng / vào sân / thắng là clip riêng Kiếm tu (T2 08/12)', () => {
   it('trạng thái nền: đứng nghỉ = `base_idle` riêng, thủ thế / đi / chạy chung; react_hit / react_death / cue_* là clip riêng Kiếm tu (#C63)', async () => {
-    const [h, lib] = await Promise.all([cache.acquire(V4_MODELS.flp), cache.acquire(V4_LIBS.flp)]);
-    const t = templateOf(h, lib, 'flp');
+    const [h, lib] = await Promise.all([cache.acquire(HERO_MODELS.f), cache.acquire(HERO_LIBS.f)]);
+    const t = templateOf(h, lib, 'f');
     for (const m of t.mat) expect(m.flatShading).toBe(true);
     expect(t.clipMap).toMatchObject({ idle: 'base_idle', combatIdle: 'base_guard', walk: 'base_walk', hit: 'react_hit', death: 'react_death', run: 'base_run' });
     // `base_guard` giữ clip chung (thế chuẩn G-khớp); `base_idle` nữ riêng (khác bản nam)
-    for (const id of ['base_guard', 'base_walk', 'base_run']) expect(clipsOf('flp')[id]!.own, id).toBeUndefined();
-    for (const id of ['base_idle', 'react_hit', 'react_death', 'cue_enter', 'cue_win', 'atk_2']) expect(clipsOf('flp')[id]!.own, id).toBe(true);
+    for (const id of ['base_guard', 'base_walk', 'base_run']) expect(clipsOf('f')[id]!.own, id).toBeUndefined();
+    for (const id of ['base_idle', 'react_hit', 'react_death', 'cue_enter', 'cue_win', 'atk_2']) expect(clipsOf('f')[id]!.own, id).toBe(true);
     // mỗi tên đúng một animation (clip riêng thay clip chung cùng tên, không trùng)
     const names = t.clips.map((c) => c.name);
     expect(names.length).toBe(new Set(names).size);
@@ -449,25 +432,25 @@ describe.skipIf(!haveAsset(V4_MODELS.flp) || !haveAsset(V4_LIBS.flp))('Kiếm tu
   });
 });
 
-describe.skipIf(!haveAsset(V4_MODELS.lp) || !haveAsset(V4_LIBS.lp))('Kiếm tu nam low-poly: chạy bằng clip Tripo `base_run` (#C54)', () => {
+describe.skipIf(!haveAsset(HERO_MODELS.m) || !haveAsset(HERO_LIBS.m))('Kiếm tu nam: chạy bằng clip Tripo `base_run` (#C54)', () => {
   it('đứng nghỉ = `base_idle` riêng (T2 08/12), trúng đòn / chết dùng clip riêng Kiếm tu cùng tên, chạy dùng `base_run` Tripo (kt_run nam sải 0,35 m làm chân trượt, đã gỡ) và đi có refSpeed riêng', async () => {
-    const [h, lib] = await Promise.all([cache.acquire(V4_MODELS.lp), cache.acquire(V4_LIBS.lp)]);
-    const t = templateOf(h, lib, 'lp');
+    const [h, lib] = await Promise.all([cache.acquire(HERO_MODELS.m), cache.acquire(HERO_LIBS.m)]);
+    const t = templateOf(h, lib, 'm');
     expect(t.clipMap).toMatchObject({ idle: 'base_idle', combatIdle: 'base_guard', hit: 'react_hit', death: 'react_death' });
     const names = t.clips.map((c) => c.name);
     expect(names.length).toBe(new Set(names).size);
     expect(t.clipMap.meditate).toBeUndefined(); // thiền: lùi về đứng (`states.ts`), clip kt_meditate đã gỡ
     expect(t.clipMap.run).toBe('base_run');
-    const players = new TripoV4Players(cache);
-    let view: ReturnType<TripoV4Players['create']> = null;
+    const players = new HeroPlayers(cache);
+    let view: ReturnType<HeroPlayers['create']> = null;
     for (let i = 0; i < 400 && !view; i++) {
       players.pending('m');
       view = players.create('m');
       if (!view) await new Promise((r) => setTimeout(r, 25));
     }
     const p = view as unknown as { refSpeed: number; locoRef: Record<string, number>; scaleS: number };
-    expect(p.refSpeed / p.scaleS).toBeCloseTo(clipsOf('lp').base_run!.refSpeed, 3);
-    expect(p.locoRef.walk! / p.scaleS).toBeCloseTo(clipsOf('lp').base_walk!.refSpeed, 3);
+    expect(p.refSpeed / p.scaleS).toBeCloseTo(clipsOf('m').base_run!.refSpeed, 3);
+    expect(p.locoRef.walk! / p.scaleS).toBeCloseTo(clipsOf('m').base_walk!.refSpeed, 3);
     // T3: lùi / ngang có clip riêng + tốc độ gốc riêng; núm `anim.dirLoco` mặc định BẬT (08/12 sau #1558), tắt thì về đường cũ
     expect(DIR_LOCO.on).toBe(true);
     expect(view!.hasDirLoco?.()).toBe(true);
@@ -477,8 +460,8 @@ describe.skipIf(!haveAsset(V4_MODELS.lp) || !haveAsset(V4_LIBS.lp))('Kiếm tu n
     } finally {
       DIR_LOCO.on = true;
     }
-    expect(p.locoRef.back! / p.scaleS).toBeCloseTo(clipsOf('lp').move_run_back!.refSpeed, 3);
-    expect(p.locoRef.strafeL! / p.scaleS).toBeCloseTo(clipsOf('lp').move_strafe_l!.refSpeed, 3);
+    expect(p.locoRef.back! / p.scaleS).toBeCloseTo(clipsOf('m').move_run_back!.refSpeed, 3);
+    expect(p.locoRef.strafeL! / p.scaleS).toBeCloseTo(clipsOf('m').move_strafe_l!.refSpeed, 3);
     for (const id of Object.values(DIR_LOCO_CLIPS)) expect(names, id).toContain(id);
     players.dispose();
   });

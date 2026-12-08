@@ -1,5 +1,5 @@
 // Cổng bật/tắt từng LỚP XỬ LÝ SAU MIXER của nhân vật người (DV2-2b, Diễn Võ Trường mô-đun Nhân vật) + kiểu số đọc trọng số mỗi khung.
-// Thứ tự áp thật trong một khung (SkinnedCharacter.update → TripoV4Player.update):
+// Thứ tự áp thật trong một khung (SkinnedCharacter.update → HeroPlayer.update):
 //   mixer → bám đất (độ cao địa hình dưới hai chân) → khóa chân trụ (#C66) → hạ hông (#C78) → vặn ngực (#C60)
 //   → lò xo cổ/lưng (S2/#C62/#C65, `overlap.ts`) → lớp thân chiêu (xoay/lao/nâng, `ktBody.ts`) → độ đổ khi chạy (#C59/#C72) → chỉnh ngực (#C75).
 // Tắt một lớp = bỏ PHẦN ÁP của nó lên xương (trạng thái bên trong vẫn chạy), nên bật lại ở cùng khung (kể cả lúc Dừng) về đúng hình cũ.

@@ -42,10 +42,10 @@ export function prefetchWorldAssets(cache: AssetCache = assets, legacy = legacyM
     const g =
       APPEARANCE.genders.find((x) => x.id === gender && genderEnabled(APPEARANCE, x.id)) ??
       APPEARANCE.genders.find((x) => x.id === APPEARANCE.defaultGender);
-    // Mặc định: model v3 khởi đầu của giới tính + thư viện clip UAL (N-7).
+    // Model của giới tính + thư viện clip Tripo riêng của nó (`playerPrefetchIds`).
     for (const id of g ? playerPrefetchIds(g.id) : []) ids.push([id, { priority: PREFETCH_PRIORITY.player }]);
   }
-  // Thư viện clip Tripo (`anim_human_base`): người chơi v3 không dùng, chỉ còn NPC ở sân tông môn cần (xếp sau nhân vật mình).
+  // Thư viện clip chung `anim_human_base`: người chơi không dùng, chỉ còn NPC ở sân tông môn cần (xếp sau nhân vật mình).
   if (!legacy) ids.push([HUMAN_ANIM_LIB, { priority: PREFETCH_PRIORITY.monster }]);
   // Kiếm mặc định (~370 KB): mẫu nhân vật chờ nó mới cắt kiếm cũ khỏi lưới, nên tải cùng nhân vật thay vì nối tiếp sau.
   if (!legacy) ids.push([SWORD_MODEL_DEFAULT, { priority: PREFETCH_PRIORITY.player }]);

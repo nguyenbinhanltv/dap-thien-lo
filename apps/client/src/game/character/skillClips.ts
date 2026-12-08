@@ -1,8 +1,8 @@
-// Bảng động tác chiêu của nhân vật v4: MỌI động tác là clip Tripo (07/12: đã gỡ pose IK `pose_*`, bộ kt và dữ liệu `packages/content/data/poses`).
+// Bảng động tác chiêu của nhân vật người chơi: MỌI động tác là clip Tripo (07/12: đã gỡ pose IK `pose_*`, bộ kt và dữ liệu `packages/content/data/poses`).
 // Thuần dữ liệu (không three, không content) để sân khấu, Biển Quái, phòng tập và test dùng chung. SSOT: docs/handbook/chr-v4.md mục "Clip chiến đấu idle".
 //
 // Tên clip (08/12): một cấu trúc `<nhóm>_<tên>` (`base_`, `atk_`, `move_`, `skill_`, `ult_`, `react_`, `cue_`; docs/handbook/chr-v4.md mục "Tên clip").
-// MỘT bảng clip cho mọi nhân vật (08/12): Kiếm tu nam/nữ và Lâm Thồn có CÙNG danh sách clip (pipeline `chr-v4.ts` retarget clip Tripo riêng Kiếm tu
+// MỘT bảng clip cho mọi nhân vật (08/12): Kiếm tu nam/nữ và Lâm Thồn có CÙNG danh sách clip (pipeline `chr-build.ts` retarget clip Tripo riêng Kiếm tu
 // sang rig Lâm Thồn và kiểm danh sách bằng nhau), chỉ model khác; nên không còn đường lùi theo model hay theo hướng tu. Đã bỏ bốn clip đòn cũ
 // `atk_old_1..3`, `ult_old` và clip riêng cũ của Lâm Thồn (`ult_co_chi`).
 //
@@ -15,7 +15,7 @@ export const BASE_GUARD = 'base_guard';
 
 /**
  * Ba đòn thường (chuỗi `skl_phi_kiem`, mọi hướng tu): id động tác `perform` → clip Tripo riêng Kiếm tu `atk_*` (08/12), soạn ở nhịp thật (khung trúng
- * ≈ `BASIC_HIT` ở nhịp 1, phát nguyên clip; `tripoV4.ts#basicMoveClip`). Mọi thư viện có (Lâm Thồn từ 08/12).
+ * ≈ `BASIC_HIT` ở nhịp 1, phát nguyên clip; `heroModels.ts#basicMoveClip`). Mọi thư viện có (Lâm Thồn từ 08/12).
  */
 export const BASIC_MOVES: Readonly<Record<string, string>> = {
   phi_kiem: 'atk_1',
@@ -33,7 +33,7 @@ export const BASIC_HIT = 0.26;
  * Thư viện thiếu thì lùi về clip chạy tới (`FALLBACK`; chạy lùi phát ngược, #C69).
  */
 export const DIR_LOCO_CLIPS = { back: 'move_run_back', strafeL: 'move_strafe_l', strafeR: 'move_strafe_r' } as const;
-/** Clip quay tại chỗ 90° (T3; đã bỏ phần quay quanh trục đứng: thân giữ hướng, chân bước xoay; tổng góc ở `tripoV4Clips.json` `turn`). Game CHƯA phát (hướng mặt do sân khấu quay). */
+/** Clip quay tại chỗ 90° (T3; đã bỏ phần quay quanh trục đứng: thân giữ hướng, chân bước xoay; tổng góc ở `heroClips.json` `turn`). Game CHƯA phát (hướng mặt do sân khấu quay). */
 export const TURN_CLIPS = { left: 'move_turn_l', right: 'move_turn_r' } as const;
 
 /** Clip lướt: chiêu `kind: 'dash'` không có dòng trong `SKILL_CLIP_BORROW`. */

@@ -19,7 +19,7 @@ import { type AnimState, type CharacterView, type SkillEvent } from '../characte
 import { MonsterSkins } from '../character/monsterSkins';
 import { SkinnedMonster } from '../character/skinned';
 import { type PlayerLook } from '../character/playerSkins';
-import { PlayerSkinsV4 } from '../character/tripoV4';
+import { PlayerSkins } from '../character/heroModels';
 import { HeadBars } from './headBars';
 import { forgetHero, HeroGhosts, heroTintOf, setHero } from '../character/hero';
 import type { StopPair } from '../combat/hitjuice';
@@ -68,15 +68,6 @@ const _sphere = new THREE.Sphere();
  * Thanh Phong thay vì 19k) và không đổ bóng. 12 × 19k × 2 (cả pass bóng) ≈ 0,46M tam giác.
  */
 const LOD0_MAX = 12;
-/**
- * Suất LOD1 của nhân vật v3 (N-7), tính theo tam giác LOD1 (`lod1Cost`: mỗi 12k tam giác một suất; model bậc cao ~24k = 2, model cơ bản
- * 12k = 1): chỉ các model gần camera nhất trong khung nhìn vừa `LOD1_SLOTS` suất được LOD0/LOD1, còn lại LOD2 (~5–8k tam giác).
- * Model không khai `lod1Cost` (v1, quái, NPC) không tính. 50 người mặc đủ bộ: ~0,94M → ~0,6M tam giác nhân vật.
- */
-const LOD1_SLOTS = 12;
-/** Đông người: từ `CROWD_VIEW` nhân vật v3 (model khai `lod1Cost`) trong khung nhìn thì suất LOD0 giảm còn `LOD0_CROWD` (LOD0 v3 bậc cao ~99k tam giác mỗi người). Quái, NPC, model v1 không tính. */
-const CROWD_VIEW = 24;
-const LOD0_CROWD = 6;
 /**
  * Quái chỉ dựng model trong 100 m quanh mình (xóa khi quá 125 m, chừa vùng đệm để không dựng/xóa liên tục ở rìa).
  * Bãi quái dày (M-1: ~1 800 quái/km² vùng săn) nên bán kính 240 m cũ dựng cả trăm model xương không ai thấy qua sương.
@@ -172,7 +163,7 @@ export class EntityManager {
   /** Dựng model quái (model có xương hoặc khối); giữ asset mẫu suốt đời EntityManager. */
   private skins = new MonsterSkins();
   /** Dựng model người chơi (Tripo có xương hoặc khối dự phòng). */
-  private playerSkins = new PlayerSkinsV4();
+  private playerSkins = new PlayerSkins();
   /** Ngoại hình của mình (khung xem trước nhân vật dựng theo đây). */
   private localLook: PlayerLook = { g: APPEARANCE.defaultGender, self: true };
   private gates: Gate[];
@@ -650,12 +641,7 @@ export class EntityManager {
     // Mình trước, rồi trong khung nhìn theo gần → xa.
     list.sort((a, b) => (a.local !== b.local ? (a.local ? -1 : 1) : a.inView !== b.inView ? (a.inView ? -1 : 1) : a.d - b.d));
     let lod0 = 0;
-    let lod1 = 0;
     let labels = 0;
-    let seen = 0;
-    // Chỉ đếm nhân vật v3 (model khai `lod1Cost`): bầy quái, NPC, người chơi v1 không làm giảm suất LOD0.
-    for (const e of list) if (e.inView && (e.model as { lod1Cost?: number }).lod1Cost !== undefined) seen++;
-    const lod0Max = seen >= CROWD_VIEW ? LOD0_CROWD : LOD0_MAX;
     const boxes = this.labelBoxes;
     boxes.length = 0;
     const pc = cam as THREE.PerspectiveCamera | null;
@@ -672,18 +658,10 @@ export class EntityManager {
         if (e.label.visible && pc && vh > 0) this.fitLabel(e, pc, vw, vh, boxes);
       }
       if (!e.model.setView) continue;
-      // Người mặc áo bộ mô-đun nhiều draw call hơn ở LOD0 (thân, áo, kiếm, vỏ, bóng): tính hai suất để cả đám đông ≤ 300 draw.
-      const m = e.model as { dressed?: boolean; lod0Cost?: number; lod1Cost?: number };
-      const cost = m.lod0Cost !== undefined && m.lod0Cost > 2 ? m.lod0Cost : m.dressed ? 2 : 1;
-      const allow = e.local || (e.inView && lod0 + cost <= lod0Max);
-      if (allow) lod0 += cost;
-      // Hết suất LOD1 (xếp gần → xa nên là các model xa hơn) thì LOD2; nhân vật mình không tính.
-      let minLod = 0;
-      if (m.lod1Cost !== undefined && !e.local && e.inView) {
-        if (lod1 + m.lod1Cost > LOD1_SLOTS) minLod = 2;
-        else lod1 += m.lod1Cost;
-      }
-      e.model.setView({ dist: e.local ? 0 : e.d, inView: e.local || e.inView, allowLod0: allow, self: e.local, minLod });
+      // Mỗi model một suất LOD0 (mô hình nhân vật một lưới; suất LOD1/LOD2 theo tam giác của nhân vật v3 mặc đủ bộ đã gỡ 08/12).
+      const allow = e.local || (e.inView && lod0 < LOD0_MAX);
+      if (allow) lod0++;
+      e.model.setView({ dist: e.local ? 0 : e.d, inView: e.local || e.inView, allowLod0: allow, self: e.local, minLod: 0 });
     }
     // một lần mỗi khung (#C47): sân khấu chơi tay đặt lại trước mỗi `update`; khung nào nó không chạy thì animation quái về giờ thật
     this.foeClockLag = undefined;

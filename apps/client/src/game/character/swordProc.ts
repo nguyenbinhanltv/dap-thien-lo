@@ -14,7 +14,7 @@ import type { BladeInfo, SwordTemplate } from './swordModel';
 
 export const INK = { ink: 0x262a29, ink2: 0x3b403e, grey: 0x647470, wash: 0xa5aaa1, paper: 0xf0eadf, gold: 0xb6a15a, goldLight: 0xd2c27c, goldDark: 0x8a7a42 } as const;
 
-/** Độ dài gốc (m) của kiếm chuẩn: tripoV4 thu mesh theo độ dài này (không theo độ dài từng bậc) để bậc cao dài hơn thật. */
+/** Độ dài gốc (m) của kiếm chuẩn: heroModels.ts thu mesh theo độ dài này (không theo độ dài từng bậc) để bậc cao dài hơn thật. */
 export const SWORD_BASE_LEN = 0.95;
 
 export interface SwordStyle {

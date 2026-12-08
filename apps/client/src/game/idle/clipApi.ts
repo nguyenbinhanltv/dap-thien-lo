@@ -1,4 +1,4 @@
-// Gán clip chiến đấu v4 (toàn clip Tripo) cho sự kiện trận trên sân khấu idle (StageClipApi): `ult_van_kiem` cho tuyệt chiêu (mọi hướng tu, Lâm Thồn
+// Gán clip chiến đấu nhân vật (toàn clip Tripo) cho sự kiện trận trên sân khấu idle (StageClipApi): `ult_van_kiem` cho tuyệt chiêu (mọi hướng tu, Lâm Thồn
 // từ 08/12), clip lướt riêng hoặc `move_dodge` cho chiêu lướt, clip `skill_*` theo bảng `character/skillClips.ts` cho chiêu khác,
 // vào sân / thắng (`cue_enter` / `cue_win`, clip riêng Kiếm tu T2 cùng tên, rút/tra kiếm theo mốc trong clip), hất ngã + đứng dậy (`react_knockdown` / `react_getup`) khi Ải Chủ đánh trúng nặng.
 // Bảng ánh xạ ở `character/idleClips.ts` (SSOT docs/handbook/chr-v4.md). Chỉ BỔ SUNG lên đường cũ (FxMsg/hit-react/chết): luôn trả false nên số/VFX/banner
@@ -7,7 +7,7 @@ import { METHOD_SKILLS, SKILLS } from '@dtl/content';
 import type { Cue } from './replay';
 import type { StageClipApi } from './stagePresenter';
 import { hasIdleClip, idleClipFor, idleClipSeconds, idleClipTiming, type IdleSchool } from '../character/idleClips';
-import type { V4Key } from '../character/tripoV4';
+import type { HeroKey } from '../character/heroModels';
 import { idleSkillFrom, type IdleSkillKind } from '@dtl/shared';
 
 const CAST = { cast: true } as const;
@@ -31,9 +31,9 @@ export interface CastClip {
 /**
  * Clip mà cue `cast` của người chơi phát qua `playClip` (dùng chung với `hordeFeelFx` để biết động tác chiêu dài bao lâu, #C61): tuyệt chiêu →
  * `ult_van_kiem`, lướt → clip riêng nếu bảng có (Kiếm Ảnh Bộ, Nghịch Kiếm, Phong Ảnh Bộ) không thì `move_dodge`, chiêu khác → bảng `SKILL_CLIP_BORROW`.
- * Nhịp căn khung trúng của clip (`tripoV4Clips.json` của model `g`) vào khung trúng mô phỏng.
+ * Nhịp căn khung trúng của clip (`heroClips.json` của model `g`) vào khung trúng mô phỏng.
  */
-export function castClipOf(skill: string, school: IdleSchool, g: V4Key, ult: boolean): CastClip | null {
+export function castClipOf(skill: string, school: IdleSchool, g: HeroKey, ult: boolean): CastClip | null {
   const d = DEF.get(skill);
   const { clip } = idleClipFor({ t: 'skill', kind: (d?.kind ?? 'damage') as IdleSkillKind, ...(ult ? { ult: true } : {}) }, school, skill);
   if (!hasIdleClip(clip, g)) return null;
@@ -50,7 +50,7 @@ export const CAST_FADE_OUT = 0.16;
  * Giây ANIMATION đòn thường phải nhường cho clip chiêu của một cue `cast` (#C61, nhịp vung Biển Quái `hordeFeelFx`): đúng clip `onCue` phát
  * (`castClipOf`, cùng nhịp phát), trừ phần mờ ra; 0 khi model không có clip.
  */
-export function castHoldSec(skill: string, school: IdleSchool, g: V4Key, ult: boolean): number {
+export function castHoldSec(skill: string, school: IdleSchool, g: HeroKey, ult: boolean): number {
   const cc = castClipOf(skill, school, g, ult);
   return cc ? Math.max(0, idleClipSeconds(cc.clip, g, cc.rate) - CAST_FADE_OUT) : 0;
 }
@@ -58,7 +58,7 @@ export function castHoldSec(skill: string, school: IdleSchool, g: V4Key, ult: bo
 export interface ClipEnv {
   /** Hướng tu của thực thể người chơi `idx`; undefined với quái. */
   pathOf(idx: number): string | undefined;
-  genderOf(idx: number): V4Key;
+  genderOf(idx: number): HeroKey;
   isPlayer(idx: number): boolean;
   /** Mình thắng/thua theo cue `end` (Luận Đạo: theo phía mình). */
   won(winner: string): boolean;
@@ -93,7 +93,7 @@ export function makeStageClips(env: ClipEnv): StageClipApi {
           break;
         }
         case 'hit': {
-          // Ải Chủ đánh trúng nặng (không kết liễu): hất ngã rồi đứng dậy bằng clip `react_knockdown` / `react_getup` của v4
+          // Ải Chủ đánh trúng nặng (không kết liễu): hất ngã rồi đứng dậy bằng clip `react_knockdown` / `react_getup` của nhân vật
           const src = ctx.ent(c.src);
           if (c.tier === 2 && !c.kill && src?.boss && env.isPlayer(c.dst)) model(c.dst)?.knockdown?.();
           break;

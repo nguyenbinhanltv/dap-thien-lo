@@ -123,21 +123,13 @@ export class HeroGhosts {
 }
 
 /**
- * Tỉ lệ đọc từ trên (Chân Cảnh C2): phóng vai, tay (tay áo, bao tay), đầu (mũ, tóc) và bàn tay cầm kiếm bằng scale XƯƠNG, không sửa model.
- * Khóa là tên xương đã chuẩn hóa (`boneKey`). Scale xương cha kéo theo con (cánh tay, kiếm gắn vào bàn tay, dải lụa gắn vào tay) nên mọi
- * thứ nở đồng đều; xương lò xo tính theo vị trí thế giới nên vẫn bám. Mỗi khung phải gán lại SAU mixer (clip nướng có kênh scale).
+ * Tỉ lệ đọc từ trên (Chân Cảnh C2): phóng xương bằng scale XƯƠNG, không sửa model. Khóa là tên xương đã chuẩn hóa (`boneKey`). Scale xương cha
+ * kéo theo con nên mọi thứ gắn vào nở đồng đều; xương lò xo tính theo vị trí thế giới nên vẫn bám. Mỗi khung phải gán lại SAU mixer (clip nướng
+ * có kênh scale). Rig Tripo của người chơi chỉ khớp `head` (`Head`); vai/bàn tay (bảng cũ theo tên UE5 Mannequin / Mixamo của nhân vật v3 đã gỡ
+ * 08/12) mang tên khác (`L_Clavicle`, `R_Hand`…) nên chưa bao giờ được phóng trên model Tripo.
  */
 export const HERO_PROPORTIONS: Readonly<Record<string, number>> = {
-  // Bộ xương UE5 Mannequin của nhân vật v3 (tên chuẩn hóa chữ thường); bộ Mixamo cũ dùng left/rightshoulder, left/righthand.
-  clavicle_l: 1.12,
-  clavicle_r: 1.12,
   head: 1.06,
-  hand_l: 1.1,
-  hand_r: 1.14,
-  leftshoulder: 1.12,
-  rightshoulder: 1.12,
-  lefthand: 1.1,
-  righthand: 1.14,
 };
 export interface BoneScale {
   bone: THREE.Object3D;

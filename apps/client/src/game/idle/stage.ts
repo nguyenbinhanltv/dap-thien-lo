@@ -141,7 +141,7 @@ export class IdleStage implements StageDriver {
     this.pres.myLevel = f;
   }
 
-  /** API clip chiến đấu v4 (mặc định `makeStageClips`); null = chỉ dùng clip cũ. */
+  /** API clip chiến đấu nhân vật (mặc định `makeStageClips`); null = chỉ dùng clip cũ. */
   get clips(): StageClipApi | null {
     return this.pres.clips;
   }

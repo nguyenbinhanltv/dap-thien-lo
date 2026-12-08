@@ -1,5 +1,3 @@
-import { flinchDirOf } from './mannequinAnim';
-
 /**
  * Trúng đòn theo hướng + cấp đòn, ngã chết theo hướng (Chân Cảnh C3b). Hàm thuần để test; chỉ là lớp hình ở client.
  * Thư viện UAL chỉ có `Hit_Chest`, `Hit_Head`, `Hit_Knockback`, `Death01`: hướng khác nhau đọc được nhờ chọn clip + độ giật thân (flinch)
@@ -7,6 +5,17 @@ import { flinchDirOf } from './mannequinAnim';
  */
 
 export type HitSide = 'front' | 'back' | 'left' | 'right';
+
+/**
+ * Hệ số giật theo hướng đòn (NV3-A4, thay clip trúng đòn có hướng `hit_front/back/l/r` của K-3): `pitch` ∈ [−1, 1] (−1 = bị đẩy ra sau, ngửa;
+ * +1 = bị đẩy về trước, cúi) và `roll` ∈ [−1, 1] (+1 = bị đẩy sang trái nhân vật). `dx, dz` là hướng giật (từ người đánh tới người bị đánh,
+ * hệ thế giới), `yaw` là hướng nhìn của người bị đánh (nhìn tới (sin yaw, cos yaw)). Không có hướng thì như bị đánh từ phía trước.
+ */
+export function flinchDirOf(yaw: number, dx: number, dz: number): { pitch: number; roll: number } {
+  const len = Math.hypot(dx, dz);
+  if (len < 1e-6) return { pitch: -1, roll: 0 };
+  return { pitch: (dx * Math.sin(yaw) + dz * Math.cos(yaw)) / len, roll: (dx * Math.cos(yaw) - dz * Math.sin(yaw)) / len };
+}
 
 /** Đòn tới từ phía nào của người bị đánh (`yaw` hướng nhìn; `dx, dz` từ người đánh tới người bị đánh, hệ thế giới). Không có hướng: phía trước. */
 export function hitSideOf(yaw: number, dx: number, dz: number): HitSide {

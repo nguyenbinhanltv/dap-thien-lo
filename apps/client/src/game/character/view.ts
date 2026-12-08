@@ -25,14 +25,14 @@ export interface AnimState {
   combat?: boolean;
   /** Hướng đi so với hướng nhìn (K-4): đi lùi/ngang khi nhân vật nhìn mục tiêu. Bỏ trống = đi tới. */
   moveDir?: LocoDir;
-  /** Góc hướng đi so với hướng nhìn (rad, 0 = tới, +π/2 = trái, ±π = lùi), liên tục: nhân vật v3 trộn 8 hướng. Bỏ trống = 0. */
+  /** Góc hướng đi so với hướng nhìn (rad, 0 = tới, +π/2 = trái, ±π = lùi), liên tục: lớp đổ thân theo hướng chạy của người chơi (`runLean`) đọc góc này. Bỏ trống = 0. */
   moveAngle?: number;
   /**
    * Hướng vận tốc TỨC THỜI trong thế giới (rad, cùng quy ước hướng nhìn: `atan2(vx, vz)`), không làm mượt; bỏ trống khi gần như đứng yên.
    * Nhịp đảo chiều gấp (Thân Pháp T2) cần biết ngay khung đầu, `moveAngle` đã làm mượt nên trễ ~70 ms.
    */
   heading?: number;
-  /** Điểm nhìn (thế giới) của mục tiêu đang chọn: nhân vật v3 quay đầu nhìn theo, giới hạn góc. */
+  /** Điểm nhìn (thế giới) của mục tiêu đang chọn (lớp quay đầu nhìn của hệ animation v3 cũ đọc trường này; model hiện tại bỏ qua). */
   lookAt?: { x: number; y: number; z: number };
   /** Boss bị ngắt chú hoặc mất thế (cờ MF_STUN). */
   stunned?: boolean;

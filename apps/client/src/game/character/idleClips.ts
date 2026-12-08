@@ -1,4 +1,4 @@
-// Ánh xạ sự kiện trận idle (nhật ký `IdleEvent` của `simulateBattle`) → clip nhân vật v4. Thuần dữ liệu (không three, không DOM) để sân khấu
+// Ánh xạ sự kiện trận idle (nhật ký `IdleEvent` của `simulateBattle`) → clip nhân vật người chơi. Thuần dữ liệu (không three, không DOM) để sân khấu
 // phát trận (P3-scene) và trang xem clip dùng chung. SSOT bảng ánh xạ: docs/handbook/chr-v4.md mục "Clip chiến đấu idle".
 //
 // Quy ước: mọi clip là clip Tripo (07/12: đã gỡ pose IK `pose_*`), tên `<nhóm>_<tên>` (08/12); clip riêng của model và clip chung cùng vai mang cùng
@@ -6,7 +6,7 @@
 // hướng tu, không đường lùi theo model. Số đo (duration, hitAt) lấy theo model qua `clipsOf(g)`. Chiêu → clip: `skillClips.ts#SKILL_CLIP_BORROW`.
 import type { IdleEvent, IdleSkillKind } from '@dtl/shared';
 import { BASE_GUARD, BASE_IDLE, BASIC_MOVES, borrowedClipOf, DASH_CLIP, SKILL_CLIP_BORROW, ULT_CLIP } from './skillClips';
-import { clipsOf, type V4Key } from './tripoV4';
+import { clipsOf, type HeroKey } from './heroModels';
 
 /** Hướng tu (id trong `paths.json`: chỉ còn `kiem_tu`; Lâm Thồn là model). Không đổi clip (mọi hướng tu một bảng), giữ cho nơi gọi và về sau. */
 export type IdleSchool = 'kiem_tu' | (string & {});
@@ -37,7 +37,7 @@ export interface IdleClipPlan {
 /** Ba đòn thường (mọi hướng tu dùng chuỗi kiếm); vòng lặp theo chỉ số đòn. */
 const BASIC = Object.values(BASIC_MOVES);
 
-/** Cue → clip (mọi hướng tu, mọi model). Mọi cue đều ra một clip có thật ở mọi thư viện (kiểm bằng test với `tripoV4Clips.json`). */
+/** Cue → clip (mọi hướng tu, mọi model). Mọi cue đều ra một clip có thật ở mọi thư viện (kiểm bằng test với `heroClips.json`). */
 export function idleClipFor(cue: IdleCue, _school: IdleSchool = 'kiem_tu', skillId?: string): IdleClipPlan {
   const once = (clip: string, then: string | null = BASE_GUARD): IdleClipPlan => ({ clip, loop: false, then });
   switch (cue.t) {
@@ -93,7 +93,7 @@ const RATE_MAX = 2.2;
  * nhịp phát để `hitAt / rate = hitSec` (kẹp [0,8; 2,2]); `lead` là thời gian clip chạy trước khung trúng. Clip không có `hitAt` (hiệu ứng nền)
  * thì phát nhịp gốc, `lead = 0`.
  */
-export function idleClipTiming(clip: string, g: V4Key, hitSec: number): ClipTiming {
+export function idleClipTiming(clip: string, g: HeroKey, hitSec: number): ClipTiming {
   const hit = clipMeta(clip, g)?.hitAt;
   if (hit === undefined || hitSec <= 0) return { rate: 1, lead: 0 };
   const rate = Math.min(RATE_MAX, Math.max(RATE_MIN, hit / hitSec));
@@ -101,15 +101,15 @@ export function idleClipTiming(clip: string, g: V4Key, hitSec: number): ClipTimi
 }
 
 /** Thời lượng clip (giây đồng hồ trận) ở nhịp `rate`. */
-export const idleClipSeconds = (clip: string, g: V4Key, rate = 1): number => (clipMeta(clip, g)?.duration ?? 0) / rate;
+export const idleClipSeconds = (clip: string, g: HeroKey, rate = 1): number => (clipMeta(clip, g)?.duration ?? 0) / rate;
 
-/** Số đo clip theo thư viện Tripo của model (`tripoV4Clips.json`); undefined nếu model không có clip này. */
-function clipMeta(clip: string, g: V4Key): { duration: number; hitAt?: number } | undefined {
+/** Số đo clip theo thư viện Tripo của model (`heroClips.json`); undefined nếu model không có clip này. */
+function clipMeta(clip: string, g: HeroKey): { duration: number; hitAt?: number } | undefined {
   return clipsOf(g)[clip];
 }
 
-/** Model `g` có clip này trong thư viện (theo `tripoV4Clips.json`). */
-export const hasIdleClip = (clip: string, g: V4Key): boolean => clipMeta(clip, g) !== undefined;
+/** Model `g` có clip này trong thư viện (theo `heroClips.json`). */
+export const hasIdleClip = (clip: string, g: HeroKey): boolean => clipMeta(clip, g) !== undefined;
 
 export interface IdleCueCtx {
   /** Chiêu → loại và cờ tuyệt chiêu (từ `IdleBuild.skills`); id lạ → coi là `damage`. */

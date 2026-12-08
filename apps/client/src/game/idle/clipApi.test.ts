@@ -97,9 +97,9 @@ describe('castHoldSec (#C61: nhát vung Biển Quái nhường đúng độ dài
     }
   });
   it('Lâm Thồn: chiêu thường và tuyệt chiêu có clip (cùng clip Kiếm tu); mọi model Kiếm tu có clip riêng đã chọn', () => {
-    expect(castHoldSec('skl_kiem_khi_tram', 'kiem_tu', 'ltlp', false)).toBeGreaterThan(0.1);
-    expect(castHoldSec('skl_van_kiem_quy_tong', 'kiem_tu', 'ltlp', true)).toBeCloseTo(idleClipSeconds('ult_van_kiem', 'ltlp', castClipOf('skl_van_kiem_quy_tong', 'kiem_tu', 'ltlp', true)!.rate) - CAST_FADE_OUT, 6);
-    for (const g of ['m', 'lp', 'f', 'flp'] as const) expect(castClipOf('skl_thien_kiem_hoa_hinh', 'kiem_tu', g, false), g).toMatchObject({ clip: 'skill_hoa_hinh' });
+    expect(castHoldSec('skl_kiem_khi_tram', 'kiem_tu', 'lt', false)).toBeGreaterThan(0.1);
+    expect(castHoldSec('skl_van_kiem_quy_tong', 'kiem_tu', 'lt', true)).toBeCloseTo(idleClipSeconds('ult_van_kiem', 'lt', castClipOf('skl_van_kiem_quy_tong', 'kiem_tu', 'lt', true)!.rate) - CAST_FADE_OUT, 6);
+    for (const g of ['m', 'f'] as const) expect(castClipOf('skl_thien_kiem_hoa_hinh', 'kiem_tu', g, false), g).toMatchObject({ clip: 'skill_hoa_hinh' });
   });
 });
 
@@ -125,8 +125,8 @@ describe('G-nhịp: clip Tripo riêng P1 + T2 phát ở nhịp ~1 (khung trúng 
     ['skl_kiem_anh_bo', 'skill_kiem_anh_bo', false],
     ['skl_nghich_kiem_chuyen_phong', 'skill_nghich_kiem', false],
   ];
-  it('mọi model (Kiếm tu nam/nữ, Lâm Thồn): clip riêng, rate = 1,00 ± 0,05 (Lâm Thồn hi ± 0,15: khung trúng đo trên rig lệch một khung)', () => {
-    for (const g of ['m', 'lp', 'f', 'flp', 'lt', 'ltlp'] as const)
+  it('mọi model (Kiếm tu nam/nữ, Lâm Thồn): clip riêng, rate = 1,00 ± 0,05', () => {
+    for (const g of ['m', 'f', 'lt'] as const)
       for (const [skill, clip, ult] of P1) {
         const cc = castClipOf(skill, 'kiem_tu', g, ult);
         expect(cc, `${g}:${skill}`).toEqual({ clip, rate: cc!.rate });

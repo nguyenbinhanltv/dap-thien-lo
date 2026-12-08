@@ -80,7 +80,7 @@ function springDef(bone: string, T: Readonly<Record<string, number>>, p: string)
 }
 
 /**
- * Kiếm tu (bộ kt, nam/nữ, cả bản lp): CHỈ chuỗi cổ/lưng trên. #C65: đo trọng số da của `chr_v4_nam`, `chr_v4_nu`, `chr_v4_nam_lp`, `chr_v4_nu_lp`
+ * Kiếm tu (bộ kt, nam/nữ): CHỈ chuỗi cổ/lưng trên. #C65: đo trọng số da của model Kiếm tu nam/nữ (cả bản chi tiết cũ đã bỏ 08/12)
  * (LOD0): mọi xương Twist (`*_ForearmTwist01/02`, `*_UpperarmTwist01/02`, `*_ThighTwist01/02`, `NeckTwist01/02`) = 0 trọng số và là xương lá
  * (trừ NeckTwist02, cha của Head) → 8 lò xo tay áo/vạt áo cũ (S2/#C56) không bao giờ lên lưới, chỉ tốn CPU nên đã bỏ. Tay áo/vạt thật sự bay
  * cần chuyển trọng số da trong Blender (việc asset), không làm bằng code.

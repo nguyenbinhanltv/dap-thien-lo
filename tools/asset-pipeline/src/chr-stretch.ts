@@ -1,5 +1,5 @@
-// Đo giãn/nén cạnh tam giác của nhân vật v4 (lưới LOD0, đã skin trên CPU) so với tư thế bind, theo từng khung của từng clip trong thư viện clip cùng giới.
-//   pnpm --filter @dtl/asset-pipeline exec tsx src/chr-v4-stretch.ts [--g kiem_tu_nam,kiem_tu_nu,lam_thon] [--frames 24]
+// Đo giãn/nén cạnh tam giác của nhân vật người chơi (lưới LOD0, đã skin trên CPU) so với tư thế bind, theo từng khung của từng clip trong thư viện clip cùng giới.
+//   pnpm --filter @dtl/asset-pipeline exec tsx src/chr-stretch.ts [--g kiem_tu_nam,kiem_tu_nu,lam_thon] [--frames 24]
 // Đọc `assets/build/raw/chr_<g>.glb` + `anim_<g>.glb` (sau `pnpm chr:build`). Mỗi clip in tỉ lệ cạnh min/max, phân vị 99,5% và cặp xương tệ nhất.
 // Số đo tham khảo (không có tiêu chí đạt/trượt): A-pose bind vs thế đứng dang chân/giơ tay của clip Tripo luôn kéo giãn vùng nách, háng, khuỷu, nên p0,5%/p99,5%
 // chỉ để so các lần dựng lại với nhau và với lỗi nhìn thấy (xé, lõm). `REST=1` đo ở tư thế bind (phải ra 1,00: kiểm công thức skin).
@@ -7,7 +7,7 @@ import path from 'node:path';
 import { NodeIO } from '@gltf-transform/core';
 import { ALL_EXTENSIONS } from '@gltf-transform/extensions';
 import { ROOT } from './config.js';
-import { type Q, type V, forward, qslerp, vlerp } from './chr-v4-math.js';
+import { type Q, type V, forward, qslerp, vlerp } from './chr-math.js';
 
 interface Pose {
   q: Q[];

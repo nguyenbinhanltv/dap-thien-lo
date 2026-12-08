@@ -78,7 +78,7 @@ export function bobOf(phase: number, speed: number): number {
   return amp * (0.5 - 0.5 * Math.cos(phase * Math.PI * 4));
 }
 
-/** Nghiêng thân khi rẽ mạnh hơn bản gốc (`leanOf` kẹp 0,13 rad): kẹp 0,2 rad, hệ số ×1,5. */
+/** Nghiêng thân khi rẽ mạnh hơn bản gốc (kẹp 0,13 rad của hệ animation v3 cũ): kẹp 0,2 rad, hệ số ×1,5. */
 export function leanBoost(base: number): number {
   return Math.max(-0.2, Math.min(0.2, base * 1.5));
 }

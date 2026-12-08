@@ -316,7 +316,7 @@ function startIdleStage(eng: Game): void {
         if (!FLAGS.idleMock) {
           stage.next = feed.nextFromServer(idleApi);
           feed.watchBossBattles(idleApi, (b) => stage.start(feed.runFromBattle(b)), () => !eng.disposed && eng.idle === stage);
-          // Luận Đạo: hai lượt phát trên sân khấu (đối thủ là nhân vật v4 theo snapshot; Phân Ảnh tô mờ)
+          // Luận Đạo: hai lượt phát trên sân khấu (đối thủ là nhân vật theo snapshot; Phân Ảnh tô mờ)
           feed.watchPvpBattles(() => idleApi().arena, (b) => stage.startPvp(feed.runsFromPvp(b)), () => !eng.disposed && eng.idle === stage);
         }
         stage.myPath = () => idleApi().view()?.path;

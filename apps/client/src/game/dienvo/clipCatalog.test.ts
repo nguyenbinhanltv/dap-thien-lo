@@ -5,7 +5,7 @@ import { describe, expect, it } from 'vitest';
 import { t } from '@dtl/content';
 import { AssetCache, type Manifest } from '../core/assets';
 import { nodeGltfLoader } from '../core/gltfTestLoader';
-import { V4_LIBS, V4_MODELS, clipsOf, templateOf, v4KeyOf } from '../character/tripoV4';
+import { HERO_LIBS, HERO_MODELS, clipsOf, templateOf, heroKeyOf } from '../character/heroModels';
 import { CLIP_CATS, CLIP_OWNER, clipCatalog, entrySub, expectedClipNames, liveCatalog, modelOfOwner, useText } from './clipCatalog';
 import { LAB_MODELS } from './clipLab';
 
@@ -15,7 +15,7 @@ describe('danh mục clip (dữ liệu)', () => {
   it('đủ mọi clip: đúng thư viện Tripo của model, không còn pose IK; mỗi mục có nhóm, nguồn, chữ hiển thị', () => {
     for (const g of LAB_MODELS) {
       const names = new Set(expectedClipNames(g));
-      expect([...names].sort(), g).toEqual(Object.keys(clipsOf(v4KeyOf(g))).sort());
+      expect([...names].sort(), g).toEqual(Object.keys(clipsOf(heroKeyOf(g))).sort());
       for (const n of names) expect(n, `${g}:${n}`).not.toMatch(/^pose_/);
       const cat = clipCatalog(g);
       expect(cat.length).toBe(names.size);
@@ -95,13 +95,13 @@ const cache = new AssetCache({
   },
 });
 
-describe.skipIf(![V4_MODELS.lp, V4_LIBS.lp, V4_MODELS.flp, V4_LIBS.flp, V4_MODELS.ltlp, V4_LIBS.ltlp].every(haveAsset))(
+describe.skipIf(![...Object.values(HERO_MODELS), ...Object.values(HERO_LIBS)].every(haveAsset))(
   'danh mục clip khớp model thật (không trôi khỏi templateOf)',
   () => {
     it('tên clip dựng lại từ dữ liệu = bảng clip của template (Kiếm tu nam, nữ, Lâm Thồn)', async () => {
       for (const g of LAB_MODELS) {
-        const key = v4KeyOf(g);
-        const [h, lib] = await Promise.all([cache.acquire(V4_MODELS[key]), cache.acquire(V4_LIBS[key])]);
+        const key = heroKeyOf(g);
+        const [h, lib] = await Promise.all([cache.acquire(HERO_MODELS[key]), cache.acquire(HERO_LIBS[key])]);
         const tpl = templateOf(h, lib, key);
         const real = new Set(tpl.clips.map((c) => c.name));
         expect([...real].sort(), g).toEqual([...expectedClipNames(g)].sort());

@@ -1,20 +1,20 @@
 import { describe, expect, it } from 'vitest';
 import type { IdleEvent } from '@dtl/shared';
-import { clipsOf } from './tripoV4';
+import { clipsOf } from './heroModels';
 import { BASE_GUARD, BASE_IDLE, BASIC_HIT, SKILL_CLIP_BORROW, SKILL_CLIP_DEFAULT, ULT_CLIP } from './skillClips';
 import { SKILL } from '@dtl/content';
 import { idleClipFor, idleClipNames, idleClipSeconds, idleClipTiming, idleCuesOfEvent, type IdleCueCtx } from './idleClips';
 
-const ALL = ['m', 'lp', 'f', 'flp', 'lt', 'ltlp'] as const;
+const ALL = ['m', 'f', 'lt'] as const;
 /** Bốn clip đòn cũ và clip riêng cũ của Lâm Thồn đã gỡ 08/12: không thư viện nào còn, bảng không trả ra. */
 const REMOVED = ['atk_old_1', 'atk_old_2', 'atk_old_3', 'ult_old', 'ult_co_chi'];
 
 describe('idleClips', () => {
   it('mọi thư viện (Kiếm tu nam/nữ, Lâm Thồn) có cùng danh sách clip và mọi clip bảng ánh xạ trả ra, kèm hitAt cho clip đánh', () => {
-    const ref = Object.keys(clipsOf('lp')).sort();
+    const ref = Object.keys(clipsOf('m')).sort();
     for (const g of ALL) expect(Object.keys(clipsOf(g)).sort(), g).toEqual(ref);
     for (const g of ALL) for (const c of idleClipNames()) expect(clipsOf(g)[c], `${g}:${c}`).toBeTruthy();
-    // đòn thường, chiêu, tuyệt chiêu: clip Tripo riêng Kiếm tu có khung trúng ở mọi thư viện (Lâm Thồn retarget từ rig nam lp)
+    // đòn thường, chiêu, tuyệt chiêu: clip Tripo riêng Kiếm tu có khung trúng ở mọi thư viện (Lâm Thồn retarget từ rig Kiếm tu nam)
     const hits = ['atk_1', 'atk_2', 'atk_3', ...Object.values(SKILL_CLIP_BORROW).filter((c) => c.startsWith('skill_')), ULT_CLIP];
     for (const g of ALL) for (const c of hits) expect(clipsOf(g)[c]?.hitAt, `${g}:${c}`).toBeGreaterThan(0);
     for (const g of ALL) {

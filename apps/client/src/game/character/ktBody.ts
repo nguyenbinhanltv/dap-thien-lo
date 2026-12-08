@@ -1,5 +1,5 @@
 // Lớp thân bằng code cho animation Tu Tiên của Kiếm tu (kế hoạch anim-tutien, N4/N5/N8): phần clip Tripo không với tới được: lao người ở đòn thường,
-// nghiêng khinh công, chỉnh ngực. Thuần toán học (giây của clip, đơn vị mét, hệ nhân vật: +Z trước mặt); `TripoV4Player` cộng vào `inner` sau mixer.
+// nghiêng khinh công, chỉnh ngực. Thuần toán học (giây của clip, đơn vị mét, hệ nhân vật: +Z trước mặt); `HeroPlayer` cộng vào `inner` sau mixer.
 // Hằng độ đổ / chỉnh ngực / lớp thân là núm sống ở phòng tập (`ANIM_BODY` = nhóm `anim.body`, `ANIM_CHEST` = `anim.chest`,
 // `ANIM_LUNGE` = `anim.lunge`, `base/tune.ts`); ngoài phòng tập là hằng.
 import { tunables } from '../../base/tune';
@@ -45,7 +45,7 @@ export const KT_LUNGE: Readonly<Record<string, number>> = ANIM_LUNGE;
  * - `side` / `back` (độ, đổi radian khi đọc): độ đổ (đầu − chậu so với phương đứng) VỀ PHÍA hướng chạy khi chạy ngang so với ngực (chỉ nghiêng nhẹ sang bên)
  *   và khi chạy lùi (ngả nhẹ ra sau so với ngực, gần đứng thẳng).
  * - `gain`: xoay xương eo/sống (`RUN_LEAN_BONES`) một góc θ thì đường đầu − chậu đổ ≈ `gain`·θ (chậu nằm dưới khớp eo nên không đổ theo); đo #C72.
- * - `rate` (1/s): độ mượt của lớp đổ (`TripoV4Player.applyBody`: mỗi khung tiến `min(1, dt·rate)` phần còn lại tới đích).
+ * - `rate` (1/s): độ mượt của lớp đổ (`HeroPlayer.applyBody`: mỗi khung tiến `min(1, dt·rate)` phần còn lại tới đích).
  */
 export const ANIM_BODY = tunables('anim.body', {
   runLean: { v: 0.2, min: 0, max: 0.6, step: 0.01, unit: 'rad', label: 'dienvo.knob.body.runLean' },

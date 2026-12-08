@@ -1,7 +1,7 @@
 // Thân Pháp T5 cho quái thường: nối `RagLite` (lò xo khớp lỏng, hàm thuần) vào bộ xương UE5 Mannequin của một model bất kỳ (`SkinnedCharacter`/`SkinnedMonster`).
 // Chỉ hình ở client. Model không có các xương người (thú bốn chân, chim, rắn...) thì không làm gì. Boss tắt (`enabled = false`): thân to, giật nhẹ là đủ.
 import * as THREE from 'three/webgpu';
-import { flinchDirOf } from './mannequinAnim';
+import { flinchDirOf } from './hitDir';
 import { impulseOfTier, RAG_JOINTS, RagLite } from './ragdollLite';
 
 const _pw = new THREE.Quaternion();

@@ -3,7 +3,7 @@ import { describe, expect, it } from 'vitest';
 import { BLEND_MAX, FOOT_FPS, blendW, clampBlend, clipTime, dataMarks, footContacts, headDur, lineupOffset, wrapHead } from './clipMarks';
 import { CHECK_CLIP, ClipLab, LAB_MODELS, LINEUP_GAP, labCheck, modelOfPath, type LabModel } from './clipLab';
 import { clipTrackRows } from './viewer';
-import { clipsOf, v4KeyOf } from '../character/tripoV4';
+import { clipsOf, heroKeyOf } from '../character/heroModels';
 import type { CharacterView } from '../character/view';
 
 /** Khoảng cách vòng (mod `cyc`) giữa hai mốc: lần chạm ngay chỗ nối cuối→đầu vòng có thể rơi vào khung cuối. */
@@ -37,15 +37,15 @@ describe('mốc clip: hàm thuần', () => {
     expect(footContacts(flat, 1 / 30, { loop: true, scale: 1 })).toEqual([]);
     expect(footContacts([0, 1], 1 / 30, { loop: true, scale: 1 })).toEqual([]);
   });
-  it('dataMarks: khung trúng từ dữ liệu clip thật (tripoV4Clips.json), ngoài độ dài thì bỏ', () => {
-    const lib = clipsOf(v4KeyOf('m'));
+  it('dataMarks: khung trúng từ dữ liệu clip thật (heroClips.json), ngoài độ dài thì bỏ', () => {
+    const lib = clipsOf(heroKeyOf('m'));
     expect(dataMarks(lib.atk_1, lib.atk_1!.duration)).toEqual([{ kind: 'hit', t: lib.atk_1!.hitAt, src: 'data' }]);
     expect(dataMarks(lib[ATK], lib[ATK]!.duration)).toEqual([{ kind: 'hit', t: 1.5, src: 'data' }]);
     expect(dataMarks(lib.base_guard, lib.base_guard!.duration)).toEqual([]);
     expect(dataMarks({ hitAt: 5 }, 2)).toEqual([]);
     // cả ba model đều có `skill_loi_dinh` trúng ở 1,5 s; clip mẫu `CHECK_CLIP` (`atk_1`) trúng trong ±1 khung của 0,26 s (đòn thường)
-    for (const g of LAB_MODELS) expect(clipsOf(v4KeyOf(g))[ATK]?.hitAt).toBe(1.5);
-    for (const g of LAB_MODELS) expect(Math.abs(clipsOf(v4KeyOf(g))[CHECK_CLIP]!.hitAt! - 0.26), g).toBeLessThanOrEqual(1 / 30 + 1e-3);
+    for (const g of LAB_MODELS) expect(clipsOf(heroKeyOf(g))[ATK]?.hitAt).toBe(1.5);
+    for (const g of LAB_MODELS) expect(Math.abs(clipsOf(heroKeyOf(g))[CHECK_CLIP]!.hitAt! - 0.26), g).toBeLessThanOrEqual(1 / 30 + 1e-3);
   });
   it('thời gian clip, playhead, hòa', () => {
     expect(clipTime(2.5, 2, true)).toBeCloseTo(0.5, 6);
@@ -237,7 +237,7 @@ describe('ClipLab: ba model, một playhead', () => {
     expect(st.models.map((m) => m.hasA)).toEqual([true, true, false]);
     expect(made.get('lt')!.gameIdle.enabled).toBe(true);
     expect(made.get('lt')!.hook.pre).toBeNull();
-    const rows = clipTrackRows(st, lab.marks(), (g, c) => clipsOf(v4KeyOf(g))[c]?.duration ?? 0);
+    const rows = clipTrackRows(st, lab.marks(), (g, c) => clipsOf(heroKeyOf(g))[c]?.duration ?? 0);
     expect(rows.map((r) => r.key)).toEqual(['a:m', 'a:f', 'a:lt']);
     expect(rows[2]!.tone).toBe('ink');
     lab.setShow('f');
@@ -272,7 +272,7 @@ describe('labCheck (bước Kiểm toàn bộ)', () => {
     const sleep = async (): Promise<void> => lab.tick(paused ? 0 : 1 / 60);
     expect(await labCheck(lab, { select: async (c) => lab.start(c), sleep })).toBe('');
     expect(lab.clip).toBe(CHECK_CLIP);
-    expect(lab.t).toBeCloseTo(Math.min(...LAB_MODELS.map((g) => clipsOf(v4KeyOf(g))[CHECK_CLIP]!.hitAt!)), 6);
+    expect(lab.t).toBeCloseTo(Math.min(...LAB_MODELS.map((g) => clipsOf(heroKeyOf(g))[CHECK_CLIP]!.hitAt!)), 6);
     const slow = makeLab(new Set<LabModel>(['f']));
     const why = await labCheck(slow.lab, { select: async (c) => slow.lab.start(c), sleep: async () => slow.lab.tick(0) });
     expect(why).toBe('models:m+a,f-,lt+a');

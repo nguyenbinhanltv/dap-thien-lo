@@ -209,14 +209,6 @@ export function SceneGroup({ scene, display }: { scene: Scene; display: DvDispla
       )}
       <h4>{t('dienvo.disp.title')}</h4>
       <div className="dv-row">
-        <BrushButton size="s" variant="ink" selected={display.chr === 'lowpoly'} onClick={() => display.chr !== 'lowpoly' && reloadWith({ chr: null })} data-testid="dienvo-chr-lp">
-          {t('dienvo.disp.lowpoly')}
-        </BrushButton>
-        <BrushButton size="s" variant="ink" selected={display.chr === 'hi'} onClick={() => display.chr !== 'hi' && reloadWith({ chr: 'hi' })} data-testid="dienvo-chr-hi">
-          {t('dienvo.disp.hires')}
-        </BrushButton>
-      </div>
-      <div className="dv-row">
         {(['webgpu', 'webgl2'] as const).map((r) => (
           <BrushButton key={r} size="s" variant="ink" selected={display.renderer === r} onClick={() => display.renderer !== r && reloadWith({ renderer: r })} data-testid={`dienvo-rend-${r}`}>
             {r === 'webgpu' ? 'WebGPU' : 'WebGL2'}

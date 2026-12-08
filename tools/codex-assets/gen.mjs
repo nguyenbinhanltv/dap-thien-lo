@@ -35,7 +35,7 @@ const NO_TEXT = 'No text, letters, watermark, logo, signature, circular borders,
 const ART =
   'Semi-realistic cinematic painterly rendering (Chinese fantasy), muted misty-dawn palette, original design, not copied from any existing game, novel or artwork.';
 
-/** Nhóm `motion`: ngoại hình Kiếm tu v4 (theo concept đã dựng model, docs/handbook/chr-v4.md) + ảnh tham chiếu đính kèm (đường dẫn dưới DTL_ASSET_SOURCE). */
+/** Nhóm `motion`: ngoại hình Kiếm tu (theo concept đã dựng model, docs/handbook/chr-v4.md) + ảnh tham chiếu đính kèm (đường dẫn dưới DTL_ASSET_SOURCE). */
 const MOTION_CHAR = {
   nam: {
     ref: '2d/concept/kiem_tu_nu/ref_nam_lp.jpg',

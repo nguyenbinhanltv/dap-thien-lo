@@ -1,7 +1,7 @@
 // Lớp trình bày của sân khấu trận: biến `Cue` + trạng thái thực thể của một `CueSource` thành hình trên engine HIỆN CÓ.
 // Tổng hợp đúng các thông điệp server vẫn gửi (`FxMsg`, `DmgMsg`) và một `WorldView` giả cho `EntityManager`, nên clip chiêu, VFX timeline,
 // SFX, số sát thương, hit-stop, cái chết quái… dùng nguyên đường ống cũ. Thêm: thanh máu/banner (`StageOverlay`), cue hoãn tới lúc kiếm chạm,
-// VFX kéo dài (tư thế/trận/hiện thân), dấu cơ chế Ải Chủ, cut-in, clip chiến đấu v4 (`clips.onCue`), Phân Ảnh Luận Đạo.
+// VFX kéo dài (tư thế/trận/hiện thân), dấu cơ chế Ải Chủ, cut-in, clip chiến đấu nhân vật (`clips.onCue`), Phân Ảnh Luận Đạo.
 // KHÔNG biết nguồn là phát lại hay trận sống: tốc độ/bỏ qua/hàng trận/camera đạo diễn do chủ (`IdleStage`, sau này ActionStage) lo.
 // CHỈ là lớp hình ở máy mình: không gửi gì lên server, không quyết kết quả trận.
 import { CUTIN_3D, CUTIN_3D_OFFSET, cutinArtUrl, cutinMode, cutinSeconds } from './cutin';
@@ -47,7 +47,7 @@ import {
   type RenderPose,
 } from '../action/renderLerp';
 import type { CastAim } from '../action/liveSource';
-import { v4KeyOf } from '../character/tripoV4';
+import { heroKeyOf } from '../character/heroModels';
 
 import * as THREE from 'three/webgpu';
 import { float, uniform } from 'three/tsl';
@@ -105,7 +105,7 @@ for (const s of [...SKILLS, ...METHOD_SKILLS]) {
 }
 
 /**
- * Điểm cắm cho API ánh xạ sự kiện trận → clip chiến đấu v4 (worker -337: cue_win, cue_enter, ult_*, clip chiêu mượn tạm, react_stun, react_knockdown, react_getup).
+ * Điểm cắm cho API ánh xạ sự kiện trận → clip chiến đấu nhân vật (worker -337: cue_win, cue_enter, ult_*, clip chiêu mượn tạm, react_stun, react_knockdown, react_getup).
  * `onCue` trả true = đã tự phát hình cho cue này (bỏ qua ánh xạ clip cũ qua FxMsg); false = dùng đường cũ. Damage/số/hit-stop vẫn đi `DmgMsg`.
  */
 export interface StageClipApi {
@@ -149,8 +149,8 @@ export class StagePresenter {
   /** Gán khi API clip của -337 sẵn sàng; null = chỉ dùng clip cũ. */
   clips: StageClipApi | null = makeStageClips({
     pathOf: (i) => (this.isPlayer(i) ? this.pathOf(i) : undefined),
-    // Khóa số đo clip theo model đang nạp (low-poly mặc định / ?chr=hi): `v4KeyOf` cùng ánh xạ với lúc dựng model
-    genderOf: (i) => v4KeyOf(this.gOf(i)),
+    // Khóa số đo clip theo model đang nạp: `heroKeyOf` cùng ánh xạ với lúc dựng model
+    genderOf: (i) => heroKeyOf(this.gOf(i)),
     isPlayer: (i) => this.isPlayer(i),
     won: (w) => (this.match.pvp ? (this.match.pvp.last ? this.match.pvp.won : w === (this.match.pvp.swapped ? 'B' : 'A')) : w === 'A'),
     meIdx: () => this.meIdx,
@@ -514,7 +514,7 @@ export class StagePresenter {
       // công pháp theo hướng tu của trận → vệt va, âm và hào quang trúng đòn đúng màu hướng (không có thì VFX chung)
       const mine = this.match.path ?? this.myPath?.();
       if (mine) ps.mt = methodOfPath(mine) ?? ps.mt;
-      // model Lâm Thồn (chỉ là hình, cùng clip/chiêu với Kiếm tu; khóa 'lt' chọn model v4)
+      // model Lâm Thồn (chỉ là hình, cùng clip/chiêu với Kiếm tu; khóa 'lt' chọn model Lâm Thồn)
       ps.g = this.gOf(this.meIdx);
       ps.hp = Math.max(0, Math.round(a.hp));
       ps.mhp = Math.round(a.mhp);
@@ -531,7 +531,7 @@ export class StagePresenter {
       const src = me as unknown as Record<string, unknown>;
       const dst = ps as unknown as Record<string, unknown>;
       for (const k of PSTATE_KEYS) dst[k] = src[k];
-      // đối thủ: nhân vật v4 theo hướng tu/giới của snapshot; phân biệt với mình bằng vòng mực nhạt dưới chân (`oppRing`)
+      // đối thủ: nhân vật theo hướng tu/giới của snapshot; phân biệt với mình bằng vòng mực nhạt dưới chân (`oppRing`)
       ps.name = pv.ghost ? t('idle.arena.ghost') : pv.oppName;
       ps.lv = pv.oppLevel ?? ps.lv;
       ps.g = this.gOf(this.oppIdx);
@@ -658,7 +658,7 @@ export class StagePresenter {
     }
   }
 
-  /** Phát một cue: hoãn nếu là hit/chết của chiêu Kiếm tu, rồi đường FxMsg/DmgMsg cũ, rồi clip chiến đấu v4. */
+  /** Phát một cue: hoãn nếu là hit/chết của chiêu Kiếm tu, rồi đường FxMsg/DmgMsg cũ, rồi clip chiến đấu nhân vật. */
   dispatch(c: Cue): void {
     if (this.deferCue(c)) return;
     if (c.k === 'cast' && c.idx === this.meIdx) this.holdAim(c);
@@ -865,7 +865,7 @@ export class StagePresenter {
     return idx === this.meIdx ? (this.liveModel?.() ?? this.match.model ?? this.myModel?.()) : this.match.pvp?.oppModel;
   }
 
-  /** Khóa model v4 của người chơi `idx`: Lâm Thồn `lt`, còn lại theo giới (mình theo nhân vật, đối thủ theo snapshot). */
+  /** Khóa model (`HeroKey`) của người chơi `idx`: Lâm Thồn `lt`, còn lại theo giới (mình theo nhân vật, đối thủ theo snapshot). */
   gOf(idx: number): 'm' | 'f' | 'lt' {
     if (this.modelOf(idx) === IDLE_LT_MODEL) return 'lt';
     if (idx === this.meIdx) return this.eng.me()?.g === 'f' ? 'f' : 'm';
