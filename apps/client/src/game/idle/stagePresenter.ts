@@ -7,7 +7,7 @@
 import { CUTIN_3D, CUTIN_3D_OFFSET, cutinArtUrl, cutinMode, cutinSeconds } from './cutin';
 import { getIdleSettings } from '../../ui/idle/idleSettings';
 import { MONSTER, SKILL, SKILLS, METHOD_SKILLS, METHODS, pathOf, t } from '@dtl/content';
-import { ACTION_DT, MS_CHASE, MS_DEAD, MS_IDLE, PF_DEAD, type DmgMsg, type FxMsg } from '@dtl/shared';
+import { ACTION_DT, MS_CHASE, MS_DEAD, MS_IDLE, PF_DEAD, type DmgMsg, type FxMsg, type LocoDir } from '@dtl/shared';
 import { groundAt } from '../../base/levelCtx';
 import type { MState, PState, WorldView } from '../entities/entities';
 import type { Game } from '../engine';
@@ -37,6 +37,8 @@ import {
   aimRunBack,
   aimYaw,
   bodyYawWhileAiming,
+  LOCO_SNAP_HYST,
+  locoDirOfSector,
   slewYaw,
   twistToward,
   TWIST_MAX,
@@ -179,6 +181,12 @@ export class StagePresenter {
   private meBack = false;
   /** Hướng chân khi giữ hướng ngắm lúc chạy (T3, `aimLocoSector`; chỉ model có clip chạy lùi/ngang riêng): 0 tới, ±π/2 ngang, π lùi. */
   private meSector = 0;
+  /**
+   * Ô hướng của CLIP chân (T3 sửa trôi chân 08/12): theo góc chạy so với thân ĐANG VẼ (sau `slewYaw`), trễ `LOCO_SNAP_HYST`; khác `meSector` (đích
+   * của thân) trong vài khung thân đang quay. `meLocoDir` = hướng chân ép cho model (`EntityVis.locoDir`), null khi không ép.
+   */
+  private meFoot = 0;
+  private meLocoDir: LocoDir | null = null;
   /** Hướng ngực của mình trong thế giới (rad, #C69): `meTwist` = phần lệch so với thân, kẹp `TWIST_MAX`. */
   private meChest = Number.NaN;
   /** Giây trận mà thế chạy lùi còn được giữ sau khi hết giữ hướng ngắm (`AIM_BACK_LINGER`). */
@@ -230,7 +238,9 @@ export class StagePresenter {
   dispose(): void {
     if (this.eng.fxAimOf === this.heldAimOf) this.eng.fxAimOf = null;
     if (this.eng.ents) this.eng.ents.bars.hidden = false;
-    this.eng.ents?.players.get(this.eng.sid)?.model.setTwist?.(0);
+    const vis = this.eng.ents?.players.get(this.eng.sid);
+    vis?.model.setTwist?.(0);
+    if (vis) vis.locoDir = null;
     LEGACY_FX_SKIP.delete('skl_phi_kiem');
     this.ov.dispose();
     this.dropHeld();
@@ -253,7 +263,8 @@ export class StagePresenter {
     this.aimHold.clear();
     this.meTwist = this.meAimW = this.meVx = this.meVz = 0;
     this.meBack = false;
-    this.meSector = 0;
+    this.meSector = this.meFoot = 0;
+    this.meLocoDir = null;
     this.backUntil = Number.NEGATIVE_INFINITY;
     this.meChest = Number.NaN;
     this.mePrev = null;
@@ -358,10 +369,12 @@ export class StagePresenter {
     const held = this.aimHold.holding(now);
     if (held && this.meBack) this.backUntil = now + AIM_BACK_LINGER;
     const hold = held || (this.meBack && now <= this.backUntil);
-    const run = hold && this.meSpeed > TWIST_MOVE_MIN && this.meVx * this.meVx + this.meVz * this.meVz > TWIST_MOVE_MIN * TWIST_MOVE_MIN;
+    const mov = this.meSpeed > TWIST_MOVE_MIN && this.meVx * this.meVx + this.meVz * this.meVz > TWIST_MOVE_MIN * TWIST_MOVE_MIN;
+    const run = hold && mov;
     const mv = Math.atan2(this.meVx, this.meVz);
+    const dirLoco = this.dirLoco();
     let goal: number;
-    if (this.dirLoco()) {
+    if (dirLoco) {
       // T3: model có clip chạy lùi + chạy ngang riêng: thân nhìn gần hướng ngắm, chân chạy theo một trong bốn hướng clip (tới/ngang/lùi), không phát
       // clip chạy ngược; ngực vặn phần lệch còn lại (≤ 60°)
       this.meSector = run ? aimLocoSector(this.aimHold.yaw, mv, this.meSector) : 0;
@@ -373,6 +386,16 @@ export class StagePresenter {
       goal = run ? bodyYawWhileAiming(this.aimHold.yaw, this.meBack ? mv + Math.PI : mv, TWIST_MAX, r.yaw) : this.aimHold.goal(a.yaw, now);
     }
     r.yaw = slewYaw(r.yaw, goal, dt);
+    // T3: clip chân chọn theo góc chạy so với thân VỪA quay (cùng khung), ép thẳng vào model: thân quay sang ô mới thì clip đổi giữa đường, không chờ bộ
+    // lọc 0,15 s của `dirHold` (trước đây vào/ra thế chạy ngang thân đã quay mà chân còn chạy clip cũ 9 khung, trượt ngang). Hết giữ ngắm thì ép tiếp
+    // tới khi thân quay về ô tới, rồi trả cho bộ lọc (đã được ép về `forward`).
+    if (dirLoco && mov && (run || this.meFoot !== 0)) {
+      this.meFoot = aimLocoSector(r.yaw, mv, this.meFoot, LOCO_SNAP_HYST);
+      this.meLocoDir = locoDirOfSector(this.meFoot);
+    } else {
+      this.meFoot = 0;
+      this.meLocoDir = null;
+    }
     // ngực xoay theo hướng THẾ GIỚI (có trần) rồi mới tách thành góc vặn so với thân (#C69): thân quay 180° vào/ra thế chạy lùi thì ngực vẫn
     // đứng trên hướng ngắm (trong tầm vặn), không quay theo thân rồi mới vặn lại. Không chạy / hết giữ: ngực về theo thân, góc vặn về 0.
     this.meChest = slewYaw(this.meChest, run ? this.aimHold.yaw : r.yaw, dt);
@@ -452,7 +475,9 @@ export class StagePresenter {
     this.eng.renderPos.set(r.x, groundAt(r.x, r.z), r.z);
     this.eng.facing = r.yaw;
     this.eng.speed = this.meSpeed < 0.05 ? 0 : this.meSpeed;
-    this.eng.ents?.players.get(this.eng.sid)?.model.setTwist?.(this.meTwist, this.meAimW);
+    const vis = this.eng.ents?.players.get(this.eng.sid);
+    vis?.model.setTwist?.(this.meTwist, this.meAimW);
+    if (vis) vis.locoDir = this.meLocoDir;
   }
 
   monId(idx: number): string {

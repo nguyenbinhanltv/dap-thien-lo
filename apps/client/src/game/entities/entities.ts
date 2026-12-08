@@ -350,7 +350,8 @@ export class EntityManager {
       v.model.update(isLocal ? myAnimDt : dt, {
         heading: stepX * stepX + stepZ * stepZ > 1e-8 ? Math.atan2(stepX, stepZ) : undefined,
         lookAt: lookMon ? { x: lookMon.x, y: lookMon.y + 1.2, z: lookMon.z } : undefined,
-        moveDir: v.dirHold.update(v.speed > 0.3 ? locoDirOf(v.yaw, v.mvx, v.mvz) : undefined, dt),
+        // hướng chân sân khấu ép (T3, cùng nhịp quay thân) thì không qua bộ lọc giữ 0,15 s
+        moveDir: v.locoDir && v.speed > 0.3 ? v.dirHold.force(v.locoDir) : v.dirHold.update(v.speed > 0.3 ? locoDirOf(v.yaw, v.mvx, v.mvz) : undefined, dt),
         moveAngle: v.speed > 0.3 ? locoAngleOf(v.yaw, v.mvx, v.mvz) : undefined,
         speed: v.speed,
         flying: (s.fl & PF_FLYING) !== 0,

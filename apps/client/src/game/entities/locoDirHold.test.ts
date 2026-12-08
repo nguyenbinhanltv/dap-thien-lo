@@ -50,4 +50,13 @@ describe('LocoDirHold', () => {
     h.update('forward', 1 / 144);
     for (let i = 0; i < 10; i++) expect(h.update('back', 1 / 144)).toBe('forward'); // ~69 ms
   });
+
+  it('force (T3): hướng chân ép theo nhịp quay thân lấy ngay, bỏ ứng viên đang chờ; sau đó update lọc lại từ hướng ép', () => {
+    const h = new LocoDirHold();
+    h.update('forward', DT);
+    h.update('back', DT); // ứng viên lùi đang chờ
+    expect(h.force('left')).toBe('left');
+    expect(h.update('back', DT)).toBe('left');
+    expect(h.update('left', DT)).toBe('left');
+  });
 });

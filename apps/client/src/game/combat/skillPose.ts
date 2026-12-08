@@ -138,7 +138,7 @@ export class SkillPoses {
     model: CharacterView | undefined,
     mine: boolean,
     now: number,
-    extra: { n?: number; gap?: number; skill?: string } = {},
+    extra: { n?: number; gap?: number; skill?: string; moving?: boolean } = {},
   ): number {
     const skill = skillOfFx(fx, extra.skill);
     if (!skill || !model) return 0;
@@ -155,7 +155,15 @@ export class SkillPoses {
     // Đã xếp lịch từ lúc niệm chú.
     const move = moveOf(skill, extra.n);
     if (move && model.performing?.(move)) return 0;
-    const done = move ? model.perform?.(move, { ...performOpts(skill, extra.n, extra.gap), from: Math.max(0, releaseAt(skill) - FX_LEAD) }) : false;
+    // Đang chạy (`moving`): thân đã đi theo mô phỏng, không lao thân tới (#C53, như `hordeFeelFx`): cả lớp thân Kiếm tu (`lunge`) lẫn tầm lao
+    // `reach`. Trước đây đường FX này vẫn lao: đòn bắt đầu ở `from` = khung trúng − FX_LEAD nên thân nhảy 0,26–0,3 m trong một khung, kéo chân trụ
+    // đang ghim ra quá `maxShift` (chân nhảy ~0,5 m, T3).
+    const opts: PerformOpts = { ...performOpts(skill, extra.n, extra.gap), from: Math.max(0, releaseAt(skill) - FX_LEAD) };
+    if (extra.moving) {
+      opts.lunge = false;
+      opts.reach = 0;
+    }
+    const done = move ? model.perform?.(move, opts) : false;
     if (!done && ATTACK_FX.has(fx)) {
       // Cùng quy ước `perform`: combo chuẩn hóa (-1 nếu không phải chuỗi) và `kb` theo mốc thời gian của đòn.
       const po = performOpts(skill, extra.n, extra.gap);

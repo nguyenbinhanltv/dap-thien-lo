@@ -184,12 +184,24 @@ export const AIM_SECTOR_HYST = (15 * Math.PI) / 180;
  * clip lùi/ngang chạy dọc trục của nó (không trượt chéo), ngực vặn phần lệch còn lại ≤ 60° (trong `TWIST_MAX`). Model thiếu clip giữ cách cũ
  * (`bodyYawWhileAiming` + `aimRunBack`: chỉ tới / lùi bằng clip chạy phát ngược).
  */
-export function aimLocoSector(aim: number, move: number, prev: number): number {
+export function aimLocoSector(aim: number, move: number, prev: number, hyst = AIM_SECTOR_HYST): number {
   const rel = wrapAngle(move - aim);
   const Q = Math.PI / 2;
-  if (Math.abs(wrapAngle(rel - prev)) <= Q / 2 + AIM_SECTOR_HYST) return prev;
-  const k = Math.round(rel / Q);
+  if (Math.abs(wrapAngle(rel - prev)) <= Q / 2 + hyst) return prev;
+  // làm tròn theo trị tuyệt đối: ±135° đều ra lùi (`Math.round` làm tròn −1,5 lên −1: chéo sau trái ra lùi mà chéo sau phải ra ngang phải)
+  const k = Math.sign(rel) * Math.round(Math.abs(rel) / Q);
   return k === 0 ? 0 : Math.abs(k) === 2 ? Math.PI : k * Q;
+}
+
+/**
+ * Trễ (rad) khi chọn CLIP chân theo góc chạy so với THÂN ĐANG VẼ (`locoDirOfSector`, T3): thân quay giữa hai ô trong vài khung thì clip đổi ở giữa
+ * đường (45° + trễ) thay vì chờ bộ lọc 0,15 s; nhỏ vì lúc chạy đều góc nằm đúng tâm ô.
+ */
+export const LOCO_SNAP_HYST = (5 * Math.PI) / 180;
+
+/** Ô hướng (0, ±π/2, π; + = trái) → hướng chân của bảng clip (`states.ts`: tới / ngang trái / ngang phải / lùi). */
+export function locoDirOfSector(k: number): 'forward' | 'left' | 'right' | 'back' {
+  return k === 0 ? 'forward' : Math.abs(k) > 2 ? 'back' : k > 0 ? 'left' : 'right';
 }
 
 /** Góc vặn ngực (rad, + = cùng chiều tăng yaw) để ngực của thân đang hướng `body` nhìn về `aim`, kẹp trong ±`max`. */

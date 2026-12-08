@@ -39,4 +39,15 @@ export class LocoDirHold {
     }
     return this.shown ?? 'forward';
   }
+
+  /**
+   * Ép hướng hiển thị ngay (không giữ): sân khấu đã tự chọn hướng chân cùng nhịp với hướng thân (T3, `EntityVis.locoDir`). Bộ lọc nhận luôn hướng
+   * này làm hướng đang hiện, nên khi thôi ép thì đi tiếp từ đó (không còn hướng cũ treo thêm `LOCO_DIR_HOLD_SEC`).
+   */
+  force(dir: LocoDir): LocoDir {
+    this.shown = dir;
+    this.cand = undefined;
+    this.held = 0;
+    return dir;
+  }
 }
