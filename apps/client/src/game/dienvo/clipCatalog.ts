@@ -1,17 +1,18 @@
 // Danh mục clip nhân vật của Diễn Võ Trường (mô-đun Nhân vật, Thư viện + Thanh tra): MỌI clip animation của từng model v4 (Kiếm tu nam, Kiếm tu nữ,
 // Lâm Thồn) kèm nguồn (clip Tripo chung / clip Tripo riêng model), độ dài, lặp hay một lần và NƠI game dùng nó. Từ 07/12 mọi clip là clip Tripo
 // (đã gỡ pose IK `pose_*` và bộ kt): tên clip = đúng thư viện Tripo của model (`tripoV4Clips.json`, như `templateOf`); vai trò suy từ chính các bảng
-// game dùng (`clipMapOf`, `BASIC_MOVES`, `castClipOf` của sân khấu, `idleClipFor`). Chiêu chưa có clip riêng MƯỢN TẠM clip đòn (`skillClips.ts`):
-// chỗ dùng đó ghi "(mượn tạm)" và không kéo clip sang nhóm Chiêu. Thanh tra còn đối chiếu với bảng clip THẬT của model đã nạp (`ClipLab.clipsOf`),
+// game dùng (`clipMapOf`, `BASIC_MOVES`, `castClipOf` của sân khấu, `idleClipFor`). Chiêu chưa có clip riêng (hoặc model thiếu clip riêng `kt_*`)
+// MƯỢN TẠM clip đòn (`skillClips.ts`): chỗ dùng đó ghi "(mượn tạm)" và không kéo clip sang nhóm Chiêu. Thanh tra còn đối chiếu với bảng clip THẬT của model đã nạp (`ClipLab.clipsOf`),
 // test đối chiếu với `templateOf` trên asset thật (clipCatalog.test.ts). Thuần dữ liệu, chỉ phòng tập dev.
 //
-// Đường phát thật ở sân khấu idle (`stagePresenter`): đòn thường đi FxMsg → `SkillPoses.onFx` → `perform('phi_kiem*')` (clip Tripo attack* cắt nhịp);
+// Đường phát thật ở sân khấu idle (`stagePresenter`): đòn thường đi FxMsg → `SkillPoses.onFx` → `perform('phi_kiem*')` (clip Tripo `kt_atk_*`, Lâm Thồn
+// attack* cắt nhịp);
 // chiêu / tuyệt chiêu / lướt đi `clipApi` → `playClip(castClipOf(...))`.
 import { t } from '@dtl/content';
 import { idleSkillPool } from '@dtl/content/idle-build';
 import { clipMapOf, clipsOf, v4KeyOf } from '../character/tripoV4';
 import { hasIdleClip, idleClipFor, type IdleClipPlan } from '../character/idleClips';
-import { BASIC_MOVES } from '../character/skillClips';
+import { BASIC_FALLBACK, BASIC_MOVES, isBorrowed } from '../character/skillClips';
 import type { CharState } from '../character/states';
 import { castClipOf } from '../idle/clipApi';
 import type { LabModel } from './clipLab';
@@ -87,8 +88,10 @@ function buildRoles(g: LabModel): Map<string, RoleAcc> {
     if (!name) return;
     const r = roles.get(name) ?? { uses: [] };
     if (!r.uses.some((u) => u.k === use.k && JSON.stringify(u.a) === JSON.stringify(use.a))) r.uses.push(use);
-    // clip mượn tạm giữ nhóm của vai chính (vd. `attack` vẫn ở Đòn thường dù chiêu mượn nó)
-    if (r.cat === undefined || (!use.borrow && CAT_RANK[cat] < CAT_RANK[r.cat])) r.cat = cat;
+    // clip mượn tạm giữ nhóm của vai chính (vd. `attack` vẫn ở Đòn thường dù chiêu mượn nó); clip chỉ còn chỗ dùng mượn (Kiếm tu: `attack_2` từ khi
+    // đòn thường là `kt_atk_*`) vào nhóm theo tên, không sang nhóm Chiêu
+    if (r.cat === undefined) r.cat = use.borrow ? catOfName(name) : cat;
+    else if (!use.borrow && CAT_RANK[cat] < CAT_RANK[r.cat]) r.cat = cat;
     roles.set(name, r);
   };
   /** Clip mà cue thật sự phát trên model này (clip riêng nếu thư viện có, không thì `fallback`). */
@@ -99,13 +102,15 @@ function buildRoles(g: LabModel): Map<string, RoleAcc> {
     const cat: ClipCat = REACT_STATES.has(st) ? 'react' : st === 'attack' ? 'basic' : 'base';
     add(states[st], cat, { k: 'state', a: { st: stateLabel(st) } });
   }
-  // đòn thường: `perform('phi_kiem*')` (FxMsg đòn thường, cả nhịp vung Biển Quái) = clip Tripo attack* cắt + đổi nhịp
-  Object.values(BASIC_MOVES).forEach((clip, i) => add(clip, 'basic', { k: 'basic', a: { n: i + 1 } }));
+  // đòn thường: `perform('phi_kiem*')` (FxMsg đòn thường, cả nhịp vung Biển Quái) = clip Tripo riêng `kt_atk_*` nhịp 1; model thiếu (Lâm Thồn)
+  // dùng attack* cắt + đổi nhịp (`basicMoveClip`)
+  Object.values(BASIC_MOVES).forEach((clip, i) => add(has(clip) ? clip : BASIC_FALLBACK[clip], 'basic', { k: 'basic', a: { n: i + 1 } }));
   // chiêu / tuyệt chiêu / lướt: đúng hàm sân khấu dùng (`castClipOf`), cho từng chiêu của hướng tu
   for (const s of idleSkillPool(path, 100).values()) {
     const cc = castClipOf(s.id, path, key, !!s.ult);
     if (!cc) continue;
-    const borrow = !s.ult && s.kind !== 'dash';
+    // mượn tạm = clip đòn chung (chiêu chưa có clip riêng, hoặc model thiếu clip riêng `kt_*` nên đã lùi)
+    const borrow = isBorrowed(cc.clip, s.kind, !!s.ult);
     const cat: ClipCat = s.ult ? 'ult' : s.kind === 'dash' ? 'react' : 'skill';
     add(cc.clip, cat, { k: s.ult ? 'ult' : 'skill', a: { s: skillName(s.id) }, ...(borrow ? { borrow } : {}) });
   }
@@ -121,7 +126,7 @@ function buildRoles(g: LabModel): Map<string, RoleAcc> {
 /** Nhóm theo tên cho clip game không phát trên model này (vd. Lâm Thồn: ult_kiem, ult_co_chi, enter_arena). */
 const catOfName = (name: string): ClipCat => {
   if (/^(kt_)?ult/.test(name)) return 'ult';
-  if (/^attack/.test(name)) return 'basic';
+  if (/^(attack|kt_atk)/.test(name)) return 'basic';
   if (/^(kt_)?(enter|victory|win)/.test(name)) return 'stage';
   if (/^(kt_)?(dodge|stun|knock|get_?up|hit)/.test(name)) return 'react';
   return 'base';

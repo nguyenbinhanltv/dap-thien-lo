@@ -200,6 +200,11 @@ export class SkinnedPlayer extends SkinnedCharacter {
     this.sword?.set(true);
   }
 
+  /** Phòng thử (hàng soi clip, `ClipLab`): kiếm ở tay như khi game phát clip đòn/chiêu; gọi mỗi khung để không tự tra. */
+  holdSword(): void {
+    this.engage();
+  }
+
   /** Rảnh đủ lâu thì tra kiếm (ngự kiếm, thiền: tra ngay); kiếm đổi chỗ tức thì. */
   private updateSword(dt: number, a: AnimState): void {
     const s = this.sword;

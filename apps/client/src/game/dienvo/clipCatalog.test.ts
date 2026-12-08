@@ -27,17 +27,31 @@ describe('danh mục clip (dữ liệu)', () => {
     }
   });
 
-  it('vai trò khớp đường game: Kiếm tu nam đứng nghỉ bằng kt_idle (idle chung không phát), Lâm Thồn bằng idle; đòn thường attack*', () => {
+  it('vai trò khớp đường game: Kiếm tu nam đứng nghỉ bằng kt_idle (idle chung không phát), Lâm Thồn bằng idle; đòn thường kt_atk_* (Lâm Thồn attack*)', () => {
     const m = by('m');
     const lt = by('lt');
     expect(m.get('kt_idle')).toMatchObject({ cat: 'base', src: 'tripo_own', unused: false });
     expect(m.get('idle')).toMatchObject({ cat: 'base', unused: true });
     expect(lt.get('idle')).toMatchObject({ cat: 'base', unused: false });
-    for (const c of ['attack', 'attack_2', 'attack_3']) {
-      expect(m.get(c), c).toMatchObject({ cat: 'basic', unused: false });
-      expect(lt.get(c), c).toMatchObject({ cat: 'basic', unused: false });
+    for (const c of ['kt_atk_1', 'kt_atk_2', 'kt_atk_3']) {
+      expect(m.get(c), c).toMatchObject({ cat: 'basic', src: 'tripo_own', unused: false });
+      expect(m.get(c)!.uses.some((u) => u.k === 'basic'), c).toBe(true);
+      expect(lt.get(c), c).toBeUndefined();
     }
-    expect(m.get('ult_kiem')).toMatchObject({ cat: 'ult', unused: false });
+    // Kiếm tu: clip đòn chung chỉ còn chiêu mượn tạm, vẫn ở nhóm Đòn thường; Lâm Thồn vẫn đánh thường bằng chúng
+    for (const c of ['attack', 'attack_2', 'attack_3']) {
+      expect(m.get(c), c).toMatchObject({ cat: 'basic' });
+      expect(lt.get(c), c).toMatchObject({ cat: 'basic', unused: false });
+      expect(lt.get(c)!.uses.some((u) => u.k === 'basic'), c).toBe(true);
+    }
+    // tuyệt chiêu Kiếm tu = clip riêng; `ult_kiem` chung không còn phát trên model có clip riêng
+    expect(m.get('kt_ult_van_kiem')).toMatchObject({ cat: 'ult', src: 'tripo_own', unused: false });
+    expect(m.get('ult_kiem')).toMatchObject({ cat: 'ult', unused: true });
+    // chiêu có clip riêng: nhóm Chiêu, KHÔNG ghi "mượn tạm"
+    for (const c of ['kt_kiem_khi_tram', 'kt_thien_kiem_vu', 'kt_phi_kiem_truy_hon', 'kt_hoanh_kiem', 'kt_loi_dinh']) {
+      expect(m.get(c), c).toMatchObject({ cat: 'skill', unused: false });
+      expect(m.get(c)!.uses.some((u) => u.borrow), c).toBe(false);
+    }
     expect(m.get('dodge')).toMatchObject({ cat: 'react', unused: false });
     for (const c of ['enter_arena', 'victory', 'stunned_loop', 'knockdown', 'get_up']) expect(m.get(c), c).toMatchObject({ unused: false });
   });

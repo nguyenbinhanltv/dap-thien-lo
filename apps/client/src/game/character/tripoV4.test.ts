@@ -9,7 +9,7 @@ import { nodeGltfLoader } from '../core/gltfTestLoader';
 import { playerPrefetchIds } from './playerSkins';
 import { SwordSocket } from './sword';
 import { BASIC_HIT, BASIC_MOVES } from './skillClips';
-import { TripoV4Players, V4_HEIGHT, V4_LIBS, V4_MODELS, basicAttackClip, clipsOf, templateOf, v4KeyOf, warpClip } from './tripoV4';
+import { TripoV4Players, V4_ATK_RATE, V4_HEIGHT, V4_LIBS, V4_MODELS, basicAttackClip, basicMoveClip, clipsOf, templateOf, v4KeyOf, warpClip } from './tripoV4';
 
 const PUBLIC_ASSETS = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../../../public/assets');
 const MANIFEST = JSON.parse(fs.readFileSync(path.join(PUBLIC_ASSETS, 'manifest.json'), 'utf8')) as Manifest;
@@ -55,6 +55,23 @@ describe('tripoV4 clip helpers', () => {
     expect(times[k]).toBeCloseTo(0.26, 1);
     expect(w.duration).toBeGreaterThan(0.6);
   });
+  it('basicMoveClip: clip riêng kt_atk_* phát nguyên clip nhịp 1; thiếu thì attack* cắt + nhịp V4_ATK_RATE', () => {
+    const ts = Array.from({ length: 61 }, (_, i) => i / 30);
+    const long = clip('attack', ts, ts.flatMap((t) => [t, 0, 0]));
+    const own = clip('kt_atk_1', ts.slice(0, 24), ts.slice(0, 24).flatMap((t) => [t, 0, 0]));
+    const both = new Map([['attack', long], ['kt_atk_1', own]]);
+    const CL = { attack: { duration: 2, loop: false, fps: 30, refSpeed: 0, hitAt: 0.7 }, kt_atk_1: { duration: 0.8, loop: false, fps: 30, refSpeed: 0, hitAt: 0.267 } };
+    const a = basicMoveClip(both, CL, 'phi_kiem')!;
+    expect(a).toMatchObject({ src: 'kt_atk_1', rate: 1 });
+    expect(a.clip.name).toBe('move_phi_kiem');
+    expect(a.clip.duration).toBeCloseTo(own.duration, 5);
+    expect(own.name).toBe('kt_atk_1'); // clip gốc của thư viện không bị đổi tên
+    const b = basicMoveClip(new Map([['attack', long]]), CL, 'phi_kiem')!;
+    expect(b).toMatchObject({ src: 'attack', rate: V4_ATK_RATE });
+    expect(b.clip.duration).toBeLessThan(long.duration);
+    expect(basicMoveClip(new Map(), CL, 'phi_kiem')).toBeNull();
+    expect(basicMoveClip(both, CL, 'khong_co')).toBeNull();
+  });
 });
 
 describe.skipIf(!have)('tripoV4 asset', () => {
@@ -66,6 +83,8 @@ describe.skipIf(!have)('tripoV4 asset', () => {
     for (const id of Object.keys(BASIC_MOVES)) {
       const mc = t.moves?.get(id);
       expect(mc, id).toBeTruthy();
+      // Kiếm tu nam có clip riêng `kt_atk_*`: động tác dài đúng clip (nhịp 1)
+      expect(mc!.full.duration, id).toBeCloseTo(clipsOf('m')[BASIC_MOVES[id]!]!.duration, 1);
       expect(mc!.def.hit![0]).toBeCloseTo(BASIC_HIT, 3);
       expect(mc!.full.name).toBe(`move_${id}`);
     }

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { CAST_FADE_OUT, castClipOf, castHoldSec, makeStageClips, type ClipEnv } from './clipApi';
+import { CAST_FADE_OUT, castClipOf, castHitSec, castHoldSec, makeStageClips, type ClipEnv } from './clipApi';
 import { idleClipSeconds } from '../character/idleClips';
 import type { Cue, StageEnt } from './replay';
 
@@ -45,10 +45,10 @@ describe('StageClipApi', () => {
     m.play({ k: 'end', winner: 'A' });
     expect(m.calls).toEqual(['clip:victory:undefined']);
   });
-  it('tuyệt chiêu kiếm tu → ult_kiem; tuyệt chiêu Lâm Thồn chưa phát clip (lỗi đã biết)', () => {
+  it('tuyệt chiêu kiếm tu → kt_ult_van_kiem; tuyệt chiêu Lâm Thồn chưa phát clip (lỗi đã biết)', () => {
     const a = setup('kiem_tu');
     a.play({ k: 'cast', idx: 0, skill: 'skl_ult_x', target: 1 });
-    expect(a.calls[0]).toMatch(/^clip:ult_kiem:/);
+    expect(a.calls[0]).toMatch(/^clip:kt_ult_van_kiem:/);
     const b = setup('tuyet_thuc', 'lt');
     b.play({ k: 'cast', idx: 0, skill: 'skl_ult_x', target: 1 });
     expect(b.calls).toEqual([]);
@@ -99,5 +99,39 @@ describe('castHoldSec (#C61: nhát vung Biển Quái nhường đúng độ dài
     expect(castHoldSec('skl_kiem_khi_tram', 'tuyet_thuc', 'ltlp', false)).toBeGreaterThan(0.1);
     expect(castHoldSec('skl_co_chi_tran_the', 'tuyet_thuc', 'ltlp', true)).toBe(0);
     for (const g of ['m', 'lp', 'f', 'flp'] as const) expect(castClipOf('skl_thien_kiem_hoa_hinh', 'kiem_tu', g, false), g).toMatchObject({ clip: 'attack_3' });
+  });
+});
+
+describe('G-nhịp: clip Tripo riêng P1 phát ở nhịp ~1 (khung trúng clip = khung trúng mô phỏng)', () => {
+  const P1: Array<[string, string, boolean]> = [
+    ['skl_kiem_khi_tram', 'kt_kiem_khi_tram', false],
+    ['skl_thien_kiem_vu', 'kt_thien_kiem_vu', false],
+    ['skl_phi_kiem_truy_hon', 'kt_phi_kiem_truy_hon', false],
+    ['skl_hoanh_kiem_pha_mach', 'kt_hoanh_kiem', false],
+    ['skl_loi_dinh_nhat_kiem', 'kt_loi_dinh', false],
+    ['skl_tran_kiem_tram', 'kt_kiem_khi_tram', false],
+    ['skl_tran_kiem_vu', 'kt_thien_kiem_vu', false],
+    ['skl_van_kiem_quy_tong', 'kt_ult_van_kiem', true],
+  ];
+  it('mọi model Kiếm tu: clip riêng, rate = 1,00 ± 0,05', () => {
+    for (const g of ['m', 'lp', 'f', 'flp'] as const)
+      for (const [skill, clip, ult] of P1) {
+        const cc = castClipOf(skill, 'kiem_tu', g, ult);
+        expect(cc, `${g}:${skill}`).toMatchObject({ clip });
+        expect(cc!.fellBack, `${g}:${skill}`).toBeUndefined();
+        expect(Math.abs(cc!.rate - 1), `${g}:${skill} rate ${cc!.rate}`).toBeLessThanOrEqual(0.05);
+      }
+  });
+  it('khung trúng lấy từ mô phỏng: Lôi Đình Nhất Kiếm (cast 1,5) trúng ở 1,5 s, chiêu khác ở hitAt', () => {
+    expect(castHitSec('skl_loi_dinh_nhat_kiem')).toBe(1.5);
+    expect(castHitSec('skl_kiem_khi_tram')).toBe(0.28);
+    expect(castHitSec('skl_van_kiem_quy_tong')).toBe(0.75);
+  });
+  it('Lâm Thồn thiếu clip riêng: lùi clip mượn `attack` (fellBack)', () => {
+    for (const g of ['lt', 'ltlp'] as const)
+      for (const [skill, , ult] of P1) {
+        if (ult) continue;
+        expect(castClipOf(skill, 'tuyet_thuc', g, false), `${g}:${skill}`).toMatchObject({ clip: 'attack', fellBack: true });
+      }
   });
 });

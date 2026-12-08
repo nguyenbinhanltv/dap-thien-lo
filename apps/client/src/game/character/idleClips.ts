@@ -5,7 +5,7 @@
 // model (Kiếm tu nữ `kt_*`, Lâm Thồn `ult_co_chi`) đi kèm `fallback` clip chung. Số đo (duration, hitAt) lấy theo model qua `clipsOf(g)`.
 // Chiêu chưa có clip riêng mượn tạm clip đòn (`skillClips.ts#SKILL_CLIP_BORROW`).
 import type { IdleEvent, IdleSkillKind } from '@dtl/shared';
-import { BASIC_MOVES, BORROW_FALLBACK, borrowedClipOf, DASH_CLIP, OWN_CUE_CLIPS, SKILL_CLIP_BORROW, ULT_CLIP } from './skillClips';
+import { BASIC_FALLBACK, BASIC_MOVES, BORROW_FALLBACK, borrowedClipOf, DASH_CLIP, OWN_CUE_CLIPS, SKILL_CLIP_BORROW, ULT_CLIP, ULT_FALLBACK } from './skillClips';
 import { clipsOf, type V4Key } from './tripoV4';
 
 /** Hướng tu quyết định giọng đòn (id trong `paths.json`: `kiem_tu`, `tuyet_thuc`). Hướng khác rơi về giọng kiếm tu. */
@@ -52,12 +52,18 @@ export function idleClipFor(cue: IdleCue, school: IdleSchool = 'kiem_tu', skillI
     case 'ready':
       return { clip: 'idle_combat', loop: true, then: null };
     case 'basic': {
-      return once(BASIC[((cue.index % 3) + 3) % 3]!);
+      // clip đòn riêng Kiếm tu `kt_atk_*`; model thiếu (Lâm Thồn) lùi clip đòn chung
+      const clip = BASIC[((cue.index % 3) + 3) % 3]!;
+      return once(clip, 'idle_combat', BASIC_FALLBACK[clip]);
     }
     case 'skill': {
-      if (cue.ult) return once(ULT_CLIP[school] ?? ULT_CLIP.kiem_tu!);
+      if (cue.ult) {
+        const clip = ULT_CLIP[school] ?? ULT_CLIP.kiem_tu!;
+        // clip riêng Kiếm tu `kt_ult_van_kiem`: model thiếu thì `ult_kiem`; `ult_co_chi` (Lâm Thồn) không có dự phòng
+        return once(clip, 'idle_combat', clip === ULT_CLIP.kiem_tu ? ULT_FALLBACK : undefined);
+      }
       if (cue.kind === 'dash') return once(DASH_CLIP);
-      // TẠM: chiêu chưa có clip riêng mượn clip đòn (`SKILL_CLIP_BORROW`); model thiếu clip trong bảng thì lùi về `attack`
+      // clip riêng của chiêu (`kt_*`) hoặc clip đòn mượn tạm (`SKILL_CLIP_BORROW`); model thiếu clip trong bảng thì lùi về `attack`
       const clip = borrowedClipOf(skillId ?? cue.skillId);
       return once(clip, 'idle_combat', clip === BORROW_FALLBACK ? undefined : BORROW_FALLBACK);
     }
@@ -80,11 +86,18 @@ export function idleClipFor(cue: IdleCue, school: IdleSchool = 'kiem_tu', skillI
 export const IDLE_LT_ONLY_CLIPS: readonly string[] = [ULT_CLIP.tuyet_thuc!];
 /** Clip riêng của một số model (Kiếm tu nữ `kt_*`), luôn đi kèm `fallback` clip chung. */
 export const IDLE_OWN_CLIPS: readonly string[] = Object.values(OWN_CUE_CLIPS);
+/** Clip Tripo riêng của Kiếm tu (nam + nữ, mọi bản; 08/12): ba đòn thường, chiêu P1, tuyệt chiêu. Lâm Thồn không có, lùi clip chung. */
+export const IDLE_KT_CLIPS: readonly string[] = [
+  ...Object.values(BASIC_MOVES),
+  ...Object.values(SKILL_CLIP_BORROW).filter((c) => c.startsWith('kt_')),
+  ULT_CLIP.kiem_tu!,
+].filter((c, i, a) => a.indexOf(c) === i);
 
 /** Mọi tên clip mà bảng ánh xạ có thể trả ra (để test/nạp trước). */
 export function idleClipNames(): string[] {
-  const out = new Set<string>(['enter_arena', 'idle', 'idle_combat', 'hit_light', 'stunned_loop', 'knockdown', 'get_up', 'death', 'victory', DASH_CLIP, BORROW_FALLBACK]);
+  const out = new Set<string>(['enter_arena', 'idle', 'idle_combat', 'hit_light', 'stunned_loop', 'knockdown', 'get_up', 'death', 'victory', DASH_CLIP, BORROW_FALLBACK, ULT_FALLBACK]);
   BASIC.forEach((c) => out.add(c));
+  Object.values(BASIC_FALLBACK).forEach((c) => out.add(c));
   Object.values(ULT_CLIP).forEach((c) => out.add(c));
   Object.values(SKILL_CLIP_BORROW).forEach((c) => out.add(c));
   IDLE_OWN_CLIPS.forEach((c) => out.add(c));
