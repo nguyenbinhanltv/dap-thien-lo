@@ -788,47 +788,5 @@
   "look": "a small floating pearl artifact about 25 centimeters in diameter, a luminous pale-gold pearl held inside three thin slowly orbiting bronze rings with fine star engravings, a faint cool white inner glow",
   "notes": "Ba vòng là mesh rời (xoay thủ tục), một draw call gộp.",
   "budget": "artifact"
- },
- "set_liet_mach_kiem_y": {
-  "cat": "set",
-  "prio": 6,
-  "map": "m2",
-  "name": "Liệt Mạch Kiếm Y (bộ kiếm tu bậc 2)",
-  "role": "Tham chiếu bộ trang bị bậc 2: màu, phụ kiện",
-  "rig": "human",
-  "size": "người cao 1,75 m",
-  "tris": "phụ kiện 2000/chi tiết",
-  "tex": "recolor theo bộ",
-  "dir": "chr",
-  "look": "a sword cultivator outfit concept shown on a plain dummy figure, a long ochre-sand and ivory robe with dark brown sash, a bronze shoulder guard on one shoulder, bronze bracers, tall boots with jade-green stitch lines, a small jade charm at the belt, full body front view",
-  "notes": "Không dựng cả bộ trên Tripo: dùng pipeline recolor + phụ kiện thủ tục (`setAccessories.ts`). Ảnh chỉ để chốt bảng màu và hình khối phụ kiện."
- },
- "set_kinh_quang_kiem_y": {
-  "cat": "set",
-  "prio": 6,
-  "map": "m3",
-  "name": "Kính Quang Kiếm Y (bộ kiếm tu bậc 3)",
-  "role": "Tham chiếu bộ trang bị bậc 3",
-  "rig": "human",
-  "size": "người cao 1,75 m",
-  "tris": "phụ kiện 2000/chi tiết",
-  "tex": "recolor theo bộ",
-  "dir": "chr",
-  "look": "a sword cultivator outfit concept shown on a plain dummy figure, a long pale silver-white robe with pale blue trim and long flowing sleeves, a thin silver mirror-shard shoulder piece, silver bracers, light boots with pale blue stitch, a small mirror charm at the belt, full body front view",
-  "notes": "Như trên."
- },
- "set_tinh_khuyet_kiem_bao": {
-  "cat": "set",
-  "prio": 6,
-  "map": "m4",
-  "name": "Tinh Khuyết Kiếm Bào (bộ kiếm tu bậc 4)",
-  "role": "Tham chiếu bộ trang bị bậc 4",
-  "rig": "human",
-  "size": "người cao 1,75 m",
-  "tris": "phụ kiện 2000/chi tiết",
-  "tex": "recolor theo bộ",
-  "dir": "chr",
-  "look": "a sword cultivator outfit concept shown on a plain dummy figure, a long deep navy robe with fine pale gold star-chart embroidery, a gold-bronze crescent shoulder guard, dark gloved bracers with gold inlay, dark boots, a small star pendant at the belt, full body front view",
-  "notes": "Như trên."
  }
 }

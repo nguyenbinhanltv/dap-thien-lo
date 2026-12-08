@@ -1,6 +1,6 @@
 # Chuẩn bị skin toàn thân từ một "bức tượng" nguồn ngoài (lưới hàng triệu tam giác, không xương, vũ khí dính liền tay):
 # ra một GLB thấp tam giác, texture nướng lại, có bộ xương tên Mixamo dựng theo DÁNG CỦA CHÍNH MODEL và trọng số tự động.
-# GLB đó là "ma-nơ-canh có xương" để `retarget_set.py` (mode rig) đặt lại tư thế nghỉ theo thân nền nam/nữ như mọi áo bộ.
+# GLB đó là "ma-nơ-canh có xương" làm đầu vào cho `chr_v3.py` (dựng xương Mannequin cho quái/boss).
 #
 # Chạy tay một lần cho mỗi skin (nặng: vài phút, nướng bằng Cycles), kết quả để ở kho nguồn ngoài repo:
 #   blender --background --factory-startup --python tools/blender/skin_prep.py -- \
