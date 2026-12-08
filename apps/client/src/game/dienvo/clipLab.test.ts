@@ -39,12 +39,13 @@ describe('mốc clip: hàm thuần', () => {
   });
   it('dataMarks: khung trúng từ dữ liệu clip thật (tripoV4Clips.json), ngoài độ dài thì bỏ', () => {
     const lib = clipsOf(v4KeyOf('m'));
-    expect(dataMarks(lib.atk_old_1, lib.atk_old_1!.duration)).toEqual([{ kind: 'hit', t: 0.7, src: 'data' }]);
-    expect(dataMarks(lib.atk_old_3, lib.atk_old_3!.duration)[0]!.t).toBeCloseTo(1.633, 3);
+    expect(dataMarks(lib.atk_1, lib.atk_1!.duration)).toEqual([{ kind: 'hit', t: lib.atk_1!.hitAt, src: 'data' }]);
+    expect(dataMarks(lib[ATK], lib[ATK]!.duration)).toEqual([{ kind: 'hit', t: 1.5, src: 'data' }]);
     expect(dataMarks(lib.base_guard, lib.base_guard!.duration)).toEqual([]);
     expect(dataMarks({ hitAt: 5 }, 2)).toEqual([]);
-    // cả ba model đều có `atk_old_1` trúng ở 0,7 s
-    for (const g of LAB_MODELS) expect(clipsOf(v4KeyOf(g)).atk_old_1?.hitAt).toBe(0.7);
+    // cả ba model đều có `skill_loi_dinh` trúng ở 1,5 s; clip mẫu `CHECK_CLIP` (`atk_1`) trúng trong ±1 khung của 0,26 s (đòn thường)
+    for (const g of LAB_MODELS) expect(clipsOf(v4KeyOf(g))[ATK]?.hitAt).toBe(1.5);
+    for (const g of LAB_MODELS) expect(Math.abs(clipsOf(v4KeyOf(g))[CHECK_CLIP]!.hitAt! - 0.26), g).toBeLessThanOrEqual(1 / 30 + 1e-3);
   });
   it('thời gian clip, playhead, hòa', () => {
     expect(clipTime(2.5, 2, true)).toBeCloseTo(0.5, 6);
@@ -67,7 +68,12 @@ describe('mốc clip: hàm thuần', () => {
   });
 });
 
-/** Model giả: rig có hông + hai bàn chân, mixer thật của three; `base_walk` nhấc hai chân lệch nửa vòng, `atk_old_1` không bước. */
+/** Clip đánh mẫu của model giả (cùng khung trúng 1,5 s ở cả ba model thật; 08/12 thay `atk_old_1` đã gỡ). */
+const ATK = 'skill_loi_dinh';
+/** Clip chỉ model giả Kiếm tu có (Lâm Thồn giả thiếu): đường "model thiếu clip thì game tự diễn". */
+const KT_ONLY = 'skill_phan_anh';
+
+/** Model giả: rig có hông + hai bàn chân, mixer thật của three; `base_walk` nhấc hai chân lệch nửa vòng, `ATK` không bước (hông trượt x = thời gian). */
 function fakeView(g: LabModel) {
   const root = new THREE.Group();
   const rig = new THREE.Group();
@@ -87,14 +93,15 @@ function fakeView(g: LabModel) {
     new THREE.NumberKeyframeTrack('l_foot.position[y]', ts, ts.map((t) => step(t, 0))),
     new THREE.NumberKeyframeTrack('r_foot.position[y]', ts, ts.map((t) => step(t, 0.5))),
   ]);
-  const attack = new THREE.AnimationClip('atk_old_1', 2, [new THREE.NumberKeyframeTrack('pelvis.position[x]', [0, 2], [0, 2])]);
+  const attack = new THREE.AnimationClip(ATK, 2, [new THREE.NumberKeyframeTrack('pelvis.position[x]', [0, 2], [0, 2])]);
   const idle = new THREE.AnimationClip('base_guard', 4, [new THREE.NumberKeyframeTrack('pelvis.position[z]', [0, 4], [0, 0])]);
   const clips = new Map<string, THREE.AnimationClip>([
     ['base_walk', walk],
-    ['atk_old_1', attack],
+    [ATK, attack],
     ['base_guard', idle],
+    [CHECK_CLIP, idle.clone()],
   ]);
-  if (g !== 'lt') clips.set('atk_1', idle.clone());
+  if (g !== 'lt') clips.set(KT_ONLY, idle.clone());
   const mixer = new THREE.AnimationMixer(rig);
   // "game" đang diễn idle: móc phải tắt nó khi ép clip
   const gameIdle = mixer.clipAction(idle);
@@ -139,7 +146,7 @@ describe('ClipLab: ba model, một playhead', () => {
   it('dựng cả ba model cạnh nhau, cùng mốc clip; model nạp muộn vào hàng khi xong', () => {
     const { lab, scene, made, pending } = makeLab(new Set<LabModel>(['lt']));
     lab.place(0, 0, 0, 0, { x: 1, z: 0 });
-    lab.start('atk_old_1');
+    lab.start(ATK);
     lab.tick(0.5);
     expect(scene.children).toHaveLength(2);
     expect(lab.state().models.map((m) => m.ready)).toEqual([true, true, false]);
@@ -160,19 +167,19 @@ describe('ClipLab: ba model, một playhead', () => {
       expect(f.rig.getObjectByName('pelvis')!.position.x).toBeCloseTo(0.75, 3);
     }
   });
-  it('mốc: TRÚNG từ dữ liệu (atk_old_1 0,7 s), CHẠM ĐẤT suy từ xương chân (base_walk); bấm mốc → tua + Dừng', () => {
+  it('mốc: TRÚNG từ dữ liệu (skill_loi_dinh 1,5 s), CHẠM ĐẤT suy từ xương chân (base_walk); bấm mốc → tua + Dừng', () => {
     const { lab, made } = makeLab();
     let held = 0;
     lab.onSeek = () => held++;
-    lab.start('atk_old_1');
+    lab.start(ATK);
     lab.tick(0.1);
     const mk = lab.marks();
     expect(mk).toHaveLength(3);
-    for (const m of mk) expect(m.a).toEqual([{ kind: 'hit', t: 0.7, src: 'data' }]);
-    expect(lab.seekMark('hit')).toBeCloseTo(0.7, 6);
+    for (const m of mk) expect(m.a).toEqual([{ kind: 'hit', t: 1.5, src: 'data' }]);
+    expect(lab.seekMark('hit')).toBeCloseTo(1.5, 6);
     expect(held).toBe(1);
     lab.tick(0);
-    for (const g of LAB_MODELS) expect(made.get(g)!.rig.getObjectByName('pelvis')!.position.x).toBeCloseTo(0.7, 3);
+    for (const g of LAB_MODELS) expect(made.get(g)!.rig.getObjectByName('pelvis')!.position.x).toBeCloseTo(1.5, 3);
     expect(lab.seekMark('foot')).toBe(-1);
 
     lab.start('base_walk');
@@ -190,7 +197,7 @@ describe('ClipLab: ba model, một playhead', () => {
   });
   it('hòa sang clip B: trục = mốc hòa + độ dài B, trọng số tuyến tính; phát ngược đi lùi đúng từng khung', () => {
     const { lab, made } = makeLab();
-    lab.start('atk_old_1');
+    lab.start(ATK);
     lab.setBlend({ clip: 'base_walk', dur: 0.5, at: 1 });
     lab.tick(0);
     expect(lab.duration()).toBeCloseTo(2, 6);
@@ -201,13 +208,13 @@ describe('ClipLab: ba model, một playhead', () => {
     expect(m.tB).toBeCloseTo(0.25, 6);
     const f = made.get('m')!;
     const acts = (f.mixer as unknown as { _actions: THREE.AnimationAction[] })._actions.filter((a) => a.enabled);
-    expect(acts.map((a) => a.getClip().name).sort()).toEqual(['atk_old_1', 'base_walk']);
+    expect(acts.map((a) => a.getClip().name).sort()).toEqual([ATK, 'base_walk'].sort());
     // B rơi vào mốc B của từng model: mốc chạm đất của walk dời theo mốc hòa
     expect(lab.marks()[0]!.b.some((x) => x.kind === 'foot' && Math.abs(x.t - 1.5) < 0.05)).toBe(true);
     // mốc hòa kẹp trong clip A, hòa sang chính clip A = bỏ hòa
     lab.setBlend({ clip: 'base_walk', dur: 9, at: 9 });
     expect(lab.blend).toMatchObject({ at: 2, dur: BLEND_MAX });
-    lab.setBlend({ clip: 'atk_old_1', dur: 1, at: 0 });
+    lab.setBlend({ clip: ATK, dur: 1, at: 0 });
     expect(lab.blend).toBeNull();
     lab.seek(0.5);
     lab.setDir(-1);
@@ -222,9 +229,9 @@ describe('ClipLab: ba model, một playhead', () => {
     lab.tick(0.1);
     expect(lab.t).toBe(0);
   });
-  it('hiện một model: chỉ model đó hiện và được cập nhật; Lâm Thồn thiếu clip riêng Kiếm tu (atk_*) thì để game tự diễn', () => {
+  it('hiện một model: chỉ model đó hiện và được cập nhật; model thiếu clip thì để game tự diễn', () => {
     const { lab, made } = makeLab();
-    lab.start('atk_1');
+    lab.start(KT_ONLY);
     lab.tick(0.1);
     const st = lab.state();
     expect(st.models.map((m) => m.hasA)).toEqual([true, true, false]);
@@ -242,14 +249,14 @@ describe('ClipLab: ba model, một playhead', () => {
   });
   it('track: mỗi model một hàng clip A (+ hàng clip B khi hòa), mốc gắn theo hàng; tắt thì gỡ model và nhả asset', () => {
     const { lab, scene, made, released } = makeLab();
-    lab.start('atk_old_1');
+    lab.start(ATK);
     lab.setBlend({ clip: 'base_walk', dur: 0.4, at: 1.2 });
     lab.tick(0);
     const rows = clipTrackRows(lab.state(), lab.marks(), () => 0);
     expect(rows.map((r) => r.key)).toEqual(['a:m', 'b:m', 'a:f', 'b:f', 'a:lt', 'b:lt']);
     expect(rows[0]!.dur).toBeCloseTo(1.6, 6);
     expect(rows[1]!.t0).toBeCloseTo(1.2, 6);
-    expect(rows[0]!.marks!.map((m) => m.t)).toEqual([0.7]);
+    expect(rows[0]!.marks!.map((m) => m.t)).toEqual([1.5]);
     lab.stop();
     expect(scene.children).toHaveLength(0);
     expect([...made.values()].every((f) => f.disposed)).toBe(true);
@@ -265,7 +272,7 @@ describe('labCheck (bước Kiểm toàn bộ)', () => {
     const sleep = async (): Promise<void> => lab.tick(paused ? 0 : 1 / 60);
     expect(await labCheck(lab, { select: async (c) => lab.start(c), sleep })).toBe('');
     expect(lab.clip).toBe(CHECK_CLIP);
-    expect(lab.t).toBeCloseTo(0.7, 6);
+    expect(lab.t).toBeCloseTo(Math.min(...LAB_MODELS.map((g) => clipsOf(v4KeyOf(g))[CHECK_CLIP]!.hitAt!)), 6);
     const slow = makeLab(new Set<LabModel>(['f']));
     const why = await labCheck(slow.lab, { select: async (c) => slow.lab.start(c), sleep: async () => slow.lab.tick(0) });
     expect(why).toBe('models:m+a,f-,lt+a');
@@ -277,21 +284,21 @@ describe('ClipLab: roster tiêm vào (DV2-4a, hàng soi một con quái)', () =>
     const scene = new THREE.Group();
     const lab = new ClipLab<'mon'>(scene, () => ({ make: () => fakeView('m').view, dispose: () => undefined }), {
       models: ['mon'],
-      meta: (_g, c) => (c === 'atk_old_1' ? { loop: false, hitAt: [0.5, 1.5] } : c === 'base_guard' ? { loop: true } : undefined),
+      meta: (_g, c) => (c === ATK ? { loop: false, hitAt: [0.5, 1.5] } : c === 'base_guard' ? { loop: true } : undefined),
     });
     expect(lab.models).toEqual(['mon']);
     expect(lab.owner).toBe('mon');
     lab.place(0, 0, 0, 0, { x: 1, z: 0 });
-    lab.start('atk_old_1');
+    lab.start(ATK);
     lab.tick(0.1);
     expect(scene.children).toHaveLength(1);
     expect(lab.viewOf('mon')).not.toBeNull();
-    expect(lab.clipsOf('mon').map((c) => c.name).sort()).toEqual(['atk_1', 'atk_old_1', 'base_guard', 'base_walk']);
+    expect(lab.clipsOf('mon').map((c) => c.name).sort()).toEqual([CHECK_CLIP, 'base_guard', 'base_walk', KT_ONLY, ATK].sort());
     const hits = lab.marks()[0]!.a.filter((m) => m.kind === 'hit');
     expect(hits.map((m) => m.t)).toEqual([0.5, 1.5]);
     expect(hits.every((m) => m.src === 'data')).toBe(true);
     const rows = clipTrackRows<'mon'>(lab.state(), lab.marks(), () => 0, () => '');
-    expect(rows[0]!.label).toBe('atk_old_1');
+    expect(rows[0]!.label).toBe(ATK);
     expect(rows[0]!.marks?.filter((m) => m.kind === 'hit')).toHaveLength(2);
     lab.dispose();
     expect(scene.children).toHaveLength(0);

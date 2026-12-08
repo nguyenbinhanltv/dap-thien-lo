@@ -1,5 +1,5 @@
-// Gán clip chiến đấu v4 (toàn clip Tripo) cho sự kiện trận trên sân khấu idle (StageClipApi): `ult_van_kiem` (thiếu thì `ult_old`) cho tuyệt chiêu
-// Kiếm tu, `move_dodge` cho chiêu lướt, clip riêng `skill_*` của chiêu hoặc clip đòn MƯỢN TẠM cho chiêu chưa có clip riêng (`character/skillClips.ts`),
+// Gán clip chiến đấu v4 (toàn clip Tripo) cho sự kiện trận trên sân khấu idle (StageClipApi): `ult_van_kiem` cho tuyệt chiêu (mọi hướng tu, Lâm Thồn
+// từ 08/12), clip lướt riêng hoặc `move_dodge` cho chiêu lướt, clip `skill_*` theo bảng `character/skillClips.ts` cho chiêu khác,
 // vào sân / thắng (`cue_enter` / `cue_win`, clip riêng Kiếm tu T2 cùng tên, rút/tra kiếm theo mốc trong clip), hất ngã + đứng dậy (`react_knockdown` / `react_getup`) khi Ải Chủ đánh trúng nặng.
 // Bảng ánh xạ ở `character/idleClips.ts` (SSOT docs/handbook/chr-v4.md). Chỉ BỔ SUNG lên đường cũ (FxMsg/hit-react/chết): luôn trả false nên số/VFX/banner
 // vẫn chạy như trước; chạy SAU đường cũ để clip chiêu thay động tác dự phòng (`attack()`) mà FxMsg vừa gọi.
@@ -9,12 +9,6 @@ import type { StageClipApi } from './stagePresenter';
 import { hasIdleClip, idleClipFor, idleClipSeconds, idleClipTiming, type IdleSchool } from '../character/idleClips';
 import type { V4Key } from '../character/tripoV4';
 import { idleSkillFrom, type IdleSkillKind } from '@dtl/shared';
-
-/**
- * Hướng tu mà tuyệt chiêu CHƯA phát clip trên sân khấu: Lâm Thồn (`tuyet_thuc`) không phát `ult_co_chi` (lỗi đã biết, người dùng hẹn sửa sau: bỏ dòng
- * này là xong). Chiêu thường / lướt của Lâm Thồn phát clip như Kiếm tu.
- */
-const NO_ULT_CLIP: ReadonlySet<string> = new Set(['tuyet_thuc']);
 
 const CAST = { cast: true } as const;
 
@@ -28,27 +22,22 @@ for (const s of [...SKILLS, ...METHOD_SKILLS]) DEF.set(s.id, { kind: s.kind, hit
 /** Khung trúng (giây kể từ lúc ra chiêu) mà clip chiêu được căn vào: đúng khung trúng của mô phỏng. */
 export const castHitSec = (skill: string): number => DEF.get(skill)?.hitAt ?? 0.5;
 
-/** Clip chiêu cùng nhịp phát của một cue `cast`; null = chiêu này không phát clip (giữ động tác dự phòng). */
+/** Clip chiêu cùng nhịp phát của một cue `cast`; null = model không có clip này (giữ động tác dự phòng). */
 export interface CastClip {
   clip: string;
   rate: number;
-  /** Clip được ghi trong bảng nhưng model thiếu, đã lùi về clip mượn mặc định (`BORROW_FALLBACK`). */
-  fellBack?: boolean;
 }
 
 /**
- * Clip mà cue `cast` của người chơi phát qua `playClip` (dùng chung với `hordeFeelFx` để biết động tác chiêu dài bao lâu, #C61): tuyệt chiêu → clip
- * riêng của hướng, lướt → clip riêng nếu bảng có (Kiếm Ảnh Bộ, Nghịch Kiếm) không thì `move_dodge`, chiêu khác → clip mượn tạm (`SKILL_CLIP_BORROW`). Model `g` thiếu clip trong bảng thì chọn sẵn clip thay theo
- * `tripoV4Clips.json` (không đợi `playClip` báo lỗi), nên nhịp và thời lượng luôn tính đúng clip sẽ phát.
+ * Clip mà cue `cast` của người chơi phát qua `playClip` (dùng chung với `hordeFeelFx` để biết động tác chiêu dài bao lâu, #C61): tuyệt chiêu →
+ * `ult_van_kiem`, lướt → clip riêng nếu bảng có (Kiếm Ảnh Bộ, Nghịch Kiếm, Phong Ảnh Bộ) không thì `move_dodge`, chiêu khác → bảng `SKILL_CLIP_BORROW`.
+ * Nhịp căn khung trúng của clip (`tripoV4Clips.json` của model `g`) vào khung trúng mô phỏng.
  */
 export function castClipOf(skill: string, school: IdleSchool, g: V4Key, ult: boolean): CastClip | null {
-  if (ult && NO_ULT_CLIP.has(school)) return null;
   const d = DEF.get(skill);
-  const plan = idleClipFor({ t: 'skill', kind: (d?.kind ?? 'damage') as IdleSkillKind, ...(ult ? { ult: true } : {}) }, school, skill);
-  const fellBack = !hasIdleClip(plan.clip, g) && !!plan.fallback;
-  const clip = fellBack ? plan.fallback! : plan.clip;
+  const { clip } = idleClipFor({ t: 'skill', kind: (d?.kind ?? 'damage') as IdleSkillKind, ...(ult ? { ult: true } : {}) }, school, skill);
   if (!hasIdleClip(clip, g)) return null;
-  return { clip, rate: idleClipTiming(clip, g, castHitSec(skill)).rate, ...(fellBack ? { fellBack } : {}) };
+  return { clip, rate: idleClipTiming(clip, g, castHitSec(skill)).rate };
 }
 
 /**
@@ -59,7 +48,7 @@ export const CAST_FADE_OUT = 0.16;
 
 /**
  * Giây ANIMATION đòn thường phải nhường cho clip chiêu của một cue `cast` (#C61, nhịp vung Biển Quái `hordeFeelFx`): đúng clip `onCue` phát
- * (`castClipOf`, cùng nhịp phát), trừ phần mờ ra; 0 khi chiêu không có clip (tuyệt chiêu Lâm Thồn).
+ * (`castClipOf`, cùng nhịp phát), trừ phần mờ ra; 0 khi model không có clip.
  */
 export function castHoldSec(skill: string, school: IdleSchool, g: V4Key, ult: boolean): number {
   const cc = castClipOf(skill, school, g, ult);
@@ -92,11 +81,9 @@ export function makeStageClips(env: ClipEnv): StageClipApi {
           break;
         }
         case 'spawn': {
-          // vào sân: `cue_enter` (clip riêng Kiếm tu T2, rút kiếm theo mốc); đang chạy thì model bỏ clip (#C58, clip phụ). Lâm Thồn chưa phát (lỗi đã biết, để sau).
-          if (!env.isPlayer(c.idx) || (env.pathOf(c.idx) ?? 'kiem_tu') !== 'kiem_tu') break;
-          const plan = idleClipFor({ t: 'enter' }, 'kiem_tu');
-          const m = model(c.idx);
-          if (!m?.playClip?.(plan.clip) && plan.fallback) m?.playClip?.(plan.fallback);
+          // vào sân: `cue_enter` (clip riêng Kiếm tu T2, rút kiếm theo mốc; Lâm Thồn cùng clip từ 08/12); đang chạy thì model bỏ clip (#C58, clip phụ)
+          if (!env.isPlayer(c.idx)) break;
+          model(c.idx)?.playClip?.(idleClipFor({ t: 'enter' }).clip);
           break;
         }
         case 'stun': {
@@ -117,10 +104,7 @@ export function makeStageClips(env: ClipEnv): StageClipApi {
           for (const idx of [env.meIdx(), env.oppIdx()]) {
             if (idx < 0 || !ctx.ent(idx)?.alive) continue;
             const wins = idx === env.meIdx() ? mineWon : !mineWon;
-            if (wins) {
-              const plan = idleClipFor({ t: 'win' }, env.pathOf(idx) ?? 'kiem_tu');
-              if (!model(idx)?.playClip?.(plan.clip) && plan.fallback) model(idx)?.playClip?.(plan.fallback);
-            }
+            if (wins) model(idx)?.playClip?.(idleClipFor({ t: 'win' }).clip);
           }
           break;
         }

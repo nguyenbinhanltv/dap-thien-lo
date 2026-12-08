@@ -77,7 +77,7 @@ Cây dựng từ dữ liệu THẬT (`apps/client/src/game/dienvo/library.ts` `b
 | --- | --- | --- |
 | Trận | Đấu trường (Hình nộm, Thí Luyện, Quái, Ải Chủ, Tháp, Luận Đạo, Chơi tay, Biển Quái) · Ải theo cảnh giới | `DV_ARENAS`, `IDLE_STAGES` |
 | Chiêu | mỗi hướng tu một nhóm: chiêu mô phỏng được tới cấp 100 + tuyệt chiêu; dòng phụ Tuyệt chiêu · Biển Quái · số timeline FX | `idleSkillPool`, `HORDE_KITS`, `timelineIdsOf` (layers.ts) |
-| Nhân vật | nhóm **Nhân vật** (Kiếm tu, Lâm Thồn: Soi trận thử) rồi **cây ba cấp** MỌI clip của ba model: nút nhân vật `char:<chủ>` (Kiếm tu nam / Kiếm tu nữ / Lâm Thồn) → nhóm danh mục `char:<chủ>:<nhóm>` (Trạng thái nền, Đòn thường…) → clip (tên + độ dài canh phải, `↻` = lặp; dòng phụ: chỗ game dùng, chiêu mượn ghi "(mượn tạm)"); số đếm ở mỗi cấp | `clipCatalog.ts` (`tripoV4Clips.json` + bảng vai trò của game, chỉ clip Tripo) |
+| Nhân vật | nhóm **Nhân vật** (Kiếm tu, Lâm Thồn: Soi trận thử) rồi **cây ba cấp** MỌI clip của ba model: nút nhân vật `char:<chủ>` (Kiếm tu nam / Kiếm tu nữ / Lâm Thồn) → nhóm danh mục `char:<chủ>:<nhóm>` (Trạng thái nền, Đòn thường…) → clip (tên + độ dài canh phải, `↻` = lặp; dòng phụ: chỗ game dùng); số đếm ở mỗi cấp | `clipCatalog.ts` (`tripoV4Clips.json` + bảng vai trò của game, chỉ clip Tripo) |
 | Quái | Quái thường · Tinh anh · Đầu lĩnh · Ải Chủ (dòng phụ Ải · Tầng) | `MONSTERS`, `IDLE_BOSSES` |
 | Vật phẩm | Đồ Phổ theo ô/cảnh giới · Phẩm chất `q0`–`q5` · Bộ trang bị | `IDLE_BLUEPRINTS`, `ITEM_SYS.qualities`, `SETS` |
 | Kiểm | trống (mô-đun Kiểm chỉ có Thanh tra) | |
@@ -270,7 +270,7 @@ FX của địch trong game idle hiện chỉ là vạch báo `vfx.hazard` của
 
 Soi một clip (`sel=clip:<tên>&owner=<hướng tu>`, `__dienvo.pick.clip(tên, owner)`) dựng hàng soi (`game/dienvo/clipLab.ts`, `ClipLab`, giữ trong `AnimBench.lab`): **Kiếm tu nam · Kiếm tu nữ · Lâm Thồn** đứng cách 1,2 m (khóa do `v4KeyOf` quyết: low-poly mặc định, `?chr=hi` bản thường), cùng chạy MỘT clip theo MỘT playhead.
 
-- **Dựng**: `TripoV4Players` riêng (cùng đường nạp với người chơi), không qua `EntityManager`; nhân vật của trận ẩn. Mỗi khung gọi `update` của model như game (máy trạng thái + lớp sau mixer chạy nguyên), còn mixer bị ép qua cổng `labAnim` (action A/B `paused` ở đúng mốc, action khác tạm tắt; LOD0). Model không có clip (Lâm Thồn không có `atk_1..3`, `skill_*`, `ult_van_kiem`; Kiếm tu không có `ult_co_chi`) đứng idle, track ghi "không có clip này".
+- **Dựng**: `TripoV4Players` riêng (cùng đường nạp với người chơi), không qua `EntityManager`; nhân vật của trận ẩn. Mỗi khung gọi `update` của model như game (máy trạng thái + lớp sau mixer chạy nguyên), còn mixer bị ép qua cổng `labAnim` (action A/B `paused` ở đúng mốc, action khác tạm tắt; LOD0). Model không có clip đứng idle, track ghi "không có clip này" (từ 08/12 ba model có cùng danh sách clip nên chỉ gặp với clip lạ).
 - **Transport**: playhead do phòng tập đẩy bằng dt (Dừng/Bước/tốc độ áp đúng cả ba); Lặp quấn trục; lúc Dừng playhead vẫn nhích một dt rất nhỏ (`LAB_PAUSE_SCALE`) vì `PropertyMixer.apply` của three chỉ ghi xương khi giá trị đổi — đứng yên hẳn thì lớp sau mixer cộng dồn lên tư thế khung trước.
 - **Hiện 1 hay 3** (mục Clip nhiều model, `ClipPanel.tsx`): Cả 3 / từng model; trạng thái từng model.
 - **Mốc** (`game/dienvo/clipMarks.ts`): **trúng** = `hitAt` của `tripoV4Clips.json` (sinh bởi `tools/asset-pipeline/src/chr-v4.ts`); **chạm đất** = SUY từ độ cao xương bàn chân, lấy mẫu clip trần 30 Hz (vào vùng thấp ≤ min + 22 % biên độ sau khi đã nhấc > 45 %; biên độ < 6 % độ cao hông = không bước; clip lặp tính vòng kín). Trên Thanh thời gian: trúng = hạt kim đặc, chạm đất = vòng ngọc rỗng (chân trái viền chấm); bấm mốc = tua + Dừng.
@@ -286,16 +286,16 @@ Mục cuối Thanh tra mô-đun Nhân vật (`ui/dienvo/inspect/ClipCatalog.tsx`
 - **Mỗi dòng**: tên (bấm = soi trên hàng soi), nguồn (clip Tripo / clip Tripo riêng model, theo cờ `own` của `tripoV4Clips.json`), độ dài, lặp hay một lần, cột Nam/Nữ/LT, và chỗ game dùng.
   - Cột Nam/Nữ/LT: gạch = không có, viền đứt = có nhưng game không phát.
   - Dòng mờ = game không phát trên model này.
-  - Chiêu chưa có clip riêng ghi **"(mượn tạm)"** ở chỗ dùng (bảng `SKILL_CLIP_BORROW` của `apps/client/src/game/character/skillClips.ts`); clip mượn vẫn nằm ở nhóm của vai chính (vd. `atk_old_1` ở Đòn thường). Clip riêng `skill_*` không ghi mượn (`isBorrowed`).
+  - Chiêu → clip theo bảng `SKILL_CLIP_BORROW` của `apps/client/src/game/character/skillClips.ts` (Lâm Thồn dùng clip Kiếm tu, `docs/handbook/chr-v4.md` mục "Lâm Thồn dùng clip Kiếm tu"); nhãn "(mượn tạm)" và `isBorrowed` gỡ 08/12.
 - **Vai trò suy từ chính đường phát của sân khấu**, không ghi tay:
-  - **Đòn thường**: FxMsg → `perform('phi_kiem*')` = `atk_1..3` nhịp 1 (Kiếm tu) hoặc `atk_old_1..3` cắt nhịp (model thiếu clip, Lâm Thồn).
-  - **Chiêu / tuyệt chiêu / lướt**: `clipApi` → `playClip(castClipOf(...))` (Kiếm tu và Lâm Thồn; tuyệt chiêu Lâm Thồn chưa phát).
-  - Các nguồn còn lại: `clipMapOf` (trạng thái nền; đứng nghỉ = `base_guard` khi chưa có `base_idle`), `idleClipFor` (vào sân, thắng, choáng, hất ngã, đứng dậy).
+  - **Đòn thường**: FxMsg → `perform('phi_kiem*')` = `atk_1..3` nhịp 1 (mọi model).
+  - **Chiêu / tuyệt chiêu / lướt**: `clipApi` → `playClip(castClipOf(...))` (Kiếm tu và Lâm Thồn; tuyệt chiêu mọi hướng tu = `ult_van_kiem`).
+  - Các nguồn còn lại: `clipMapOf` (trạng thái nền), `idleClipFor` (vào sân, thắng, choáng, hất ngã, đứng dậy).
 - Soi clip có `hitAt` (clip đòn/chiêu) thì nhân vật cầm kiếm trên tay (`holdSword`, `clipLab.ts`), như lúc ra chiêu trong game.
 - **Phát lần lượt** (`game/dienvo/clipTour.ts`): soi lần lượt mọi clip của nhân vật đang chọn, mỗi clip chạy hết một lượt theo playhead của phòng tập (Dừng/tốc độ vẫn áp). Clip model không có thì bỏ qua sau 0,5 s. Hàng soi chỉ hiện model đó, xong trả về chế độ hiện cũ.
 - Agent: `__dienvo.read.clips('m'|'f'|'lt')`, `__dienvo.run.clipTour('lt', { names? })`.
 - Đã thấy khi dựng danh mục:
-  - `ult_co_chi`, `ult_old`, `cue_enter` của Lâm Thồn có trong thư viện nhưng sân khấu không phát (tuyệt chiêu `NO_ULT_CLIP`, vào sân chỉ nhận Kiếm tu; lỗi đã biết, để sau).
+  - (Trước 08/12 `ult_co_chi`, `ult_old`, `cue_enter` của Lâm Thồn có trong thư viện nhưng sân khấu không phát; nay Lâm Thồn dùng bộ clip Kiếm tu, vào sân `cue_enter`, tuyệt chiêu `ult_van_kiem`.)
   - (Trước 08/12 thư viện nữ còn giữ clip chung cùng vai với clip riêng của nữ; nay clip riêng mang cùng tên nên thay hẳn.)
   - Ghi chú, ★/gần đây và lựa chọn đã lưu theo tên clip cũ được chuyển một lần sang tên mới khi mở trang (`game/dienvo/clipRename.ts`).
 
@@ -375,7 +375,7 @@ Trình tự cả bộ (39 bước, 06/12):
 
 1. Soi mỗi loại: nhân vật, clip, chiêu, quái, Ải Chủ, món đồ.
 2. `time`: Dừng → Bước 1 → đồng hồ tăng đúng 1/60 s ± 0,002.
-3. `anim`: Soi `atk_old_1` (`CHECK_CLIP`), ba model nạp, tua tới mốc trúng đầu → mọi model đúng mốc ± 1/30 s.
+3. `anim`: Soi `atk_1` (`CHECK_CLIP`), ba model nạp, tua tới mốc trúng đầu (0,233 s; Lâm Thồn 0,267 s) → mọi model đúng mốc ± 1/30 s.
 4. `layers`: Soi `base_run` một model, Chạy tại chỗ, Dừng; mỗi lớp đang áp: tắt → một xương dời ≥ 2 mm, bật lại → về trong 0,5 mm (+ độ trôi lúc Dừng); cần ≥ 3 lớp đang áp; lớp vẽ có nét.
 5. `mon`: mẫu `sweepSample` (quái thường, tinh anh, đầu lĩnh đầu tiên + Ải Chủ đầu/cuối) tải được, đo được chiều cao, đo được đòn thường, 0 lỗi console.
 6. Sáu đấu trường phát lại (Hình nộm, Thí Luyện, Quái, Ải Chủ, Tháp, Luận Đạo), rồi tám mục của mô-đun Trận (mở như người dùng).

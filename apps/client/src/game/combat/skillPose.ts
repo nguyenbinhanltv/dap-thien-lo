@@ -57,7 +57,7 @@ export function performOpts(skill: SkillDef, combo: number | undefined, gap: num
 
 /**
  * Động tác `perform` của chiêu (id trong `skillClips.ts#BASIC_MOVES`): chỉ đòn thường (chuỗi `combo`) có động tác căn mốc; chiêu khác không có
- * (07/12: đã gỡ pose IK), sân khấu phát clip Tripo của chiêu qua `clipApi.castClipOf` (bảng mượn tạm `SKILL_CLIP_BORROW`).
+ * (07/12: đã gỡ pose IK), sân khấu phát clip Tripo của chiêu qua `clipApi.castClipOf` (bảng `SKILL_CLIP_BORROW`).
  */
 export function moveOf(skill: SkillDef, combo?: number): string | undefined {
   return skill.combo ? basicMoveOf(combo !== undefined && combo >= 0 ? combo : 0) : undefined;

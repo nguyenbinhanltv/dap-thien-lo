@@ -43,7 +43,7 @@ describe('đổi tên clip 08/12: chuyển phần nhớ của Diễn Võ', () =>
       'dtl.dienvo.note.clip:mon_soi_xam:attack': 'quái',
     });
     expect(migrateClipNames(s)).toBe(7);
-    expect(JSON.parse(s.getItem('dtl.dienvo.sel')!)).toEqual({ kind: 'clip', id: 'atk_old_2', owner: 'kiem_tu' });
+    expect(JSON.parse(s.getItem('dtl.dienvo.sel')!)).toEqual({ kind: 'clip', id: 'atk_2', owner: 'kiem_tu' });
     expect(JSON.parse(s.getItem('dtl.dienvo.fav')!)).toEqual(['lib:clip:kiem_tu:base_walk', 'lib:monster:mon_soi_xam', 'lib:clip:kiem_tu_nu:base_guard']);
     expect(JSON.parse(s.getItem('dtl.dienvo.hist')!)).toEqual(['lib:clip:tuyet_thuc:base_guard']);
     expect(s.getItem('dtl.dienvo.note.clip:kiem_tu:move_dodge')).toBe('lướt hơi chậm');

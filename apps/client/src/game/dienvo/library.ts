@@ -153,7 +153,7 @@ const clipDur = (dur: number, loop: boolean): string => `${loop ? '↻ ' : ''}${
 /**
  * Nhân vật: nhóm đầu là hai nhân vật (Soi trận thử), rồi cây ba cấp chứa MỌI clip của từng model v4: nút nhân vật (Kiếm tu nam, nữ, Lâm Thồn)
  * → nhóm của danh mục clip (`clipCatalog.ts`: trạng thái nền / đòn thường / chiêu / tuyệt chiêu / phản ứng / vào sân–thắng) → clip (tên + độ dài;
- * dòng phụ = chỗ game dùng, chiêu mượn ghi "(mượn tạm)"). Chủ mục clip = `CLIP_OWNER`.
+ * dòng phụ = chỗ game dùng). Chủ mục clip = `CLIP_OWNER`.
  */
 function charTree(): LibGroup[] {
   const out: LibGroup[] = [{ key: 'char:chars', label: t('dienvo.clipcat.chars'), items: DV_PATHS.map((p) => item('char', p, pathName(p), { sub: t('dienvo.lib.char_sub') })) }];
