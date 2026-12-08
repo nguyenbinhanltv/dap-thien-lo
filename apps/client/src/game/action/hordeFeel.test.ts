@@ -250,8 +250,8 @@ describe('Biển Quái H6: lớp nhịp', () => {
     expect(rec.sfx.length).toBe(SKILL_FEEL.fan.hit.length);
   });
 
-  it('nhịp theo hình: mọi mục bộ chiêu của cả hai hướng tu có nhịp, cự kiếm r ≥ 12 là tuyệt chiêu, khựng trong 50–110 ms', () => {
-    for (const path of ['kiem_tu', 'tuyet_thuc'] as const) {
+  it('nhịp theo hình: mọi mục bộ chiêu có nhịp, cự kiếm r ≥ 12 là tuyệt chiêu, khựng trong 50–110 ms', () => {
+    for (const path of ['kiem_tu'] as const) {
       const p = hordePlan(refBuild(path, 30, HORDE_REF_GEAR), { mode: 'farm', stage: 'ai_nk_1', tier: 1, seed: 3 })!;
       const ult = ultIdsOf(p);
       const kit = p.horde.kit!;

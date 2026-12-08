@@ -9,7 +9,7 @@ describe('chế độ sân theo URL', () => {
     expect(fieldFromQuery('?mute=1&auto=a&style=thuymac')).toBe('soi');
     expect(fieldFromQuery('')).toBe('soi');
     expect(fieldFromQuery('?lab=dienvo&auto=a')).toBe('soi');
-    for (const q of ['?level=20', '?arena=boss&lab=boss', '?lab=kiem_tram', '?idle=mock&lab=boss&stage=ai_nk_1&tier=1', '?crowd=300', '?path=tuyet_thuc'])
+    for (const q of ['?level=20', '?arena=boss&lab=boss', '?lab=kiem_tram', '?idle=mock&lab=boss&stage=ai_nk_1&tier=1', '?crowd=300', '?path=lam_thon'])
       expect(fieldFromQuery(q)).toBe('replay');
   });
   it('Chơi tay / Biển Quái / GM / field / sel', () => {

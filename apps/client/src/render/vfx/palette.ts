@@ -129,9 +129,6 @@ FX_PALETTE.hit_dich = { core: 0x2a1030, body: 0xa04ad8, rim: 0xf3e2ff, accent: 0
 FX_PALETTE.than_hanh = { core: 0x0a3f5e, body: 0x2cc7dc, rim: 0xdff8ff, accent: 0xf3c860, shadow: 0x08202e };
 FX_PALETTE.ngu_kiem = { core: 0x0a3f5e, body: 0x2cc7dc, rim: 0xdff8ff, accent: 0x9fe8c8, shadow: 0x08202e };
 
-// Tuyệt Thức Kiếm Tu (Lâm Thồn): tím tro loãng + mực + kim tuyến; không đỏ/cam (đỏ chỉ ở mắt model).
-FX_PALETTE.tuyet_thuc_quyet = { core: 0x1a1426, body: 0x7a6a9a, rim: 0xe9e4f2, accent: 0xe0c872, shadow: 0x0c0a12 };
-
 // Thủy Mặc Kim Tuyến (Sandbox): đổi MỌI bảng tại chỗ một lần (thân theo nguyên tố, viền đậm, lõi ngà, kim tuyến); bảng quái giữ accent đỏ HPL2.
 if (FLAGS.thuymac) {
   for (const [k, p] of Object.entries(FX_PALETTE)) Object.assign(p, thuymacPalette({ ...p }, k));

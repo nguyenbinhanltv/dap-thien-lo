@@ -38,7 +38,7 @@ import { log } from '../log';
 import type { IdleCommitKind, IdleStore } from './store';
 import { fail, roundMap, companionBadge, type Session, type IdleOutput } from './core';
 import { farmStart, farmStop, runFarm, farmProfile, type FarmProfileOut } from './farm';
-import { tactics, forge, meridian, changePath, blueprintsSeen } from './forge';
+import { tactics, forge, meridian, changeModel, blueprintsSeen, MODEL_COOLDOWN_MS } from './forge';
 import { questClaimMsg, shop, companion, alchStartMsg, alchClaimMsg, harvest, harvestAck, milestone, scan, autoPush } from './economy';
 import { handleGm } from './gm';
 import { towerBoard, towerRun, settleTowerSeason, towerView } from './tower';
@@ -47,6 +47,7 @@ import { actionStart, actionFinish } from './action';
 
 export { FARM_GAP_SEC, PUSH_WIN_PROB, farmProfile, type FarmProfileOut } from './farm';
 export { BOSS_COOLDOWN_MS } from './boss';
+export { MODEL_COOLDOWN_MS } from './forge';
 export type { IdleOutput } from './core';
 export { IDLE_GEAR_SLOTS } from '@dtl/shared';
 
@@ -108,6 +109,8 @@ export class IdleService {
   clock: () => number = () => performance.now();
   /** Dùng bởi các miền (farm/forge/economy/gm/tower/boss). */
   readonly bossAt = new Map<number, number>();
+  /** Mốc đổi model thành công gần nhất theo nhân vật (giãn cách `MODEL_COOLDOWN_MS`, sống qua lần vào/ra hub). */
+  readonly modelAt = new Map<number, number>();
   /** Mốc mở các trận chơi tay trong giờ qua theo nhân vật (trần `ACTION_RUNS_PER_HOUR`, sống qua lần vào/ra hub). */
   readonly actionRuns = new Map<number, number[]>();
   /** Số trận chính thức đã chạy và tổng thời gian (ms) để đo tải (`stats()`). */
@@ -210,6 +213,7 @@ export class IdleService {
     }
     return {
       path: st.path,
+      ...(st.model ? { model: st.model } : {}),
       level: st.level,
       tuVi: Math.floor(st.tuVi),
       tuViNeed: idleXpNeed(st.level),
@@ -283,6 +287,7 @@ export class IdleService {
       this.lastPrune = now;
       for (const [id, at] of this.nextAt) if (at <= now) this.nextAt.delete(id); // đã quá hạn: `join` dùng max(now, ·) nên giữ cũng vô nghĩa
       for (const [id, runs] of this.actionRuns) if (runs.every((t) => now - t >= 3_600_000)) this.actionRuns.delete(id);
+      for (const [id, at] of this.modelAt) if (now - at >= MODEL_COOLDOWN_MS) this.modelAt.delete(id);
     }
     const due: Session[] = [];
     for (const s of this.sessions.values()) {
@@ -357,8 +362,8 @@ export class IdleService {
         return handleGm(this, s, msg);
       case IDLE_C.TOWER_BOARD:
         return towerBoard(this, s, msg);
-      case IDLE_C.PATH:
-        return changePath(this, s, msg);
+      case IDLE_C.MODEL:
+        return changeModel(this, s, msg);
       case IDLE_C.TOWER:
         return towerRun(this, s, msg);
       case IDLE_C.BOSS:

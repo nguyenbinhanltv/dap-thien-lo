@@ -8,8 +8,8 @@ import type { IdleEvent, IdleSkillKind } from '@dtl/shared';
 import { BASE_GUARD, BASE_IDLE, BASIC_MOVES, borrowedClipOf, DASH_CLIP, SKILL_CLIP_BORROW, ULT_CLIP } from './skillClips';
 import { clipsOf, type V4Key } from './tripoV4';
 
-/** Hướng tu (id trong `paths.json`: `kiem_tu`, `tuyet_thuc`). Từ 08/12 không đổi clip (mọi hướng tu một bảng), giữ cho nơi gọi và về sau. */
-export type IdleSchool = 'kiem_tu' | 'tuyet_thuc' | (string & {});
+/** Hướng tu (id trong `paths.json`: chỉ còn `kiem_tu`; Lâm Thồn là model). Không đổi clip (mọi hướng tu một bảng), giữ cho nơi gọi và về sau. */
+export type IdleSchool = 'kiem_tu' | (string & {});
 
 /** Tình huống cần một clip. */
 export type IdleCue =

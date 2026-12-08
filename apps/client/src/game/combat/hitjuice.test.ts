@@ -177,7 +177,7 @@ describe('âm đòn', () => {
     expect(layersOf({ material: 'flesh', crit: false, strong: false })).toEqual([]);
     expect(layersOf({ material: 'flesh', crit: true, strong: false }).map((x) => x.sfx)).toContain('crit');
     expect(layersOf({ material: 'stone', crit: false, strong: false }).map((x) => x.sfx)).toContain('impact');
-    for (const method of [undefined, 'lac_kiem_quyet', 'tuyet_thuc_quyet']) {
+    for (const method of [undefined, 'lac_kiem_quyet', 'khong_co']) {
       for (const material of ['flesh', 'stone', 'metal'] as const) {
         const sum = layersOf({ method, material, crit: true, strong: true }).reduce((a, l) => a + l.gain, 0);
         expect(sum).toBeLessThanOrEqual(LAYER_GAIN_CAP + 1e-9);

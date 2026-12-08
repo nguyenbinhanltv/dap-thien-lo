@@ -52,7 +52,7 @@ await step(pg, '04 Kinh Mạch x1/x10/Tối Đa', async () => {
 });
 await step(pg, '05 Trang bị', async () => { await tid(pg, 'idle-cult-gear').click(); await pg.waitForTimeout(600); });
 await step(pg, '06 Pháp Lệnh', async () => { await tid(pg, 'idle-cult-tactic').click(); await pg.waitForTimeout(600); });
-await step(pg, '07 Hướng Tu (khóa)', async () => { await tid(pg, 'idle-cult-path').click(); await pg.waitForTimeout(600); return (await tid(pg, 'idle-special-path').textContent().catch(() => '')).slice(0, 80); });
+await step(pg, '07 Hướng Tu (khóa)', async () => { await tid(pg, 'idle-cult-path').click(); await pg.waitForTimeout(600); return (await tid(pg, 'idle-model-card').textContent().catch(() => '')).slice(0, 80); });
 await step(pg, '08 Linh Bạn (cấp 12)', async () => { await tid(pg, 'idle-cult-comp').click(); await pg.waitForTimeout(600); });
 await step(pg, '09 Luyện Bảo x1 + Tự Luyện', async () => {
   await tab(pg, 'Luyện Bảo'); await pg.waitForTimeout(600);

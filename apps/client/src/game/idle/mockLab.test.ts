@@ -11,8 +11,13 @@ describe('phòng thử thuần client (mockLab)', () => {
     expect(run.result.winner).toBe('timeout');
   });
   it('xem Ải Chủ: kind boss, có boss trong cấu hình phát', async () => {
-    const run = await mockLab({ boss: true, stage: 'ai_nk_1', tier: 10, path: 'tuyet_thuc' });
+    const run = await mockLab({ boss: true, stage: 'ai_nk_1', tier: 10, model: 'lam_thon' });
     expect(run.kind).toBe('boss');
+    // model Lâm Thồn: build Kiếm tu mang model (chỉ là hình), trận như Kiếm tu
+    expect(run.build.model).toBe('lam_thon');
+    expect(run.path).toBe('kiem_tu');
+    const kt = await mockLab({ boss: true, stage: 'ai_nk_1', tier: 10 });
+    expect(run.result.events).toEqual(kt.result.events);
     expect(run.cfg.bossIds?.size).toBeGreaterThan(0);
     expect(run.result.seconds).toBeGreaterThan(20);
   });

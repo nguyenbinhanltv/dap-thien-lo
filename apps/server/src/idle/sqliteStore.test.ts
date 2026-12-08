@@ -185,24 +185,32 @@ describe('IdleService + SQLite', () => {
     }
     expect(auditLedger(sqlite).problems ?? []).toEqual([]);
   });
-  it('hướng tu: người mới luôn là Kiếm tu; đổi sang hướng đã gỡ bị từ chối; nhận Lâm Thồn ở cấp 30 lưu DB và nạp lại đúng', () => {
+  it('model: người mới là Kiếm tu; Lâm Thồn từ cấp 30, lưu trong idle_state và nạp lại đúng; hướng tu không đổi; đổi lại Kiếm tu được', () => {
     const { svc, mk, sqlite, advance } = setup();
     const id = mk('huongtu');
     svc.join(id, 'kiem_tu');
-    const pathOf = () => (sqlite.prepare('SELECT path FROM characters WHERE id = ?').get(id) as { path: string }).path;
-    expect(svc.handle(id, { t: IDLE_C.PATH, reqId: 1, path: 'dan_su' }).res).toMatchObject({ ok: false, err: 'bad_msg' });
-    expect(svc.handle(id, { t: IDLE_C.PATH, reqId: 2, path: 'tuyet_thuc' }).res).toMatchObject({ ok: false, err: 'level' });
-    expect(pathOf()).toBe('kiem_tu');
+    const row = () => sqlite.prepare('SELECT path, idle_state FROM characters WHERE id = ?').get(id) as { path: string; idle_state: string };
+    const modelOf = () => (JSON.parse(row().idle_state) as { model?: string }).model;
+    expect(svc.handle(id, { t: IDLE_C.MODEL, reqId: 1, model: 'kiem_tu' }).res).toMatchObject({ ok: false, err: 'same_model' });
+    expect(svc.handle(id, { t: IDLE_C.MODEL, reqId: 2, model: 'lam_thon' }).res).toMatchObject({ ok: false, err: 'level' });
+    expect(modelOf()).toBeUndefined();
     sqlite.prepare('UPDATE characters SET level = 30 WHERE id = ?').run(id);
     svc.leave(id);
     advance(1000);
     svc.join(id);
-    expect(svc.handle(id, { t: IDLE_C.PATH, reqId: 3, path: 'tuyet_thuc' }).res?.ok).toBe(true);
-    expect(pathOf()).toBe('tuyet_thuc');
+    expect(svc.handle(id, { t: IDLE_C.MODEL, reqId: 3, model: 'lam_thon' }).res?.ok).toBe(true);
+    expect(row().path).toBe('kiem_tu');
+    expect(modelOf()).toBe('lam_thon');
     svc.leave(id);
     advance(1000);
     svc.join(id);
-    expect(svc.view(id)).toMatchObject({ path: 'tuyet_thuc' });
+    expect(svc.view(id)).toMatchObject({ path: 'kiem_tu', model: 'lam_thon' });
+    // giãn cách sống qua vào/ra hub: 1 s sau vẫn `busy`, đủ 3 s mới đổi được
+    expect(svc.handle(id, { t: IDLE_C.MODEL, reqId: 4, model: 'kiem_tu' }).res).toMatchObject({ ok: false, err: 'busy' });
+    advance(2000);
+    expect(svc.handle(id, { t: IDLE_C.MODEL, reqId: 5, model: 'kiem_tu' }).res?.ok).toBe(true);
+    expect(modelOf()).toBeUndefined();
+    expect(svc.view(id)?.model).toBeUndefined();
     expect(auditLedger(sqlite).problems ?? []).toEqual([]);
   });
   it('Tháp: bảng mùa từ idle_tower ghép tên; chốt mùa ghi sổ cái và đối soát được', async () => {

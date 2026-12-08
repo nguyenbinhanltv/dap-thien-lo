@@ -290,7 +290,12 @@ describe('reset Q1', () => {
   });
   it('giữ danh tính, xóa tiến trình, cấp gói, ledger vẫn khớp, không reset hai lần', () => {
     const { sqlite, id } = seed();
+    // model Lâm Thồn cần cấp 30: về cấp 1 thì bỏ model, giữ phần còn lại của idle_state
+    sqlite.prepare('UPDATE characters SET idle_state = ? WHERE id = ?').run(JSON.stringify({ seq: 3, lastReq: 7, model: 'lam_thon' }), id);
     const sum = resetIdleProgress(sqlite, { now: T0 });
+    const idleSt = JSON.parse((sqlite.prepare('SELECT idle_state FROM characters WHERE id = ?').get(id) as { idle_state: string }).idle_state) as Record<string, unknown>;
+    expect(idleSt).toMatchObject({ seq: 3, lastReq: 7 });
+    expect(idleSt.model).toBeUndefined();
     const pack = oldFriendPack(20);
     expect(sum.goldGranted).toBe(pack.gold);
     const c = sqlite.prepare('SELECT name, level, xp, gold, appearance, root, meta, room, x, last_settle_ts FROM characters WHERE id = ?').get(id) as Record<string, unknown>;

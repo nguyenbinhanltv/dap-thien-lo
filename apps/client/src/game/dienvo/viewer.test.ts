@@ -74,7 +74,7 @@ describe('Soi: kế hoạch theo loại đối tượng', () => {
     expect(it).toMatchObject({ hidePlayer: true, note: 'item' });
     expect(it.run.result.events.some((e) => e.e === 'spawn' && e.a === 1)).toBe(false);
 
-    const c = await soiPlan({ kind: 'char', id: 'tuyet_thuc' }, { dummies: 3, loop: true });
+    const c = await soiPlan({ kind: 'char', id: 'lam_thon' }, { dummies: 3, loop: true });
     expect(c).toMatchObject({ hidePlayer: false, note: '' });
   });
 });

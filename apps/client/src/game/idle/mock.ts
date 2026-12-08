@@ -1,13 +1,15 @@
 // Dựng trận THỬ chạy cục bộ ở client để trình phát có gì mà phát (trước khi server P4 của -333 có IdleService).
 // CHỈ để HIỂN THỊ: kết quả này không phải kết quả chính thức, không ghi gì lên server. Nạp lười để bundle chính không phình
 // (`@dtl/content/idle-build` kéo theo cả bộ dữ liệu idle).
-import { simulateBattle, type IdleBattleInput, type IdleBattleResult, type IdleBuild, type PvpBattleMsg } from '@dtl/shared';
+import { IDLE_LT_MODEL, simulateBattle, type IdleBattleInput, type IdleBattleResult, type IdleBuild, type PvpBattleMsg } from '@dtl/shared';
 import type { ReplayConfig } from './replay';
 import type { StageKind } from './stageLayout';
 
 export interface MockOpts {
   /** Hướng tu của phe ta (id trong `paths.json`/`IDLE_PATHS`); mặc định Kiếm tu. */
   path?: string;
+  /** Model nhân vật (`lam_thon` = Lâm Thồn; chỉ là hình). */
+  model?: string;
   /** Cấp nhân vật mẫu. */
   level?: number;
   /** id Ải (`stages.json`). */
@@ -31,6 +33,8 @@ export interface IdleRun {
   stage?: string;
   /** Hướng tu của phe ta (chọn công pháp → màu vệt va/âm đòn trúng). */
   path?: string;
+  /** Model nhân vật của phe ta (`kiem_tu` | `lam_thon`; chỉ là hình). Không có thì theo `build.model`, rồi hub idle. */
+  model?: string;
   /** Trận mà kết quả không được lộ trước khi phát xong (Ải Chủ, Tháp): UI giữ số cũ tới lúc đó (StageProbe.replaying). */
   hold?: boolean;
   /** Số thứ tự trận do server gán (`IdleBattleMsg.id`); trận thử không có. */
@@ -50,6 +54,8 @@ export interface PvpRunInfo {
   oppLevel?: number;
   oppPath: string;
   oppGender: 'm' | 'f';
+  /** Model của đối thủ theo snapshot (`lam_thon` = Lâm Thồn; không có = Kiếm tu). */
+  oppModel?: string;
   ghost: boolean;
   /** Lượt cuối của trận? Và kết quả chung cuộc cho mình. */
   last: boolean;
@@ -57,12 +63,15 @@ export interface PvpRunInfo {
 }
 
 /** Trận Luận Đạo THỬ (hai lượt đổi bên, Kiếm tu mình đấu Thể tu Phân Ảnh) để xem sân khấu khi chưa có server: `?pvp=1`. Chỉ hiển thị. */
-export async function mockPvp(o: { seed?: number; level?: number; path?: string; oppPath?: string; ghost?: boolean } = {}): Promise<PvpBattleMsg> {
+export async function mockPvp(o: { seed?: number; level?: number; path?: string; model?: string; oppPath?: string; oppModel?: string; ghost?: boolean } = {}): Promise<PvpBattleMsg> {
   const ib = await import('@dtl/content/idle-build');
   const lv = o.level ?? 16;
   const oppPath = o.oppPath ?? 'kiem_tu';
-  const me = ib.refBuild(o.path ?? 'kiem_tu', lv, { q: 2, plus: 0, bpLevel: 1 });
-  const foe = ib.refBuild(oppPath, lv, { q: 2, plus: 0, bpLevel: 1 });
+  const me0 = ib.refBuild(o.path ?? 'kiem_tu', lv, { q: 2, plus: 0, bpLevel: 1 });
+  const me: IdleBuild = o.model === IDLE_LT_MODEL ? { ...me0, model: IDLE_LT_MODEL } : me0;
+  const lt = o.oppModel === IDLE_LT_MODEL;
+  const foe0 = ib.refBuild(oppPath, lv, { q: 2, plus: 0, bpLevel: 1 });
+  const foe: IdleBuild = lt ? { ...foe0, model: IDLE_LT_MODEL } : foe0;
   const seed = o.seed ?? 1;
   const r1 = simulateBattle({ seed, sideA: me, sideB: { build: foe }, marks: ib.IDLE_MARK_RULES });
   const r2 = simulateBattle({ seed: seed + 1, sideA: foe, sideB: { build: me }, marks: ib.IDLE_MARK_RULES });
@@ -74,7 +83,7 @@ export async function mockPvp(o: { seed?: number; level?: number; path?: string;
     ratingDelta: 0,
     rating: 1000,
     reward: {},
-    opp: { id: -2, name: '', level: lv, path: oppPath, ghost: o.ghost ?? true, tier: 'so' },
+    opp: { id: -2, name: '', level: lv, path: oppPath, ...(lt ? { model: IDLE_LT_MODEL } : {}), ghost: o.ghost ?? true, tier: 'so' },
     attemptsLeft: 0,
   } as unknown as PvpBattleMsg;
 }
@@ -89,7 +98,8 @@ export async function mockRun(o: MockOpts = {}): Promise<IdleRun> {
   const stageId = tb?.stage.id ?? o.stage ?? 'ai_nk_1';
   const boss = o.boss || !!tb?.sideB.boss;
   const tier = o.tier ?? (boss ? 10 : 1);
-  const build = ib.refBuild(path, level, { q: 2, plus: 0, bpLevel: 1 });
+  const ref = ib.refBuild(path, level, { q: 2, plus: 0, bpLevel: 1 });
+  const build: IdleBuild = o.model === IDLE_LT_MODEL ? { ...ref, model: IDLE_LT_MODEL } : ref;
   const stage = ib.stageById(stageId);
   const bb = tb ? null : o.boss ? ib.bossBattle(stageId, tier) : null;
   const sideB: IdleBattleInput['sideB'] = tb ? tb.sideB : (bb ?? { waves: ib.stageWaves(stage, tier) });
@@ -114,8 +124,10 @@ export async function mockRun(o: MockOpts = {}): Promise<IdleRun> {
 }
 
 export interface LabOpts {
-  /** Hướng tu của phe ta: `kiem_tu` | `tuyet_thuc` (Lâm Thồn). */
+  /** Hướng tu của phe ta (chỉ còn `kiem_tu`). */
   path?: string;
+  /** Model nhân vật: `lam_thon` = Lâm Thồn (chỉ là hình, chiêu như Kiếm tu); mặc định Kiếm tu. */
+  model?: string;
   /** Cấp nhân vật mẫu (mặc định mở hết chiêu). */
   level?: number;
   /** Chiêu cần thử (id trong `skills.json`/công pháp); ra liên tục theo hồi chiêu lên hình nộm. Bỏ trống + `boss`: xem Ải Chủ. */
@@ -139,12 +151,13 @@ export interface LabOpts {
  */
 export async function mockLab(o: LabOpts = {}): Promise<IdleRun> {
   const ib = await import('@dtl/content/idle-build');
-  const path = o.path === 'tuyet_thuc' ? 'tuyet_thuc' : 'kiem_tu';
+  const path = 'kiem_tu';
   const level = o.level ?? 60;
   const stageId = o.stage ?? 'ai_nk_1';
   const tier = o.tier ?? 10;
   const stage = ib.stageById(stageId);
-  let build = ib.refBuild(path, level, { q: 2, plus: 0, bpLevel: 1 });
+  let build: IdleBuild = ib.refBuild(path, level, { q: 2, plus: 0, bpLevel: 1 });
+  if (o.model === IDLE_LT_MODEL) build = { ...build, model: IDLE_LT_MODEL };
   let sideB: IdleBattleInput['sideB'];
   const secs = o.secs ?? (o.boss ? 90 : 30);
   if (o.boss) {

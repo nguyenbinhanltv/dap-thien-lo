@@ -77,8 +77,8 @@ for (const m of MONSTERS) {
   if (m.poise !== undefined && !isHitTier(m.poise)) err(`monster ${m.id}: poise phải là light/medium/heavy/finisher`);
   if (m.boss && m.poise === 'light') err(`monster ${m.id}: thủ lĩnh phải có poise từ medium trở lên (miễn khựng nhẹ)`);
 }
-// Mốc thời gian chỉ kiểm cho chiêu có động tác Sandbox (không phải chiêu lướt, không thuộc hướng tu đặc biệt idle-only), như trước khi gỡ pose.
-for (const s of ALL_SKILLS) for (const m of validateSkillRules(s, { timing: s.kind !== 'dash' && !METHOD.get(s.method ?? '')?.special })) err(m);
+// Mốc thời gian chỉ kiểm cho chiêu có động tác (không phải chiêu lướt), như trước khi gỡ pose.
+for (const s of ALL_SKILLS) for (const m of validateSkillRules(s, { timing: s.kind !== 'dash' })) err(m);
 // VS-3: hướng tu (mỗi công pháp thuộc đúng một hướng; màu, ấn phối hợp hợp lệ; tên khớp glossary.paths).
 for (const e of pathErrors(PATHS, METHODS, new Set(MARKS.map((m) => m.id)))) err(e);
 for (const p of PATHS) {
@@ -98,7 +98,6 @@ for (const j of JOINTS) {
 // VS-2e: tư thế (mỗi công pháp đúng một chiêu tư thế, đổi 3–4 ô chiêu chung, chiêu tư thế trỏ ngược về nó).
 for (const e of stanceErrors(ALL_SKILLS, new Set(SKILLS.map((s) => s.id)))) err(e);
 for (const m of METHODS) {
-  if (m.special) continue;
   const n = METHOD_SKILLS.filter((s) => s.method === m.id && s.kind === 'stance').length;
   if (n !== 1) err(`method ${m.id}: cần đúng một chiêu tư thế (đang có ${n})`);
 }
@@ -108,7 +107,7 @@ for (const s of ALL_SKILLS) {
 }
 // VS-2d: cây nhánh công pháp (mỗi mốc 2–3 nhánh, chiêu bậc cao nào cũng thuộc một nhánh), tên khớp glossary.branches.
 for (const m of METHODS) {
-  if (!m.special) for (const e of branchErrors(m, ALL_SKILLS)) err(e);
+  for (const e of branchErrors(m, ALL_SKILLS)) err(e);
   const names = (GLOSSARY.branches as Record<string, Record<string, string>>)[m.id] ?? {};
   for (const b of m.branches ?? []) {
     needStr(`branch.${m.id}.${b.id}.name`);

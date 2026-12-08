@@ -81,11 +81,11 @@ describe('playedTimeline / fxPlan', () => {
 describe('fxCatalog', () => {
   const lib = buildLibrary();
 
-  it('đủ mọi timeline của chiêu trong Thư viện (không liệt kê tay), cả Kiếm tu lẫn Lâm Thồn', () => {
+  it('đủ mọi timeline của chiêu trong Thư viện (không liệt kê tay), một bộ chiêu Kiếm tu (Lâm Thồn dùng chung, 08/12)', () => {
     const all = fxCatalog(lib);
     const want = lib.skill.flatMap((g) => g.items.flatMap((it) => it.fx ?? []));
     expect(all.map((x) => x.id)).toEqual(want);
-    expect(new Set(all.map((x) => x.owner))).toEqual(new Set(['kiem_tu', 'tuyet_thuc']));
+    expect(new Set(all.map((x) => x.owner))).toEqual(new Set(['kiem_tu']));
     for (const x of all) expect(FX_TIMELINE.has(x.id)).toBe(true);
   });
 

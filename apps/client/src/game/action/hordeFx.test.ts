@@ -485,10 +485,8 @@ describe('HordeFx: Ngưng Thần Ấn "ấn vuông dập" đủ 5 nhịp (#C6)',
     return { seals: sealSink, sparks, k: () => k.slice(0, sealSink.count), sp: () => sp.slice(0, sparks.count) };
   }
 
-  it('chỉ Ngưng Thần Ấn có bóng ấn vuông; cự kiếm của chiêu khác giữ nguyên', () => {
-    expect(fxSkin('skl_ngung_than_an')).toBe(SKIN_SEAL);
+  it('không chiêu nào nhận bóng ấn vuông (Ngưng Thần Ấn gỡ cùng Tuyệt Thức Quyết 08/12); cự kiếm giữ nguyên', () => {
     expect(fxSkin('skl_van_kiem_quy_tong')).not.toBe(SKIN_SEAL);
-    expect(fxSkin('skl_co_chi_tran_the')).not.toBe(SKIN_SEAL);
     expect(fxSkin(undefined)).not.toBe(SKIN_SEAL);
     const s = sinks();
     const c = seals();
@@ -636,10 +634,8 @@ describe('HordeFx: Cổ Chỉ Trấn Thế "cột ngón tay cổ" đủ 5 nhịp
     return { fingers: fingerSink, sparks, f: () => f.slice(0, fingerSink.count), sp: () => sp.slice(0, sparks.count) };
   }
 
-  it('chỉ Cổ Chỉ Trấn Thế có bóng ngón tay; Vạn Kiếm Quy Tông giữ cự kiếm, Ngưng Thần Ấn giữ ấn vuông', () => {
-    expect(fxSkin('skl_co_chi_tran_the')).toBe(SKIN_FINGER);
+  it('không chiêu nào nhận bóng ngón tay (Cổ Chỉ Trấn Thế gỡ 08/12); Vạn Kiếm Quy Tông giữ bóng riêng', () => {
     expect(fxSkin('skl_van_kiem_quy_tong')).not.toBe(SKIN_FINGER);
-    expect(fxSkin('skl_ngung_than_an')).toBe(SKIN_SEAL);
     const s = sinks();
     const c = fingers();
     const fx = new HordeFx(s.decals, s.blades, { skin: () => 0 }, false, c);
@@ -781,8 +777,7 @@ describe('HordeFx: Hô Phong Hoán Vũ "lốc mưa xiên" đủ 5 nhịp (#C11)'
     }
   };
 
-  it('chỉ Hô Phong Hoán Vũ có bóng lốc mưa; Thiên Kiếm Vũ giữ mưa kiếm', () => {
-    expect(fxSkin('skl_ho_phong_hoan_vu')).toBe(SKIN_STORM);
+  it('không chiêu nào nhận bóng lốc mưa (Hô Phong Hoán Vũ gỡ 08/12); Thiên Kiếm Vũ giữ bóng riêng', () => {
     expect(fxSkin('skl_thien_kiem_vu')).not.toBe(SKIN_STORM);
     const s = sinks();
     const c = storm();
@@ -957,8 +952,7 @@ describe('HordeFx: Mai Hoa Phong Ấn "hoa mai năm cánh" đủ 5 nhịp (#C14)
     }
   };
 
-  it('chỉ Mai Hoa Phong Ấn có bóng hoa mai; Phi Kiếm Truy Hồn giữ vòng kiếm xoay', () => {
-    expect(fxSkin('skl_mai_hoa_phong_an')).toBe(SKIN_PLUM);
+  it('không chiêu nào nhận bóng hoa mai (Mai Hoa Phong Ấn gỡ 08/12); Phi Kiếm Truy Hồn giữ bóng riêng', () => {
     expect(fxSkin('skl_phi_kiem_truy_hon')).not.toBe(SKIN_PLUM);
     const s = sinks();
     const c = petals();
@@ -1281,9 +1275,8 @@ describe('HordeFx: Thiên Kiếm Vũ "kim trời từ ấn mây" đủ 5 nhịp 
     return { ribbons, sparks, r: () => r.slice(0, ribbons.count), sp: () => sp.slice(0, sparks.count) };
   }
 
-  it('chỉ Thiên Kiếm Vũ có bóng ấn mây; Hô Phong Hoán Vũ giữ lốc mưa; thiếu bồn dải lụa thì về mưa kiếm cũ', () => {
+  it('chỉ Thiên Kiếm Vũ có bóng ấn mây; thiếu bồn dải lụa thì về mưa kiếm cũ', () => {
     expect(fxSkin('skl_thien_kiem_vu')).toBe(SKIN_SKY);
-    expect(fxSkin('skl_ho_phong_hoan_vu')).toBe(SKIN_STORM);
     const s = sinks();
     const fx = new HordeFx(s.decals, s.blades, { skin: () => SKIN_SKY }, false, { seals: sealsOnly() });
     fx.event(HFX_CAST, -1, 1, WAIT, 3, 4, 1, 0, RAIN);
@@ -1451,9 +1444,8 @@ describe('HordeFx: Phi Kiếm Truy Hồn "vương miện kiếm ngang" đủ 5 n
   const N = ORBIT.kind === 'orbit' ? ORBIT.swords : 0;
   const RAD = ORBIT.kind === 'orbit' ? ORBIT.radius : 0;
 
-  it('chỉ Phi Kiếm Truy Hồn có bóng vương miện; Mai Hoa Phong Ấn giữ hoa mai; thiếu bồn dải lụa thì về vòng kiếm xoay', () => {
+  it('chỉ Phi Kiếm Truy Hồn có bóng vương miện; thiếu bồn dải lụa thì về vòng kiếm xoay', () => {
     expect(fxSkin('skl_phi_kiem_truy_hon')).toBe(SKIN_CROWN);
-    expect(fxSkin('skl_mai_hoa_phong_an')).toBe(SKIN_PLUM);
     const s = sinks();
     const fx = new HordeFx(s.decals, s.blades, { skin: () => SKIN_CROWN }, false, { seals: sealsOnly() });
     fx.event(HFX_CAST, -1, 2, WAIT, 0, 0, 0, 1, ORBIT);
@@ -1658,9 +1650,8 @@ describe('HordeFx: Vạn Kiếm Quy Tông "cự kiếm đứng + vòm mực" đ�
   /** Mũi cự kiếm (đầu dưới) của lưỡi `b`. */
   const tip = (b: Blade) => ({ x: b.x + b.ax * b.len, y: b.y + b.ay * b.len, z: b.z + b.az * b.len });
 
-  it('chỉ Vạn Kiếm Quy Tông có bóng vòm mực; Cổ Chỉ Trấn Thế giữ ngón tay; thiếu bồn dải lụa thì về cự kiếm cũ', () => {
+  it('chỉ Vạn Kiếm Quy Tông có bóng vòm mực; thiếu bồn dải lụa thì về cự kiếm cũ', () => {
     expect(fxSkin('skl_van_kiem_quy_tong')).toBe(SKIN_DOME);
-    expect(fxSkin('skl_co_chi_tran_the')).toBe(SKIN_FINGER);
     const s = sinks();
     const fx = new HordeFx(s.decals, s.blades, { skin: () => SKIN_DOME }, false, { seals: sealsOnly() });
     fx.event(HFX_CAST, -1, 4, WAIT, 3, 4, 0, 1, DROP);

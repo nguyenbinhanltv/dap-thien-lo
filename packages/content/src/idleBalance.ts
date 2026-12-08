@@ -1,5 +1,5 @@
 // pnpm idle:balance — chạy hàng loạt trận có hạt, in bảng cân bằng.
-//   Tham số: --paths=kiem_tu,tuyet_thuc --n=40 --q=2 --plus=0 --stage=ai_nk_3 --tiers=1,5,10 --level=<cấp> --lc
+//   Tham số: --paths=kiem_tu --n=40 --q=2 --plus=0 --stage=ai_nk_3 --tiers=1,5,10 --level=<cấp> --lc
 // Với mỗi Ải/Tầng và mỗi hướng tu in tỉ lệ thắng, thời gian trận, HP còn lại, DPS/EHP/LC của build tham chiếu.
 //   --action: chế độ chơi tay (ActionSim + autopilot, n mặc định 8) so với cày idle: thắng, giây, % quái hạ, thưởng/giờ (src/idleActionBalance.ts).
 //   --horde: Biển Quái (HordeSim, đứng yên / tự lái / thả diều) (src/idleHordeBalance.ts).
@@ -8,7 +8,7 @@ import { IDLE_STAGES } from './idle';
 import { bossRun, refBuild, stageBattle, type RefGear } from './idleBuild';
 
 const arg = (k: string, d: string): string => process.argv.find((a) => a.startsWith(`--${k}=`))?.slice(k.length + 3) ?? d;
-const paths = arg('paths', 'kiem_tu,tuyet_thuc').split(',');
+const paths = arg('paths', 'kiem_tu').split(',');
 const N = Number(arg('n', '40'));
 const gear: RefGear = { q: Number(arg('q', '2')) as Quality, plus: Number(arg('plus', '0')), bpLevel: Number(arg('bp', '1')) };
 const onlyStage = arg('stage', '');

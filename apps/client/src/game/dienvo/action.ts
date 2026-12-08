@@ -6,7 +6,7 @@ import { FLAGS } from '../../base/flags';
 import type { ActionStage } from '../action/actionStage';
 import { actionStore } from '../action/actionStore';
 import type { DvLive } from './status';
-import type { Scenario } from './scene';
+import { dvModelOf, dvPathOf, type Scenario } from './scene';
 
 /** Phần nội bộ của `ActionSim` mà núm dev chạm tới (trường `private` của TypeScript vẫn có ở runtime). */
 interface SimGuts {
@@ -151,7 +151,7 @@ export class DvAction {
   async load(s: Scenario): Promise<void> {
     const plan = await this.plan(s);
     this.cur = s;
-    this.stage.start(plan, { path: s.path });
+    this.stage.start(plan, { path: dvPathOf(s.path) });
     this.stage.next = async () => (this.cur ? this.plan(this.cur) : null);
     this.stage.autopilotOn = this.knobs.autopilot;
     this.emit();
@@ -221,5 +221,5 @@ export class DvAction {
 
 async function defaultPlan(s: Scenario, horde: boolean): Promise<ActionPlan> {
   const { localPlan } = await import('../action/actionStage');
-  return localPlan({ path: s.path, level: s.level, stage: s.stage, tier: s.tier, boss: s.actBoss, seed: s.seed, horde });
+  return localPlan({ path: dvPathOf(s.path), ...(dvModelOf(s.path) ? { model: dvModelOf(s.path) } : {}), level: s.level, stage: s.stage, tier: s.tier, boss: s.actBoss, seed: s.seed, horde });
 }

@@ -1,4 +1,4 @@
-// Cut-in tuyệt chiêu của nhân vật có tranh riêng (10 hướng: 9 hướng tu + Lâm Thồn/Tuyệt Thức). Lớp UI/phát lại, không đụng mô phỏng.
+// Cut-in tuyệt chiêu của nhân vật có tranh riêng (bảng giữ tranh các hướng tu cũ; Kiếm tu, cả model Lâm Thồn từ 08/12, dùng cut-in 3D). Lớp UI/phát lại, không đụng mô phỏng.
 // Luật (người dùng chốt 30/11): bản ĐẦY ĐỦ (≤ 2 s, tranh ngang) chỉ ở tuyệt chiêu ĐẦU TIÊN mỗi trận và mọi tuyệt chiêu khi đánh Ải Chủ;
 // các lần sau là bản GỌN (≈ 0,6 s, ấn triện + tên chiêu). Nút tắt ở Thiết Lập (`idleSettings.cutin`): tắt thì không hiện gì.
 import { ASSET_BASE } from '../../base/assetBase';
@@ -10,7 +10,6 @@ export const CUTIN_COMPACT_SEC = 0.6;
 
 /** Tranh cut-in theo hướng tu (hướng không có tranh thì không có cut-in). */
 export const CUTIN_ART: Readonly<Record<string, string>> = {
-  tuyet_thuc: 'lam_thon_ult.4d4253d04d.webp',
   the_tu: 'the_tu_ult.8cc447aae2.webp',
   dan_su: 'dan_su_ult.01714f7e66.webp',
   hon_tu: 'hon_tu_ult.e792bb34f9.webp',

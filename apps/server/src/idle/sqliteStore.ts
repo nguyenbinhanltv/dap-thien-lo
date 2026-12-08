@@ -1,9 +1,9 @@
 // IdleStore trên SQLite (P4): nối IdleService với lược đồ của P4-DB. MỌI đổi tiền/đồ/nguyên liệu/mảnh đi qua `applyIdleDelta`
 // (một transaction, ledger, khóa idempotency, so sánh-và-đặt `last_settle_ts` qua `expectSettleTs`).
 // Ánh xạ: level/xp/gold = cấp/Tu Vi/Linh Thạch; materials `kt_*` = Khoáng; blueprints.shards; stage_progress.best; boss_clears;
-// farm_stage = "<Ải>:<Tầng>"; kinh_mach, tactics = JSON; `idle_state` = JSON { seq, lastReq, items } (trang bị đang mặc + bộ đếm).
+// farm_stage = "<Ải>:<Tầng>"; kinh_mach, tactics = JSON; `idle_state` = JSON { seq, lastReq, items, model? … } (trang bị đang mặc + bộ đếm + model nhân vật).
 import type Database from 'better-sqlite3';
-import { IDLE_GEAR_SLOTS, SCAN_TICKET_ID, isBagMat, idleXpNeed, newCharState, type GearItem, type IdleCharState, type IdleHarvestReport } from '@dtl/shared';
+import { IDLE_GEAR_SLOTS, IDLE_LT_MODEL, IDLE_PATHS, SCAN_TICKET_ID, isBagMat, idleXpNeed, newCharState, type GearItem, type IdleCharState, type IdleHarvestReport } from '@dtl/shared';
 import { applyIdleDelta, type IdleDelta } from '../idledb/store';
 import type { IdleCommit, IdleStore } from './store';
 
@@ -32,6 +32,8 @@ interface Meta {
   alch?: IdleCharState['alch'];
   companion?: IdleCharState['companion'];
   shop?: IdleCharState['shop'];
+  /** Model nhân vật (08/12, chỉ hình): `lam_thon`; không có = Kiếm tu. */
+  model?: IdleCharState['model'];
 }
 
 const parse = <T>(s: string, d: T): T => {
@@ -62,7 +64,7 @@ export class SqliteIdleStore implements IdleStore {
     const st = newCharState(path, now);
     if (!r) return st;
     const base = this.build(charId, { ...r, idle_state: '' });
-    return { ...base, path: r.path || path, lastSettleTs: now, seq: 0, lastReq: -1, items: st.items, farm: null };
+    return { ...base, lastSettleTs: now, seq: 0, lastReq: -1, items: st.items, farm: null };
   }
 
   /** Xác nhận đã nhận báo cáo Thu Hoạch: xóa dòng `idle_report`. */
@@ -114,7 +116,7 @@ export class SqliteIdleStore implements IdleStore {
 
   private build(charId: number, r: Row): IdleCharState {
     const meta = parse<Meta>(r.idle_state, { seq: 0, lastReq: -1, items: {} });
-    const base = newCharState(r.path || 'kiem_tu', r.last_settle_ts);
+    const base = newCharState(IDLE_PATHS[0], r.last_settle_ts);
     const ores: Record<string, number> = {};
     let tickets = 0;
     const bag: Record<string, number> = {};
@@ -138,7 +140,9 @@ export class SqliteIdleStore implements IdleStore {
       v: 1,
       seq: Number.isInteger(meta.seq) ? meta.seq : 0,
       lastReq: Number.isInteger(meta.lastReq) ? meta.lastReq : -1,
-      path: r.path || base.path,
+      // hướng không còn (migration v14 đã đổi `tuyet_thuc`; đây chỉ là lưới an toàn) → Kiếm tu, để `refBuild` không ném lỗi
+      path: (IDLE_PATHS as readonly string[]).includes(r.path) ? r.path : base.path,
+      ...(meta.model === IDLE_LT_MODEL ? { model: IDLE_LT_MODEL } : {}),
       level: r.level,
       tuVi: r.xp,
       linhThach: r.gold,
@@ -166,7 +170,7 @@ export class SqliteIdleStore implements IdleStore {
   }
 
   private metaJson(s: IdleCharState): string {
-    return JSON.stringify({ seq: s.seq, lastReq: s.lastReq, items: s.items, ...(s.auto ? { auto: s.auto } : {}), ...(s.claimed?.length ? { claimed: s.claimed } : {}), ...(s.bpSeen?.length ? { bpSeen: s.bpSeen } : {}), ...(s.quest ? { quest: s.quest } : {}), ...(s.alch ? { alch: s.alch } : {}), ...(s.companion ? { companion: s.companion } : {}), ...(s.shop ? { shop: s.shop } : {}) } satisfies Meta);
+    return JSON.stringify({ seq: s.seq, lastReq: s.lastReq, items: s.items, ...(s.auto ? { auto: s.auto } : {}), ...(s.claimed?.length ? { claimed: s.claimed } : {}), ...(s.bpSeen?.length ? { bpSeen: s.bpSeen } : {}), ...(s.quest ? { quest: s.quest } : {}), ...(s.alch ? { alch: s.alch } : {}), ...(s.companion ? { companion: s.companion } : {}), ...(s.shop ? { shop: s.shop } : {}), ...(s.model ? { model: s.model } : {}) } satisfies Meta);
   }
 
   /** Suy ra `IdleDelta` từ chênh lệch hai trạng thái (mọi số nguyên; `applyIdleDelta` kiểm không âm). */

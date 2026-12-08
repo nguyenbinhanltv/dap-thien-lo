@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { IDLE_C, PVP_EPOCH, PVP_SEASON_MS, TOWER_GAP_MS, TOWER_MIN_LEVEL, towerSeasonReward, type IdleCharState } from '@dtl/shared';
 import { IDLE_DATA } from '@dtl/content/idle';
-import { IdleService } from './service';
+import { IdleService, MODEL_COOLDOWN_MS } from './service';
 import { MemoryIdleStore } from './store';
 
 function mk(now = PVP_EPOCH + 1000) {
@@ -163,24 +163,29 @@ describe('thưởng mùa và bảng Tháp (server)', () => {
   });
 });
 
-describe('hướng đặc biệt Tuyệt Thức Kiếm Tu (Lâm Thồn)', () => {
-  it('cấp < 30 bị từ chối; đủ cấp nhận được, giữ tiến trình, về Pháp Lệnh mẫu, một chiều; nhận lại báo same_path', () => {
-    const { svc, store } = mk();
+describe('model Lâm Thồn (08/12: chỉ đổi hình)', () => {
+  it('cấp < 30 bị từ chối; đủ cấp đổi được qua lại, giữ nguyên hướng tu/Pháp Lệnh/tiền; trùng model báo same_model', () => {
+    const { svc, store, advance } = mk();
     svc.join(1);
-    const send = (path: string) => svc.handle(1, { t: IDLE_C.PATH, reqId: rid++, path });
+    const send = (model: 'kiem_tu' | 'lam_thon') => svc.handle(1, { t: IDLE_C.MODEL, reqId: rid++, model });
     const st = () => store.states.get(1) as IdleCharState;
-    expect(send('tuyet_thuc').res).toMatchObject({ ok: false, err: 'level' });
+    expect(send('lam_thon').res).toMatchObject({ ok: false, err: 'level' });
     const live = svc.sessions.get(1)!.st;
     live.level = 30;
     live.linhThach = 777;
-    live.tactics = [{ slot: 0, skill: 'skl_kiem_khi_tram', when: { kind: 'ready' } }];
-    expect(send('tuyet_thuc').res?.ok).toBe(true);
-    expect(st()).toMatchObject({ path: 'tuyet_thuc', level: 30, linhThach: 777, tactics: [] });
-    expect(send('tuyet_thuc').res).toMatchObject({ ok: false, err: 'same_path' });
-    // hướng đã gỡ (01/12) không còn nhận được
-    expect(send('the_tu').res).toMatchObject({ ok: false, err: 'bad_msg' });
-    // chạy được trận với hướng đặc biệt (build tham chiếu + nội tại + Pháp Lệnh mẫu)
+    const tactics = [{ slot: 0, skill: 'skl_kiem_khi_tram', when: { kind: 'ready' as const } }];
+    live.tactics = tactics;
+    expect(send('lam_thon').res?.ok).toBe(true);
+    expect(st()).toMatchObject({ path: 'kiem_tu', model: 'lam_thon', level: 30, linhThach: 777, tactics });
+    expect(send('lam_thon').res).toMatchObject({ ok: false, err: 'same_model' });
+    // chạy được trận với model Lâm Thồn (chiêu Kiếm tu, Pháp Lệnh người chơi giữ nguyên)
     const farm = svc.handle(1, { t: IDLE_C.FARM_START, reqId: rid++, stage: 'ai_nk_1', tier: 1 });
     expect(farm.res?.ok).toBe(true);
+    // đổi lại ngay: giãn cách chặn (bật/tắt liên tục không được ghi DB)
+    expect(send('kiem_tu').res).toMatchObject({ ok: false, err: 'busy' });
+    advance(MODEL_COOLDOWN_MS);
+    expect(send('kiem_tu').res?.ok).toBe(true);
+    expect(st().model).toBeUndefined();
+    expect(st()).toMatchObject({ path: 'kiem_tu', linhThach: 777, tactics });
   });
 });

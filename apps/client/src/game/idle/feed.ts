@@ -24,7 +24,9 @@ export function runFromBattle(m: IdleBattleMsg, label?: string): IdleRun {
   const ticks = m.events.length ? (m.events[m.events.length - 1] as { t: number }).t : 0;
   const result = { winner: m.winner, ticks, seconds: m.seconds, waveReached: m.wavesCleared, wavesCleared: m.wavesCleared, stats: m.stats, entities: m.entities, events: m.events } as IdleBattleResult;
   const build = { id: 'server', stats: { level: 1, hp: hpA, mp: 0, atk: 0, def: 0, critChance: 0, critMul: 1, cdr: 0, dmgPct: 0, resElem: {}, lifesteal: 0, regenHp: 0, regenMp: 0 }, basic: [], skills: [], tactics: [] };
-  return { kind, build, result, cfg, battleId: m.id, stage: m.stage, ...(m.kind !== 'farm' ? { hold: true } : {}), ...(m.entities.find((e) => e.idx === 0)?.path ? { path: m.entities.find((e) => e.idx === 0)!.path } : {}), label: label ?? `${m.stage} · ${m.kind === 'boss' ? 'Ải Chủ' : 'Tầng'} ${m.tier}` };
+  const me = m.entities.find((e) => e.idx === 0);
+  // model nhân vật lúc server đánh trận này (chỉ là hình): không có = Kiếm tu, nên trận cũ không đổi hình theo hub
+  return { kind, build, result, cfg, battleId: m.id, stage: m.stage, ...(m.kind !== 'farm' ? { hold: true } : {}), ...(me?.path ? { path: me.path } : {}), model: me?.model ?? 'kiem_tu', label: label ?? `${m.stage} · ${m.kind === 'boss' ? 'Ải Chủ' : 'Tầng'} ${m.tier}` };
 }
 
 /**
@@ -45,6 +47,8 @@ export function runsFromPvp(m: PvpBattleMsg): IdleRun[] {
     const cfg: ReplayConfig = { kind: 'pvp', hpA, hpById, hpFallback: 100, ultIds };
     const ticks = r.events.length ? (r.events[r.events.length - 1] as { t: number }).t : 0;
     const result = { winner: r.winner, ticks, seconds: r.seconds, waveReached: 1, wavesCleared: 0, stats: r.stats, entities: r.entities, events: r.events } as IdleBattleResult;
+    const mine = r.entities.find((e) => e.idx === (r.swapped ? 1 : 0));
+    const theirs = r.entities.find((e) => e.idx === (r.swapped ? 0 : 1));
     const build = { id: 'pvp', stats: { level: 1, hp: hpA, mp: 0, atk: 0, def: 0, critChance: 0, critMul: 1, cdr: 0, dmgPct: 0, resElem: {}, lifesteal: 0, regenHp: 0, regenMp: 0 }, basic: [], skills: [], tactics: [] };
     return {
       kind: 'pvp',
@@ -52,7 +56,8 @@ export function runsFromPvp(m: PvpBattleMsg): IdleRun[] {
       result,
       cfg,
       label: `pvp ${m.matchId}`,
-      pvp: { round: i, rounds: m.rounds.length, swapped: r.swapped, oppName: m.opp.name, oppLevel: m.opp.level, oppPath: m.opp.path, oppGender: gender, ghost: m.opp.ghost, last: i === m.rounds.length - 1, won: m.won },
+      model: mine?.model ?? 'kiem_tu',
+      pvp: { round: i, rounds: m.rounds.length, swapped: r.swapped, oppName: m.opp.name, oppLevel: m.opp.level, oppPath: m.opp.path, oppGender: gender, oppModel: m.opp.model ?? theirs?.model ?? 'kiem_tu', ghost: m.opp.ghost, last: i === m.rounds.length - 1, won: m.won },
     } satisfies IdleRun;
   });
 }

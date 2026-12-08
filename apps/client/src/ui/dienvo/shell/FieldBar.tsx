@@ -15,7 +15,7 @@ export function selName(s: DvSel, lib?: DvLibrary): string {
     case 'skill':
       return t(`skill.${s.id}.name`);
     case 'char':
-      return t(`dienvo.path.${s.id === 'tuyet_thuc' ? 'tuyet_thuc' : 'kiem_tu'}`);
+      return t(`dienvo.path.${s.id === 'lam_thon' ? 'lam_thon' : 'kiem_tu'}`);
     case 'monster':
     case 'boss':
       return s.id.includes(':') ? s.id : t(`mon.${s.id}`);

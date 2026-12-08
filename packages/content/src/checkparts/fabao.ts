@@ -68,7 +68,7 @@ for (const k of ['drain', 'seal', 'shield', 'heal']) if (!ARTIFACTS.some((a) => 
     if (m.late && !(Number.isInteger(m.late.level) && m.late.level >= METHOD_UNLOCK_LEVEL && m.late.dmgMul >= 0.7 && m.late.dmgMul <= 1))
       err(`công pháp ${m.id}: late phải có level nguyên ≥ cấp mở công pháp (5) và dmgMul trong 0,7–1`);
   for (const m of METHODS)
-    if (!m.special && thanThongSkill(m.id)?.unlock !== SPIRIT_UNLOCK_LEVEL)
+    if (thanThongSkill(m.id)?.unlock !== SPIRIT_UNLOCK_LEVEL)
       err(`công pháp ${m.id}: thiếu thần thông ô 9 (chiêu mở ở cấp ${SPIRIT_UNLOCK_LEVEL}, không khóa)`);
   for (const k of [
     'sys.spirit_locked',

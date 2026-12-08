@@ -45,12 +45,12 @@ export interface ClipEntry {
 }
 
 /** Chủ (owner) của mục clip trong Thư viện theo model: Kiếm tu nam / nữ / Lâm Thồn. */
-export const CLIP_OWNER: Readonly<Record<LabModel, string>> = { m: 'kiem_tu', f: 'kiem_tu_nu', lt: 'tuyet_thuc' };
-/** Model của chủ mục clip (`kiem_tu_nu` → nữ; `tuyet_thuc` → Lâm Thồn; còn lại nam). */
+export const CLIP_OWNER: Readonly<Record<LabModel, string>> = { m: 'kiem_tu', f: 'kiem_tu_nu', lt: 'lam_thon' };
+/** Model của chủ mục clip (`kiem_tu_nu` → nữ; `lam_thon` → Lâm Thồn; còn lại nam). */
 export const modelOfOwner = (o: string | undefined): LabModel =>
-  o === 'tuyet_thuc' || o === 'lt' ? 'lt' : o === 'kiem_tu_nu' || o === 'f' ? 'f' : 'm';
-/** Hướng tu của model (Lâm Thồn = Tuyệt Thức Kiếm Tu). */
-const pathOfModel = (g: LabModel): string => (g === 'lt' ? 'tuyet_thuc' : 'kiem_tu');
+  o === 'lam_thon' || o === 'lt' ? 'lt' : o === 'kiem_tu_nu' || o === 'f' ? 'f' : 'm';
+/** Hướng tu (lối chơi) của mọi model: Kiếm tu (08/12: Lâm Thồn chỉ là model, cùng bộ chiêu và clip). */
+const pathOfModel = (_g: LabModel): string => 'kiem_tu';
 
 // trạng thái nền sân khấu idle đặt được. `dash`: lướt của chiêu lướt (`dashFrom`).
 const STATE_ORDER: readonly CharState[] = ['idle', 'combatIdle', 'walk', 'run', 'hit', 'death', 'dash', 'attack'];

@@ -23,7 +23,7 @@ type VariantId = 'a' | 'b';
 
 /** Nội tại của công pháp: tham số theo `kind` (xem methods.json). */
 interface MethodPassive {
-  kind: 'kiem_y' | 'the' | 'dan_kinh' | 'hon_luc' | 'khi_the' | 'co' | 'co_huyet' | 'loi_tich' | 'cam_luc' | 'sat_y';
+  kind: 'kiem_y' | 'the' | 'dan_kinh' | 'hon_luc' | 'khi_the' | 'co' | 'co_huyet' | 'loi_tich' | 'cam_luc';
   /** Phòng ngự cộng thêm (Kim Thân). */
   defMul?: number;
   /** Hồi phục cộng thêm (Đan Kinh). */
@@ -49,8 +49,6 @@ export interface MethodDef {
   ult: string;
   /** id chiêu lướt của công pháp (K-2): không nằm trên thanh chiêu, có phím riêng. */
   dash: string;
-  /** Hướng tu đặc biệt chỉ dùng ở game idle (Tuyệt Thức Kiếm Tu): không cần chiêu tư thế của Sandbox (mỗi mốc vẫn 2–3 nhánh hoặc 0). */
-  special?: true;
   /** Màu VFX chiêu của công pháp (hex). */
   color: string;
   passive: MethodPassive;

@@ -24,13 +24,13 @@ Trang `/dienvo` (sau `pnpm dev`; `/dienvo.html` cũng được) không có màn 
 | `/dienvo?mute=1&gm=1` | **server thật** + nhóm GM (luôn Phát lại); server cần `IDLE_DEV_GM=1` |
 | `/dienvo?mute=1&path=…&level=…&lab=<chiêu>\|boss&dummies=…&stage=…&tier=…&seed=…` | tham số cảnh cũ: mở **Phát lại** với trận đầu + bảng đúng kịch bản (`scenarioFromQuery` của `game/dienvo/scene.ts`, khớp `labOpts` của frameLoop) |
 | `/dienvo?mute=1&play=action&crowd=<0–1000>[&crowdMon=<id>][&crowdLod=0\|1\|2]` | bầy quái giả đo G1 (spike H0, `docs/handbook/horde.md`) |
-| `/?mute=1&idle=mock&lab=<id chiêu>&path=kiem_tu\|tuyet_thuc&dummies=3`, `&lab=boss&stage=<Ải>&tier=<Tầng>` | phòng thử cũ trên trang game, KHÔNG có vỏ (console `__idleLab.run({...})`, `__idleLab.skills(path)`) |
+| `/?mute=1&idle=mock&lab=<id chiêu>[&model=lam_thon]&dummies=3`, `&lab=boss&stage=<Ải>&tier=<Tầng>` | phòng thử cũ trên trang game, KHÔNG có vỏ (console `__idleLab.run({...})`, `__idleLab.skills(path)`) |
 
 - **URL cũ** trên trang game (`/?dienvo=1…`, `/?lab=dienvo…`, `/?dienvo=gm…`): bản dev trả 302 sang `/dienvo` giữ các tham số còn lại (`dienvo=gm` thành `gm=1`; `legacyDienvoRedirect` của `apps/client/dienvoPage.ts`). Trang game không còn bật gì theo các tham số đó.
 
 - **Chế độ lúc mở** (`fieldFromQuery`): `?gm=1` → Phát lại; `play=horde` → Biển Quái; `play=action` → Chơi tay; có `field=` hoặc `sel=` → Soi; có tham số cảnh cũ (`?lab=`, `?crowd=`…) → Phát lại; còn lại Soi. Chiêu trên URL không thuộc hướng tu/cấp thì bảng về Mặc định.
 - **URL chia sẻ** (nút Chia sẻ kịch bản, `scenarioToQuery`/`shareUrl` của `scene.ts`; chỉ ghi trường khác mặc định, luôn ở trang `/dienvo` với `mute=1` (`onDvPage` đổi URL cũ `?dienvo=1|gm` về trang này), giữ `renderer`, `chr`, `fxq`, `auto`): `arena`, `skill`, `floor`, `monster`, `count`, `row`, `hostile=0|1`, `hplock=0|1`, `mech`, `play=action`, `boss=0|1`, `opp=kiem_tu|tuyet_thuc`, `ghost=0|1`, `round=1|2`; ở Soi ghi `sel`/`owner`/`field` (`fieldUrl` của `game/dienvo/field.ts`); **Chép URL kịch bản** của Bộ chỉnh thêm `sel` + `tune` (mục [Bộ chỉnh](#bộ-chỉnh-ab-xuất)). Đấu trường khác Hình nộm thì phòng tập dựng lại trận ngay khi gắn (`needsApplyOnMount`). Trình duyệt chặn clipboard thì hiện ô URL để tự chép (`ui/dienvo/share.ts`).
-- Lâm Thồn: `path=tuyet_thuc`; model thường thay low-poly: `?chr=hi`; WebGL2: `?renderer=webgl2`.
+- Lâm Thồn: `path=lam_thon` (nhân vật soi = model Lâm Thồn, lối chơi Kiếm tu: `dvPathOf` luôn `kiem_tu`, `dvBuild` gắn `IdleBuild.model`; URL cũ `path=tuyet_thuc` về Kiếm tu); model thường thay low-poly: `?chr=hi`; WebGL2: `?renderer=webgl2`.
 - **Console**: `__dienvo` (ngữ cảnh phòng tập + [API agent](#api-agent-__dienvo); bắt đầu bằng `__dienvo.help()`), `__idle` (`IdleStage`), `__action` (Chơi tay: `state()`, `report()`, `autopilot()`, `cast()`, `horde()`, `feel()`), `__idleLab`.
 
 ## Vỏ "Xưởng"
@@ -176,10 +176,10 @@ Thanh tra mô-đun Trận: **thanh trạng thái** (đấu trường · hướng
 
 ### Cảnh và nhân vật
 
-Đấu trường **Hình nộm / Thí Luyện** (Ải + Tầng) / **Quái** / **Ải Chủ** (chỉ Tầng có boss) / **Tháp** (1–300) / **Luận Đạo**; hướng tu Kiếm tu/Lâm Thồn; cấp 1–100; chiêu thử; 1–5 hình nộm; ô **Hạt giống** (đổi trận mà vẫn tái lập được). Đổi tham số là dựng lại trận ngay (`game/dienvo/scene.ts`: `buildRuns` qua `mockRun`/`mockLab`/`mockPvp`/`towerBattle`); đổi nhanh (kéo thanh cấp) chỉ lượt mới nhất lên sân.
+Đấu trường **Hình nộm / Thí Luyện** (Ải + Tầng) / **Quái** / **Ải Chủ** (chỉ Tầng có boss) / **Tháp** (1–300) / **Luận Đạo**; nhân vật Kiếm tu/Lâm Thồn (Lâm Thồn = model, cùng bộ chiêu Kiếm tu); cấp 1–100; chiêu thử; 1–5 hình nộm; ô **Hạt giống** (đổi trận mà vẫn tái lập được). Đổi tham số là dựng lại trận ngay (`game/dienvo/scene.ts`: `buildRuns` qua `mockRun`/`mockLab`/`mockPvp`/`towerBattle`); đổi nhanh (kéo thanh cấp) chỉ lượt mới nhất lên sân.
 
 - **Chiêu thử** chỉ ở Hình nộm, Quái, Ải Chủ (`DV_SKILL_ARENAS`: ép phe ta chỉ còn chiêu đó); đổi hướng/hạ cấp làm chiêu không còn hợp lệ thì về Mặc định + thông báo. **Lỗi** dựng (Tầng không có Ải Chủ…): giữ trận cũ, bảng về kịch bản đang phát (`Scene.running`), thông báo `dienvo.err.*`.
-- **Luận Đạo**: Đối thủ Kiếm tu/Lâm Thồn (build tham chiếu cùng cấp), **Phân Ảnh** (đối thủ tô mờ), Từ lượt 1 / Nhảy lượt 2.
+- **Luận Đạo**: Đối thủ Kiếm tu/Lâm Thồn (build tham chiếu Kiếm tu cùng cấp; Lâm Thồn = `PvpOpponent.model`), **Phân Ảnh** (đối thủ tô mờ), Từ lượt 1 / Nhảy lượt 2.
 - **Quái**: tìm theo tên/id (★ boss, ☆ tinh anh), số lượng 1–8, hàng trước/sau, **Khóa máu**, **Đánh trả** (tắt = quái đóng băng, không vạch báo). **Ải Chủ**: ô **Cơ chế** (Khiên/Hồi máu/Triệu tập/… kích hoạt từ đầu trận; "Đủ như thật" = như game). Làm ở bước dựng trận (`mockMonster`/`mockBoss`), không ép chiêu boss ở thời điểm tùy ý (mô hình phát lại: chọn Tầng/cơ chế + tua).
 - **Hiển thị** (tải lại trang vì là cờ URL): model low-poly/thường (`?chr=hi`), WebGPU/WebGL2 (`?renderer=`), chất lượng VFX (`?fxq=`); nút sáng = lựa chọn ĐANG chạy (`activeDisplay` của `meters.ts`, kể cả khi WebGPU đã tự lùi WebGL2).
 
@@ -256,7 +256,7 @@ Thay harness `loidinh.mjs` (#C79/#C80). Phần thuần ở `game/dienvo/fxMeterD
 - **Pool `KF`** (`render/vfx/kiemFx.ts`, chỉ đọc): ô `KF.planes` bận, job bận, số lần xin chỗ bị từ chối (`drops`). **Draw/tam giác**: đỉnh từng khung + mốc trước khi phát. Cấp phát mỗi khung: không đo (`performance.memory` không tin cậy).
 - **Đo một lần phát** (Thanh tra): hai đồ thị theo giây (≥ 235, ≥ 250, ngưỡng cờ nét đứt, chấm kim ở đỉnh), chip tb / p95 / đỉnh, nền, ảnh thu nhỏ mẫu chói nhất, pool, draw mốc → đỉnh, cờ.
 - **Cờ** (`fxFlags`, xét phần FX THÊM = đỉnh − **nền**; nền = mẫu đầu, vì sân Soi sáng và khung tự canh của Lâm Thồn đặt sẵn 60–70 % điểm ≥ 235): **chói** ≥ 250 thêm > 0,5 % (mức #C80), **nóng** ≥ 235 thêm > 6 % (cảnh báo), **pool bỏ ô** `drops` > 0, **vượt draw** > 300, **không đọc được**. Cờ để xem, không làm hỏng Kiểm toàn bộ.
-- **Chạy tất cả chiêu** (`runAll`/`sweep`): phát lần lượt mọi timeline của Kiếm tu + Lâm Thồn lấy từ Thư viện (`fxCatalog`), mỗi timeline đo suốt lần phát → bảng (ảnh chói nhất, ≥ 235 / ≥ 250 đỉnh, pool, draw, cờ, chú thích lưới/hạt/kiếm/làm nóng), dòng tóm tắt, **Chép bảng** markdown. Bản rút gọn (`quick`: mỗi hướng tu một timeline) là bước `fx` của Kiểm toàn bộ.
+- **Chạy tất cả chiêu** (`runAll`/`sweep`): phát lần lượt mọi timeline của bộ chiêu Kiếm tu (Lâm Thồn dùng chung từ 08/12) lấy từ Thư viện (`fxCatalog`), mỗi timeline đo suốt lần phát → bảng (ảnh chói nhất, ≥ 235 / ≥ 250 đỉnh, pool, draw, cờ, chú thích lưới/hạt/kiếm/làm nóng), dòng tóm tắt, **Chép bảng** markdown. Bản rút gọn (`quick`: mỗi hướng tu một timeline) là bước `fx` của Kiểm toàn bộ.
 - **Lưu ý đại lượng**: khung Soi chiêu tự canh cho FX chiếm nhiều khung hơn camera game, nên % ở bảng Chạy tất cả chiêu KHÔNG cùng đại lượng với số #C80 (đo ở camera game). Số #C80 tái lập bằng bước 3c của `pnpm shots dienvo` (dưới).
 - **Kiểm khớp #C80** (bước 3c, `--noc80 1` bỏ): dựng lại đúng điều kiện harness (trang `?idle=mock&play=action&path=kiem_tu&level=60&stage=ai_nk_1&tier=1&style=thuymac&seed=7&swordStyle=donghua`, 1280×720, bước tay 60 Hz, `loi_dinh_nhat_kiem` Kiếm Ý 5 lên điểm lệch 4 m ngang / 1 m về camera, mốc 0,2–0,7 s), đọc bằng `DvFxMeter` và bằng ảnh chụp trang; **hỏng** khi bộ đọc lệch ảnh chụp của chính khung đó quá ±0,1 (≥ 250) / ±0,8 (≥ 235) điểm % (kiểm dụng cụ đo); lệch số #C80 cũ chỉ **cảnh báo** (chỉnh FX sau này hợp lệ làm số đổi).
 
@@ -286,7 +286,7 @@ Mục cuối Thanh tra mô-đun Nhân vật (`ui/dienvo/inspect/ClipCatalog.tsx`
 - **Mỗi dòng**: tên (bấm = soi trên hàng soi), nguồn (clip Tripo / clip Tripo riêng model, theo cờ `own` của `tripoV4Clips.json`), độ dài, lặp hay một lần, cột Nam/Nữ/LT, và chỗ game dùng.
   - Cột Nam/Nữ/LT: gạch = không có, viền đứt = có nhưng game không phát.
   - Dòng mờ = game không phát trên model này.
-  - Chiêu → clip theo bảng `SKILL_CLIP_BORROW` của `apps/client/src/game/character/skillClips.ts` (Lâm Thồn dùng clip Kiếm tu, `docs/handbook/chr-v4.md` mục "Lâm Thồn dùng clip Kiếm tu"); nhãn "(mượn tạm)" và `isBorrowed` gỡ 08/12.
+  - Chiêu → clip theo bảng `SKILL_CLIP_BORROW` của `apps/client/src/game/character/skillClips.ts` (một bảng cho mọi model; từ 08/12 Lâm Thồn dùng đúng bộ chiêu Kiếm tu nên bảng không còn dòng mượn clip cho chiêu Tuyệt Thức); nhãn "(mượn tạm)" và `isBorrowed` gỡ 08/12.
 - **Vai trò suy từ chính đường phát của sân khấu**, không ghi tay:
   - **Đòn thường**: FxMsg → `perform('phi_kiem*')` = `atk_1..3` nhịp 1 (mọi model).
   - **Chiêu / tuyệt chiêu / lướt**: `clipApi` → `playClip(castClipOf(...))` (Kiếm tu và Lâm Thồn; tuyệt chiêu mọi hướng tu = `ult_van_kiem`).
@@ -435,7 +435,7 @@ Mặt API có kiểu cho agent/Playwright (`apps/client/src/game/dienvo/api.ts`,
 | Lệnh | Việc | Tên cũ |
 | --- | --- | --- |
 | `pick.select(kind, id, owner?, { wait?, timeoutMs? })` ⧗ | chọn như bấm Thư viện, chờ Soi dựng xong; trả `{ sel, field, module, reload }` (`reload` = trang sẽ tải lại) | `select` |
-| `pick.skill(id, owner?)` ⧗ | soi chiêu (owner `kiem_tu` mặc định / `tuyet_thuc`) | |
+| `pick.skill(id, owner?)` ⧗ | soi chiêu (owner `kiem_tu` mặc định / `lam_thon` = ra chiêu trên model Lâm Thồn) | |
 | `pick.char(path)` · `pick.clip(name, owner?)` ⧗ | soi nhân vật · clip ba model | `anim.pickClip` |
 | `pick.monster(id)` · `pick.boss(id)` ⧗ | soi quái (`monsters.json`) · Ải Chủ (`ac_*`) | `mon.pick` |
 | `pick.item(id)` · `pick.scene(id)` ⧗ | chọn món đồ (Đồ Phổ `dp_*`, `q0`–`q5`, bộ) · áp cảnh (`dummy`, `trial`, `monster`, `boss`, `tower`, `pvp`, `action`, `horde`, Ải) | |
@@ -495,7 +495,7 @@ Lần thử 06/12 (WebGPU headless 1280×720): đỉnh ≥ 235 4,99 % → 3,01 %
 
 Số ở Soi là khung tự canh (không cùng đại lượng với #C80); số ở camera game lấy từ bước #C80 của `--suite`. Sửa một sự kiện cụ thể (cỡ, cường độ, thời lượng) thì dùng mục Sự kiện FX (`__dienvo.fxEdit.select(i)`, `fxEdit.set(i, 'alpha', 0.8)`, rồi Lưu vào JSON).
 
-**(b) Dáng đi / ghim chân** — chân trượt khi chạy thẳng. Mở `/dienvo?mute=1&play=action&path=kiem_tu&style=thuymac&level=30&stage=ai_nk_1&tier=1&seed=7` (Biển Quái: `play=horde`; Lâm Thồn: `path=tuyet_thuc`), mô-đun Nhân vật:
+**(b) Dáng đi / ghim chân** — chân trượt khi chạy thẳng. Mở `/dienvo?mute=1&play=action&path=kiem_tu&style=thuymac&level=30&stage=ai_nk_1&tier=1&seed=7` (Biển Quái: `play=horde`; Lâm Thồn: `path=lam_thon`), mô-đun Nhân vật:
 
 ```js
 __dienvo.knob.preset.capture('A')                              // gốc

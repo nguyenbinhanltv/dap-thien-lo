@@ -24,7 +24,7 @@ import type { ClipMark } from './clipMarks';
 import type { DvCamera } from './camera';
 import type { DvFxBench } from './fxbench';
 import { timelineIdsOf } from './layers';
-import { DEFAULT_SCENARIO, DV_LEVEL_MAX, DV_PATHS, buildRuns, skillIds, type DvPath } from './scene';
+import { DEFAULT_SCENARIO, DV_LEVEL_MAX, DV_PATHS, asDvPath, buildRuns, skillIds, type DvPath } from './scene';
 import { clipNamesOf } from './library';
 import { dvSelection, type DvKind, type DvSel } from './selection';
 import { HUMAN_H, SoiSet } from './soiSet';
@@ -44,7 +44,7 @@ export const HOLD_TICKS = 3600 * TICKS_PER_SEC;
 /** Chưa chọn gì: Kiếm tu đứng trên sân đo. */
 export const DEFAULT_SEL: DvSel = { kind: 'char', id: 'kiem_tu' };
 
-const asPath = (v: string | undefined): DvPath => (v === 'tuyet_thuc' ? 'tuyet_thuc' : 'kiem_tu');
+const asPath = (v: string | undefined): DvPath => asDvPath(v);
 const isFoeKind = (k: DvKind): boolean => k === 'monster' || k === 'boss';
 
 /** Trận "đứng yên": chỉ giữ sự kiện vào sân (đợt, sinh; bỏ phe địch nếu `keepFoes` = false), bỏ mọi đòn; kéo dài `HOLD_TICKS`. */
@@ -201,7 +201,7 @@ export async function monsterOf(sel: DvSel): Promise<string> {
   throw new Error(t('dienvo.err.monster', { id: sel.id }));
 }
 
-/** Hướng tu sở hữu chiêu (theo `owner`, không có thì tìm trong cả hai hướng). */
+/** Nhân vật ra chiêu khi soi (theo `owner`; mọi nhân vật cùng bộ chiêu Kiếm tu, không có thì Kiếm tu). */
 async function ownerOfSkill(skill: string, owner: string | undefined): Promise<DvPath> {
   if (owner) return asPath(owner);
   for (const p of DV_PATHS) if ((await skillIds(p, SOI_LEVEL)).includes(skill)) return p;

@@ -18,10 +18,10 @@ const MY_ID = 1;
 /** Đạo hữu mẫu (đạo hiệu người chơi, như `sectMock`): id, tên, cấp, hướng tu, lần hoạt động cuối (giờ trước). */
 const FRIENDS: readonly { id: number; name: string; level: number; path: string; agoH: number }[] = [
   { id: 11, name: 'Lạc Thanh Vân', level: 34, path: 'kiem_tu', agoH: 0.4 },
-  { id: 12, name: 'Mặc Tử Hàn', level: 31, path: 'tuyet_thuc', agoH: 3 },
+  { id: 12, name: 'Mặc Tử Hàn', level: 31, path: 'kiem_tu', agoH: 3 },
   { id: 13, name: 'Tô Vãn Ca', level: 27, path: 'kiem_tu', agoH: 9 },
   { id: 14, name: 'Diệp Tri Thu', level: 22, path: 'kiem_tu', agoH: 40 },
-  { id: 15, name: 'Liễu Bạch Y', level: 18, path: 'tuyet_thuc', agoH: 120 },
+  { id: 15, name: 'Liễu Bạch Y', level: 18, path: 'kiem_tu', agoH: 120 },
 ];
 /** Thư quà chờ mở: id, người gửi, gửi cách đây (giờ). Thư cuối đã quá hạn để thử lỗi `expired` (server lọc khỏi view, mock cũng vậy). */
 const LETTERS: readonly { id: number; from: number; agoH: number }[] = [

@@ -6,8 +6,8 @@ import type Database from 'better-sqlite3';
 import {
   MAX_LEVEL,
   IDLE_PATHS,
-  IDLE_SPECIAL_PATH,
-  IDLE_SPECIAL_UNLOCK_LEVEL,
+  IDLE_LT_MODEL,
+  IDLE_LT_UNLOCK_LEVEL,
   PVP_ATTACK_GAP_MS,
   PVP_BOARD_SIZE,
   PVP_C,
@@ -81,7 +81,8 @@ export interface PvpOut {
 }
 
 const GHOST_LEVEL_OFFSET = [-2, -1, 0, 1, 2] as const;
-const GHOST_SPECIAL_K = 4;
+/** Phân Ảnh mang hình Lâm Thồn (khi đủ cấp mở model) để người chơi gặp hình đó trong Luận Đạo; lối chơi vẫn là Kiếm tu. */
+const GHOST_LT_K = 4;
 const REQ_KEEP = 64;
 /** Phản hồi nhớ để chống phát lại chỉ sống ngắn: lần kết nối khác đánh số lại `reqId` không nhận nhầm phản hồi cũ. */
 const SEEN_TTL_MS = 30_000;
@@ -157,7 +158,7 @@ export class PvpService {
 
   private snapshotOf(charId: number, st: IdleCharState, now: number, withLc: boolean): PvpSnapshot {
     const build = { ...buildOfState(st), companion: undefined }; // Q1: Linh Bạn không vào Luận Đạo v1
-    return { v: PVP_SNAP_VERSION, charId, name: playerName(this.deps.sqlite, charId), path: st.path, level: st.level, lc: withLc ? Math.round(lcOf(build).lc) : 0, ts: now, build };
+    return { v: PVP_SNAP_VERSION, charId, name: playerName(this.deps.sqlite, charId), path: st.path, ...(st.model ? { model: st.model } : {}), level: st.level, lc: withLc ? Math.round(lcOf(build).lc) : 0, ts: now, build };
   }
 
   private setDefense(charId: number, st: IdleCharState, now: number): PvpSnapshot {
@@ -185,11 +186,11 @@ export class PvpService {
       .filter((c) => pvpEligible(rating, c.r))
       .sort((a, b) => Math.abs(a.r - rating) - Math.abs(b.r - rating) || hashSeed(seed, a.s.charId) - hashSeed(seed, b.s.charId))
       .slice(0, PVP_LIST_SIZE);
-    const out: PvpOpponent[] = real.map(({ s, r }) => ({ id: s.charId, name: s.name, level: s.level, path: s.path, lc: s.lc, rating: r, tier: pvpTier(r), ghost: false }));
+    const out: PvpOpponent[] = real.map(({ s, r }) => ({ id: s.charId, name: s.name, level: s.level, path: s.path, ...(s.model ? { model: s.model } : {}), lc: s.lc, rating: r, tier: pvpTier(r), ghost: false }));
     for (let k = 0; out.length < PVP_LIST_SIZE && k < PVP_GHOST_COUNT; k++) {
       const g = ghostSnapshot(st, k);
       const r = pvpGhostRating(rating, k);
-      out.push({ id: ghostId(k), name: '', level: g.level, path: g.path, lc: 0, rating: r, tier: pvpTier(r), ghost: true });
+      out.push({ id: ghostId(k), name: '', level: g.level, path: g.path, ...(g.model ? { model: g.model } : {}), lc: 0, rating: r, tier: pvpTier(r), ghost: true });
     }
     return out;
   }
@@ -332,7 +333,7 @@ export class PvpService {
       ratingDelta: applied,
       rating: newRating,
       reward,
-      opp: { id: oppId, name: oppSnap.name, level: oppSnap.level, path: oppSnap.path, ghost, tier: pvpTier(oppRating) },
+      opp: { id: oppId, name: oppSnap.name, level: oppSnap.level, path: oppSnap.path, ...(oppSnap.model ? { model: oppSnap.model } : {}), ghost, tier: pvpTier(oppRating) },
       attemptsLeft: Math.max(0, PVP_DAILY_ATTEMPTS - (me.attempts + 1)),
     };
     return ok(rid, { battle, view: this.view(charId, st) });
@@ -364,9 +365,10 @@ function claimView(p: PendingClaim): PvpSeasonClaim {
 /** Phân Ảnh thứ `k` dựng từ hồ sơ tham chiếu của (cấp người tấn công, k): xác định, không lưu. Tên rỗng (client hiện nhãn Phân Ảnh). */
 export function ghostSnapshot(st: IdleCharState, k: number): PvpSnapshot {
   const level = Math.max(1, Math.min(MAX_LEVEL, st.level + (GHOST_LEVEL_OFFSET[k] ?? 0)));
-  // Phân Ảnh cuối (k = 4, +2 cấp) mang hướng đặc biệt khi đủ cấp mở khóa, để người chơi gặp Lâm Thồn trong Luận Đạo.
-  const path = k === GHOST_SPECIAL_K && level >= IDLE_SPECIAL_UNLOCK_LEVEL ? IDLE_SPECIAL_PATH : IDLE_PATHS[0];
+  // Phân Ảnh cuối (k = 4, +2 cấp) mang hình Lâm Thồn khi đủ cấp mở model; chiêu/chỉ số vẫn là Kiếm tu (chỉ khác model).
+  const path = IDLE_PATHS[0];
+  const lt = k === GHOST_LT_K && level >= IDLE_LT_UNLOCK_LEVEL;
   const build = refBuild(path, level, { q: 2, plus: 0 });
-  return { v: PVP_SNAP_VERSION, charId: ghostId(k), name: '', path, level, lc: 0, ts: 0, build: { ...build, id: `ghost_${k}` } };
+  return { v: PVP_SNAP_VERSION, charId: ghostId(k), name: '', path, ...(lt ? { model: IDLE_LT_MODEL } : {}), level, lc: 0, ts: 0, build: { ...build, id: `ghost_${k}`, ...(lt ? { model: IDLE_LT_MODEL } : {}) } };
 }
 

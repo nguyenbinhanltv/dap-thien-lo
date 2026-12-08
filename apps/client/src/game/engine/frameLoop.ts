@@ -4,7 +4,7 @@ import { FLAGS } from '../../base/flags';
 import { spotAt, vistaView } from '../camera/vista';
 import { downgradeOf, getGpuHint, setGpuHint, suggestQuality } from '../../base/quality';
 import * as THREE from 'three/webgpu';
-import {  C, caveBoundOf, cloneMoveState, canFlyAt, IN_DOWN, IN_FLY, IN_JUMP, IN_UP, type MoveCtx, type MoveInput, type MoveState, MS_DEAD,  PF_DEAD, PF_FLYING, PF_TRIBULATION, STEP, collisionOf, stepMove,    PF_STAGGER, skyFlightUnlocked, domainRadius } from '@dtl/shared';
+import {  C, caveBoundOf, cloneMoveState, canFlyAt, IN_DOWN, IN_FLY, IN_JUMP, IN_UP, type MoveCtx, type MoveInput, type MoveState, MS_DEAD,  PF_DEAD, PF_FLYING, PF_TRIBULATION, STEP, collisionOf, stepMove,    PF_STAGGER, skyFlightUnlocked, domainRadius, IDLE_LT_MODEL, IDLE_PATHS } from '@dtl/shared';
 import { groundAt, levelId, levelTerrain } from '../../base/levelCtx';
 import { LEVELS, MONSTER,    t } from '@dtl/content';
 import { collidersReady } from '@dtl/content/colliders-lazy';
@@ -298,6 +298,8 @@ function startIdleStage(eng: Game): void {
         const boss = l === 'boss';
         return {
           path: p.get('path') ?? 'kiem_tu',
+          // `path=lam_thon` (id nhân vật Diễn Võ) = model Lâm Thồn; `mockLab` luôn dựng Kiếm tu
+          ...(p.get('model') ? { model: p.get('model')! } : p.get('path') === IDLE_LT_MODEL ? { model: IDLE_LT_MODEL } : {}),
           ...(p.get('level') ? { level: Number(p.get('level')) || 60 } : {}),
           ...(!boss && l ? { skill: l } : {}),
           ...(p.get('dummies') ? { dummies: Number(p.get('dummies')) || 1 } : {}),
@@ -318,6 +320,7 @@ function startIdleStage(eng: Game): void {
           feed.watchPvpBattles(() => idleApi().arena, (b) => stage.startPvp(feed.runsFromPvp(b)), () => !eng.disposed && eng.idle === stage);
         }
         stage.myPath = () => idleApi().view()?.path;
+        stage.myModel = () => idleApi().view()?.model;
         stage.myLevel = () => idleApi().view()?.level;
         eng.idle = stage;
         if (import.meta.env.DEV) hooks?.onIdleStage?.(eng, stage);
@@ -345,10 +348,10 @@ function startIdleStage(eng: Game): void {
 /**
  * Chế độ chơi tay (mặc định; `?play=idle` về phát lại; docs/handbook/action-mode.md): sân khấu `ActionStage` thay `IdleStage`.
  * Server thật (và `?idle=mock` không tham số thử): vòng `ActionLoop` mở trận `action.start`, báo `action.finish`, hiện thưởng server tính;
- * Tháp/Luận Đạo vẫn phát lại. Tham số thử với `?idle=mock` (`&path=kiem_tu|tuyet_thuc&level=<cấp>&stage=<Ải>&tier=<Tầng>&boss=1&seed=<n>`):
+ * Tháp/Luận Đạo vẫn phát lại. Tham số thử với `?idle=mock` (`&model=lam_thon&level=<cấp>&stage=<Ải>&tier=<Tầng>&boss=1&seed=<n>`):
  * kế hoạch dựng cục bộ bằng build tham chiếu, không thưởng (công cụ đo/ảnh dùng đường này). `?play=horde` (Biển Quái) đi đúng hai đường này.
  */
-const ACTION_LAB_KEYS = ['path', 'level', 'stage', 'tier', 'boss', 'seed'];
+const ACTION_LAB_KEYS = ['path', 'model', 'level', 'stage', 'tier', 'boss', 'seed'];
 function startActionStage(eng: Game): void {
   void (async () => {
     try {
@@ -377,12 +380,15 @@ function startActionStage(eng: Game): void {
 async function startActionLab(eng: Game, p: URLSearchParams): Promise<void> {
   const { ActionStage, localPlan } = await import('../action/actionStage');
   const boss = p.get('boss') === '1';
-  const path = p.get('path') ?? 'kiem_tu';
+  // Lâm Thồn chỉ là model (08/12): `path=lam_thon` (id nhân vật của Diễn Võ) = Kiếm tu + model Lâm Thồn; hướng lạ/cũ (`tuyet_thuc`) về Kiếm tu
+  const rawPath = p.get('path') ?? 'kiem_tu';
+  const path = (IDLE_PATHS as readonly string[]).includes(rawPath) ? rawPath : 'kiem_tu';
   const level = Number(p.get('level')) || (boss ? 12 : 8);
   const stage = p.get('stage') ?? 'ai_nk_1';
   const tier = Number(p.get('tier')) || (boss ? 10 : 1);
   let seed = Number(p.get('seed') ?? 1) || 1;
-  const opts = { path, level, stage, tier, boss, seed, horde: FLAGS.horde };
+  const model = p.get('model') ?? (rawPath === IDLE_LT_MODEL ? IDLE_LT_MODEL : undefined);
+  const opts = { path, ...(model ? { model } : {}), level, stage, tier, boss, seed, horde: FLAGS.horde };
   const plan = await localPlan(opts);
   if (eng.disposed) return;
   const stg = new ActionStage(eng, plan, { path });

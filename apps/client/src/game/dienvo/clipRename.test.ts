@@ -36,7 +36,7 @@ describe('đổi tên clip 08/12: chuyển phần nhớ của Diễn Võ', () =>
     const s = mem({
       'dtl.dienvo.sel': JSON.stringify({ kind: 'clip', id: 'attack_2', owner: 'kiem_tu' }),
       'dtl.dienvo.fav': JSON.stringify(['lib:clip:kiem_tu:walk', 'lib:monster:mon_soi_xam', 'lib:clip:kiem_tu_nu:kt_idle_combat']),
-      'dtl.dienvo.hist': JSON.stringify(['lib:clip:tuyet_thuc:idle_combat', 'lib:clip:tuyet_thuc:kt_idle_combat']),
+      'dtl.dienvo.hist': JSON.stringify(['lib:clip:lam_thon:idle_combat', 'lib:clip:lam_thon:kt_idle_combat']),
       'dtl.dienvo.note.clip:kiem_tu:dodge': 'lướt hơi chậm',
       'dtl.dienvo.note.clip:kiem_tu:hit_light': 'cũ',
       'dtl.dienvo.note.clip:kiem_tu:react_hit': 'mới',
@@ -45,7 +45,7 @@ describe('đổi tên clip 08/12: chuyển phần nhớ của Diễn Võ', () =>
     expect(migrateClipNames(s)).toBe(7);
     expect(JSON.parse(s.getItem('dtl.dienvo.sel')!)).toEqual({ kind: 'clip', id: 'atk_2', owner: 'kiem_tu' });
     expect(JSON.parse(s.getItem('dtl.dienvo.fav')!)).toEqual(['lib:clip:kiem_tu:base_walk', 'lib:monster:mon_soi_xam', 'lib:clip:kiem_tu_nu:base_guard']);
-    expect(JSON.parse(s.getItem('dtl.dienvo.hist')!)).toEqual(['lib:clip:tuyet_thuc:base_guard']);
+    expect(JSON.parse(s.getItem('dtl.dienvo.hist')!)).toEqual(['lib:clip:lam_thon:base_guard']);
     expect(s.getItem('dtl.dienvo.note.clip:kiem_tu:move_dodge')).toBe('lướt hơi chậm');
     expect(s.getItem('dtl.dienvo.note.clip:kiem_tu:dodge')).toBeNull();
     expect(s.getItem('dtl.dienvo.note.clip:kiem_tu:hit_light')).toBeNull();

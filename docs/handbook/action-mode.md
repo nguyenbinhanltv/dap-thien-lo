@@ -86,7 +86,7 @@ Cùng hai tin, cùng token, cùng transaction + sổ cái; chỉ khác ở chỗ
 ## Chơi thử
 
 - Mặc định (`http://localhost:<cổng>/?mute=1&auto=<tên>`) là chơi tay với server; `?play=idle` về phát lại. Không cần server: `?idle=mock`.
-- Tham số: `&path=kiem_tu|tuyet_thuc`, `&level=<cấp>` (mặc định 8, Ải Chủ 12), `&stage=<Ải>`, `&tier=<Tầng>`, `&boss=1` (Ải Chủ Tầng 10), `&seed=<n>`.
+- Tham số: `&model=lam_thon` (model Lâm Thồn, cùng lối chơi Kiếm tu), `&level=<cấp>` (mặc định 8, Ải Chủ 12), `&stage=<Ải>`, `&tier=<Tầng>`, `&boss=1` (Ải Chủ Tầng 10), `&seed=<n>`.
 - `?idle=mock` kèm một trong các tham số trên: kế hoạch dựng cục bộ bằng build tham chiếu, không thưởng (công cụ đo/ảnh).
 - Diễn Võ Trường (trang `/dienvo`; Chơi tay ở `/dienvo?play=action`), phòng thử `?lab=`, trận thử `?pvp=1` / `?tower=` và trang xem UI `?ui=` luôn phát lại.
 - `?play=horde`: Biển Quái (bầy quái lính + kiếm bay tự bắn) chạy trên cùng sân khấu này; từ H5 đi cùng vòng server (`idle.action.start` với `horde: true`, thưởng như chơi tay), xem mục "Nhánh Biển Quái" bên dưới và `docs/handbook/horde.md` (trang sống, có mục "Chơi thử G2"). `&zoom=<0.5–3>` nhân khoảng cách camera Biển Quái.
@@ -129,7 +129,7 @@ Cùng hai tin, cùng token, cùng transaction + sổ cái; chỉ khác ở chỗ
   - Khung boss (05/12, `apps/client/src/game/camera/bossFrame.ts`): Ải Chủ / tinh anh CAO đang giao chiến (`TallTracker` ở `ActionStage`: phe B còn sống, `def.boss`/`def.elite`, đỉnh ≥ `minTop` 4 m, cách người chơi ≤ `engageR` 12 m, thôi ở > `releaseR` 16 m) làm camera lùi xa và nâng tâm nhìn chút ít để đỉnh đầu nằm dưới mép trên khung. Quái lính thường không bao giờ làm camera đổi. Đỉnh = `MonsterView.height` (hộp bao LOD0 của model đã nạp × scale) + độ bay lơ lửng đang hiển thị (`MonVis.hover`). Hệ số lùi giải đúng hình học (góc nghiêng, FOV, chỗ đứng quái so với tâm nhìn, điểm cao nhất giả định lệch về phía xa `reach` 0,2 × đỉnh; công thức ở đầu `bossFrame.ts`), kẹp [1, `maxMul` 1,8] trên khoảng cách zoom 1 (zoom của người chơi giữ tỉ lệ); quái thấp tự ra 1 nên không có bậc thang ở ngưỡng. Hệ số trượt riêng: ra `rise` 2,5/s, vào `fall` 0,8/s (boss chết / rời xa thì camera vào lại chậm, không "thở" theo bước chạy), rồi mới qua lò xo khoảng cách. Đầu trận (`start` → `snap`) nhảy thẳng tới hệ số đích. Núm `cam.bossFrame` (Diễn Võ, mô-đun Trận). Đo (05/12, `pnpm shots idlestage --mode action --boss 1`, số `framing.boss[].head` = đỉnh thật trên màn, `framing.dist`): Vân Hải Kình Vương đỉnh −66% → +10–13% khung (13,2 → 23,8 m), Tử Quang Dực Chủ −50% → +12–17% (13,2 → 23,5 m), Hàn Giao −3% → +16–19% (13,2 → ~17,5 m); ngực người chơi 41% → 40–49% khung, vẫn trên mép HUD 69%. Phép đo tràn khung của Diễn Võ: `docs/handbook/dien-vo-truong.md` mục Khung boss. Biển Quái dùng cùng hàm (26 m nên chỉ quái > ~9 m lệch xa mới lùi); Phát lại khung đạo diễn cũng vậy (`Director`, `Subject.top`).
   - Biển Quái (`HORDE_FOLLOW`) giữ bộ số H3: `drop` 0, `focusW` 0.
   - Thỏa `StageCam`: nảy đòn bằng nửa mức của Director; lùi khi sang đợt.
-  - Không có cận cảnh hay cut-in 3D vì người chơi đang điều khiển. Tranh cut-in 2D của Lâm Thồn vẫn hiện.
+  - Không có cận cảnh hay cut-in 3D vì người chơi đang điều khiển (Lâm Thồn là model Kiếm tu từ 08/12: không còn tranh cut-in 2D riêng).
 - `actionInput.ts`: hàm thuần `keysIntent`, `intentToWorld` (ý định màn hình → hướng thế giới theo yaw camera), `castSlotOfKey`, `mergeIntent` (cần ảo thắng bàn phím); lớp `ActionKeys`.
 - `actionStore.ts`: kho không phụ thuộc React, nối sân khấu với HUD (PR7).
   - UI → sân khấu: `setStick`, `pressSlot`, `setAuto`.

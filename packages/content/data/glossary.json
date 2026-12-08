@@ -21,10 +21,6 @@
       "thuan_tram": "Thuấn Trảm",
       "van_kiem": "Vạn Kiếm",
       "nhat_kiem": "Nhất Kiếm"
-    },
-    "tuyet_thuc_quyet": {
-      "ngung_than": "Ngưng Thần",
-      "ho_phong": "Hô Phong"
     }
   },
   "stances": {
@@ -34,15 +30,13 @@
     "skl_tran_kiem_vu": "Trận Kiếm Vũ"
   },
   "paths": {
-    "kiem_tu": "Kiếm tu",
-    "tuyet_thuc": "Tuyệt Thức Kiếm Tu"
+    "kiem_tu": "Kiếm tu"
   },
   "joints": {
   },
   "marks": {
     "kiem_an": "Kiếm ấn",
-    "truy_hon": "Truy hồn",
-    "mai_an": "Mai ấn"
+    "truy_hon": "Truy hồn"
   },
   "resources": {
     "kiem_y": "Kiếm ý",
@@ -53,8 +47,7 @@
     "loi_tich": "Lôi tích",
     "co": "Cổ",
     "co_huyet": "Cổ huyết",
-    "cam_luc": "Cấm lực",
-    "sat_y": "Sát ý"
+    "cam_luc": "Cấm lực"
   },
   "realms": [
     "Ngưng Khí",
@@ -384,8 +377,6 @@
     "npc_hai_duoc": "Hạ Thảo"
   },
   "skillsTier": {
-    "skl_ngung_than_an": "Ngưng Thần Ấn",
-    "skl_ho_phong_hoan_vu": "Hô Phong Hoán Vũ",
     "skl_hoanh_kiem_pha_mach": "Hoành Kiếm Phá Mạch",
     "skl_kiem_vu_tam_diep": "Kiếm Vũ Tam Điệp",
     "skl_kiem_dan_ban_menh": "Kiếm Đan Bản Mệnh",

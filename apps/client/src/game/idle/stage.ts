@@ -37,7 +37,8 @@ const ROUND_GAP_SEC = 1.4;
 
 /** Thông tin trận cho presenter (object mới mỗi trận). */
 function matchOf(run: IdleRun): StageMatch {
-  return { kind: run.kind, ...(run.path !== undefined ? { path: run.path } : {}), ...(run.cfg.ultIds ? { ultIds: run.cfg.ultIds } : {}), ...(run.pvp ? { pvp: run.pvp } : {}) };
+  const model = run.model ?? run.build.model;
+  return { kind: run.kind, ...(run.path !== undefined ? { path: run.path } : {}), ...(model !== undefined ? { model } : {}), ...(run.cfg.ultIds ? { ultIds: run.cfg.ultIds } : {}), ...(run.pvp ? { pvp: run.pvp } : {}) };
 }
 
 export interface IdleStatus {
@@ -122,6 +123,14 @@ export class IdleStage implements StageDriver {
   }
   set myPath(f: (() => string | undefined) | null) {
     this.pres.myPath = f;
+  }
+
+  /** Model nhân vật của mình theo trạng thái idle (`lam_thon` = Lâm Thồn), dùng khi trận không mang model. Giữ ở presenter. */
+  get myModel(): (() => string | undefined) | null {
+    return this.pres.myModel;
+  }
+  set myModel(f: (() => string | undefined) | null) {
+    this.pres.myModel = f;
   }
 
   /** Cấp hiện tại của mình theo hub idle (nametag cảnh giới đổi ngay sau Đột Phá, không đợi tải lại). Giữ ở presenter. */

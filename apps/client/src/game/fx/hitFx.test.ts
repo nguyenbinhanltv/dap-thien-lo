@@ -136,19 +136,6 @@ describe('HitFx: chiêu/đòn thường có bộ VFX Kiếm tu v4 không phát l
       (FLAGS as { thuymac: boolean }).thuymac = was;
     }
   });
-  it('đòn thường Lâm Thồn (fx_basic_tuyet_thuc): chỉ vết riêng, không chồng chí mạng chung (tím theo bảng công pháp)', () => {
-    const was = FLAGS.thuymac;
-    (FLAGS as { thuymac: boolean }).thuymac = true;
-    try {
-      const t = setup();
-      t.fx.basicPath = 'tuyet_thuc';
-      t.fx.hit(pt, { x: 1, z: 1 }, 'tuyet_thuc_quyet', true, true);
-      t.fx.debris(pt, { x: 1, z: 1 }, 'flesh', true);
-      expect(t.calls.map((c) => c.skill)).toEqual(['fx_basic_tuyet_thuc']);
-    } finally {
-      (FLAGS as { thuymac: boolean }).thuymac = was;
-    }
-  });
 });
 
 describe('HitFx: quái cào/cắn trúng người', () => {

@@ -13,7 +13,7 @@ import { CLIP_CATS, CLIP_OWNER, clipCatalog, entrySub, useText } from './clipCat
 import { LAB_MODELS } from './clipLab';
 import { migrateClipNames } from './clipRename';
 import { dvSelection, type DvKind, type DvSel } from './selection';
-import { DV_ARENAS, DV_LEVEL_MAX, DV_PATHS, shareUrl, type DvArena, type DvPath, type Scene } from './scene';
+import { DV_ARENAS, DV_LEVEL_MAX, DV_PATHS, dvPathOf, shareUrl, type DvArena, type DvPath, type Scene } from './scene';
 import { LIB_MODULES, type DvModule, type DvShell } from './modules';
 import { histPush, matchAll, norm, terms } from './palette';
 
@@ -97,7 +97,7 @@ const G = GLOSSARY as unknown as {
   sets: Record<string, string>;
   idle: { stages: Record<string, string>; bosses: Record<string, string>; blueprints: Record<string, string> };
 };
-const pathName = (p: DvPath): string => (p === 'kiem_tu' ? t('dienvo.path.kiem_tu') : t('dienvo.path.tuyet_thuc'));
+const pathName = (p: DvPath): string => t(`dienvo.path.${p}`);
 const stageName = (id: string): string => G.idle.stages[id] ?? id;
 const arenaName = (a: DvArena): string => t(`dienvo.arena.${a}`);
 
@@ -118,10 +118,13 @@ function battleTree(): LibGroup[] {
   ];
 }
 
+/** Nhóm cây Chiêu: một bộ chiêu cho mọi nhân vật (08/12: Lâm Thồn chỉ là model, dùng bộ chiêu Kiếm tu; soi chiêu trên model Lâm Thồn qua nhân vật soi). */
+const SKILL_OWNERS: readonly DvPath[] = ['kiem_tu'];
+
 function skillTree(): LibGroup[] {
-  return DV_PATHS.map((p) => {
-    const horde = new Set(HORDE_KITS.find((k) => k.path === p)?.skills.map((s) => s.skill) ?? []);
-    const pool = [...idleSkillPool(p, DV_LEVEL_MAX).values()];
+  return SKILL_OWNERS.map((p) => {
+    const horde = new Set(HORDE_KITS.find((k) => k.path === dvPathOf(p))?.skills.map((s) => s.skill) ?? []);
+    const pool = [...idleSkillPool(dvPathOf(p), DV_LEVEL_MAX).values()];
     // tuyệt chiêu xuống cuối, giữ thứ tự dữ liệu trong từng nhóm
     pool.sort((a, b) => Number(!!a.ult) - Number(!!b.ult));
     const items = pool.map((s) => {
@@ -136,7 +139,7 @@ function skillTree(): LibGroup[] {
 /** Thư viện clip Tripo đang hiển thị của nhân vật (low-poly mặc định, `?chr=hi` bản thường; khớp `v4KeyOf` của tripoV4.ts). */
 const CLIP_LIB: Record<DvPath, () => keyof typeof CLIP_INFO.clips> = {
   kiem_tu: () => (FLAGS.chrHi ? 'nam' : 'lp'),
-  tuyet_thuc: () => (FLAGS.chrHi ? 'lt' : 'ltlp'),
+  lam_thon: () => (FLAGS.chrHi ? 'lt' : 'ltlp'),
 };
 
 export function clipNamesOf(p: DvPath): { name: string; dur: number; loop: boolean }[] {
@@ -232,6 +235,12 @@ export function allItems(lib: DvLibrary): { mod: DvModule; item: LibItem }[] {
 export function findItem(lib: DvLibrary, kind: DvKind, id: string, owner?: string): LibItem | null {
   const key = selKey({ kind, id, ...(owner ? { owner } : {}) });
   for (const g of lib[moduleOfKind(kind)]) for (const it of groupItems(g)) if (it.key === key) return it;
+  // Lâm Thồn dùng chung bộ chiêu Kiếm tu (08/12): cây chỉ có một bộ chiêu (chủ `kiem_tu`); chọn chiêu với chủ `lam_thon`
+  // (`pick.skill(id, 'lam_thon')`, URL `owner=lam_thon`, lựa chọn đã nhớ) = mục Kiếm tu đổi chủ → Soi ra chiêu trên model Lâm Thồn.
+  if (kind === 'skill' && owner === 'lam_thon') {
+    const kt = findItem(lib, kind, id, 'kiem_tu');
+    if (kt) return { ...kt, owner, key, hay: `${kt.hay} ${owner}` };
+  }
   return null;
 }
 
@@ -306,7 +315,7 @@ export const OPEN_TREE_MARK = '~tree';
 /** Nút nhân vật ứng với lựa chọn: clip theo chủ, nhân vật theo hướng tu (Kiếm tu → Kiếm tu nam); không chọn gì → Kiếm tu nam. */
 export function charNodeOf(sel: DvSel | null): string {
   if (sel?.kind === 'clip' && sel.owner) return charNodeKey(sel.owner);
-  if (sel?.kind === 'char') return charNodeKey(sel.id === 'tuyet_thuc' ? CLIP_OWNER.lt : CLIP_OWNER.m);
+  if (sel?.kind === 'char') return charNodeKey(sel.id === 'lam_thon' ? CLIP_OWNER.lt : CLIP_OWNER.m);
   return charNodeKey(CLIP_OWNER.m);
 }
 

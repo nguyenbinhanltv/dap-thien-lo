@@ -271,7 +271,10 @@ export const SKIN_CROWN = 7;
  * cự kiếm mặc định.
  */
 export const SKIN_DOME = 8;
-/** Bóng riêng theo mã chiêu (chiêu cùng loại hình nhưng khác bản sắc, backlog VFX Biển Quái). */
+/**
+ * Bóng riêng theo mã chiêu (chiêu cùng loại hình nhưng khác bản sắc, backlog VFX Biển Quái). Bốn bóng ấn vuông / ngón tay / lốc mưa / hoa mai (#C6–#C14)
+ * thuộc bộ chiêu Tuyệt Thức Quyết đã gỡ ngày 08/12 (Lâm Thồn dùng bộ chiêu Kiếm tu): không chiêu nào nhận nữa, `HordeView` không dựng lưới của chúng.
+ */
 export function fxSkin(skill: string | undefined): number {
   switch (skill) {
     case 'skl_thien_kiem_vu':
@@ -280,14 +283,6 @@ export function fxSkin(skill: string | undefined): number {
       return SKIN_CROWN;
     case 'skl_van_kiem_quy_tong':
       return SKIN_DOME;
-    case 'skl_mai_hoa_phong_an':
-      return SKIN_PLUM;
-    case 'skl_ngung_than_an':
-      return SKIN_SEAL;
-    case 'skl_co_chi_tran_the':
-      return SKIN_FINGER;
-    case 'skl_ho_phong_hoan_vu':
-      return SKIN_STORM;
     default:
       return SKIN_DEFAULT;
   }

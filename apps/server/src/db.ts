@@ -10,6 +10,7 @@ import { backupBeforeKiemTuOnly, migrateKiemTuOnly } from './idledb/kiemtuOnly';
 import { backupBeforeOneOutfit, migrateOneOutfit } from './idledb/oneOutfit';
 import { backupBeforeDropMmorpg, migrateDropMmorpg } from './idledb/dropMmorpg';
 import { backupBeforeDropBag, migrateDropBag } from './idledb/dropBag';
+import { backupBeforeLamThonModel, migrateLamThonModel } from './idledb/lamThonModel';
 
 export const accounts = sqliteTable('accounts', {
   id: integer('id').primaryKey({ autoIncrement: true }),
@@ -386,7 +387,8 @@ const ADDED_COLUMNS: [table: string, column: string, ddl: string][] = [
 ];
 
 /** Phiên bản dữ liệu (PRAGMA user_version). 1 = trang bị 8 ô (Phase 3-1); 2 = linh căn + bình cảnh (Phase 3-7); 3 = Truyền Tống Trận (M-4); 4 = thang 28 cấp (E1-C: tu vi Trúc Cơ, bình cảnh); 6 = trần cấp 32 (DV-3K: tu vi cấp 28 từng là trần `99.999.999` nên bị kẹp về `xpNeed(28)`); 7 = tủ ngoại trang P4 (đã gỡ ở 11); 5 = túi 120 ô + cột `items.locked` (TD-A; không cần đổi dữ liệu: túi chỉ là các hàng theo ô, đồ cũ ở ô 0–29 giữ nguyên). */
-export const DATA_VERSION = 13;
+export const DATA_VERSION = 14;
+// 14 = 08/12: hướng `tuyet_thuc` gỡ, Lâm Thồn thành model: nhân vật ở đó → kiem_tu + `idle_state.model = 'lam_thon'`, Pháp Lệnh về mẫu, phòng thủ Luận Đạo dựng lại (`idledb/lamThonModel.ts`, có sao lưu trước, ledger `noop` idempotent).
 // 13 = 02/12 B2: bỏ bảng `items` + cột `characters.equip` (túi đồ MMORPG), ledger `item` bù trừ về 0 (`idledb/dropBag.ts`, có sao lưu trước, idempotent).
 // 12 = 01/12 W3c: bỏ bảng branches/practice_snap và cột characters.quests/tele/bk (`idledb/dropMmorpg.ts`, có sao lưu trước, ledger và kho idle items/materials/blueprints giữ nguyên).
 // 11 = 01/12 chỉ 1 trang phục: bỏ bảng `wardrobe`, cột `characters.look`, dye/hair trong `appearance`, vật phẩm Skin (`idledb/oneOutfit.ts`, có sao lưu trước, ledger âm idempotent).
@@ -416,6 +418,14 @@ function migrate(sqlite: Database.Database): void {
     if (v < 11) migrateOneOutfit(sqlite);
     if (v < 12) migrateDropMmorpg(sqlite);
     if (v < 13) migrateDropBag(sqlite);
+    if (v < 14) {
+      const lt = migrateLamThonModel(sqlite);
+      if (lt.migrated > 0) {
+        log.info(`[migrate] Lâm Thồn → model: ${lt.migrated} nhân vật về Kiếm tu, ${lt.modeled} giữ model lam_thon, bỏ ${lt.defensesDropped} phòng thủ Luận Đạo`);
+        // idle_state trống/hỏng: không gắn model (trống = chưa vào idle; hỏng = nạp lại sẽ dựng mới) — báo để soát tay nếu cần.
+        if (lt.modeled < lt.migrated) log.warn(`[migrate] ${lt.migrated - lt.modeled} nhân vật Lâm Thồn không có idle_state đọc được nên không giữ model`);
+      }
+    }
     if (v < DATA_VERSION) sqlite.pragma(`user_version = ${DATA_VERSION}`);
   })();
 }
@@ -443,6 +453,10 @@ export function openDb(file: string = config.dbFile) {
   if ((sqlite.pragma('user_version', { simple: true }) as number) < 13) {
     const bak = backupBeforeDropBag(sqlite, file);
     if (bak) log.info(`[migrate] đã sao lưu DB trước khi bỏ túi đồ MMORPG: ${bak}`);
+  }
+  if ((sqlite.pragma('user_version', { simple: true }) as number) < 14) {
+    const bak = backupBeforeLamThonModel(sqlite, file);
+    if (bak) log.info(`[migrate] đã sao lưu DB trước khi đổi Lâm Thồn thành model: ${bak}`);
   }
   migrate(sqlite);
   return { sqlite, db: drizzle(sqlite) };

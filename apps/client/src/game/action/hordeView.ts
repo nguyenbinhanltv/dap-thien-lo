@@ -16,7 +16,7 @@ import { logger } from '../../base/log';
 import type { Game } from '../engine';
 import { claimedSkillFx } from '../fx/fxClaim';
 import { longUyenFx, swordOfModel } from '../fx/longUyenFx';
-import { AoeBlades, AoeDecals, AoeFingers, AoePetals, AoeRibbons, AoeSeals, AoeSparks } from '../../render/crowd/aoeFx';
+import { AoeBlades, AoeDecals, AoeRibbons, AoeSparks } from '../../render/crowd/aoeFx';
 import { CrowdShadow } from '../../render/crowd/crowdShadow';
 import { InkSplats } from '../../render/crowd/inkSplats';
 import { THUYMAC } from '../../render/style/thuymac/env';
@@ -42,7 +42,7 @@ const SHOT_FX = { size0: 0.42, size1: 0.6, linger: 0.16, chest: 1.1 } as const;
  * Sức chứa lưới VFX chiêu vùng; lõi cộng (#C4): dải lụa + tia/đốm (pool của `HordeFx` + một lõi ngực mỗi chiêu quạt). Dải lụa 28: vương miện kiếm (#C28, 7)
  * + ba trăng đứng (9) + ấn mây (3) + quạt (2) cùng lúc vẫn còn chỗ.
  */
-const AOE_CAP = { decals: 24, blades: 128, ribbons: 28, sparks: FX_SPARKS + 8, seals: 4, fingers: 2, petals: 15 } as const;
+const AOE_CAP = { decals: 24, blades: 128, ribbons: 28, sparks: FX_SPARKS + 8 } as const;
 
 export interface HordeViewStats {
   ready: boolean;
@@ -84,9 +84,6 @@ export class HordeView {
   private blades: AoeBlades | null = null;
   private ribbons: AoeRibbons | null = null;
   private sparks: AoeSparks | null = null;
-  private seals: AoeSeals | null = null;
-  private fingers: AoeFingers | null = null;
-  private petals: AoePetals | null = null;
   private fx: HordeFx | null = null;
   /** Chiêu mà lớp này đã nhận vẽ thay VFX mặc định (`claimedSkillFx`). */
   private claimed: string[] = [];
@@ -213,27 +210,17 @@ export class HordeView {
       const core = FLAGS.thuymac ? { gold: THUYMAC.goldHot, paper: THUYMAC.paper, jade: THUYMAC.jadeHot } : { gold: '#e8d48a', paper: '#fbf6e8', jade: '#9fd4bc' };
       const ribbons = new AoeRibbons({ capacity: AOE_CAP.ribbons, ...tint, vfxMask: false, paper: core.paper, coreGold: core.gold, jade: core.jade });
       const sparks = new AoeSparks({ capacity: AOE_CAP.sparks, ...core });
-      // phiến ấn triện của Ngưng Thần Ấn (#C6): khối mực + lõi cộng (nét triện ngọc, khung vàng cổ), hai draw chỉ khi có ấn
-      const seals = new AoeSeals({ capacity: AOE_CAP.seals, ...tint, vfxMask: false, paper: core.paper, coreGold: core.gold, jade: core.jade });
-      // cột ngón tay của Cổ Chỉ Trấn Thế (#C9): thân mực + lõi cộng (nếp đốt vàng, viền móng ngọc, chớp đầu ngón), hai draw chỉ khi có ngón
-      const fingers = new AoeFingers({ capacity: AOE_CAP.fingers, ...tint, vfxMask: false, paper: core.paper, coreGold: core.gold, jade: core.jade });
+      // phiến ấn (#C6), ngón tay (#C9), cánh mai (#C14) là bóng của bộ chiêu Tuyệt Thức Quyết đã gỡ (08/12, Lâm Thồn dùng bộ chiêu Kiếm tu):
+      // không chiêu nào nhận các bóng đó (`fxSkin`) nên không dựng lưới, khỏi biên dịch trước sáu vật liệu thừa
       this.decals = decals;
       this.blades = blades;
       this.ribbons = ribbons;
       this.sparks = sparks;
-      this.seals = seals;
-      // cánh hoa mai của Mai Hoa Phong Ấn (#C14): mực-ngọc + lõi cộng (chỉ ngọc viền, gân vàng, chớp đầu cánh), hai draw chỉ khi có cánh
-      const petals = new AoePetals({ capacity: AOE_CAP.petals, ...tint, vfxMask: false, paper: core.paper, coreGold: core.gold, jade: core.jade });
-      this.fingers = fingers;
-      this.petals = petals;
-      petals.count = 2;
       decals.count = 2;
       blades.count = 2;
       ribbons.count = 2;
       sparks.count = 2;
-      seals.count = 2;
-      fingers.count = 2;
-      root.add(decals.mesh, blades.mesh, ...ribbons.meshes, sparks.mesh, ...seals.meshes, ...fingers.meshes, ...petals.meshes);
+      root.add(decals.mesh, blades.mesh, ...ribbons.meshes, sparks.mesh);
       // có trần chờ: hàng đợi biên dịch kẹt (tab nền) thì vẫn cho trận chạy. Lượt biên dịch tới muộn vẫn biên dịch đúng nhóm này
       // (`compileObject` gỡ nhóm khỏi cảnh sau phần đồng bộ, nên gắn lại khi nó xong).
       const warm = eng.warmObject(root);
@@ -264,13 +251,10 @@ export class HordeView {
       blades.count = 0;
       ribbons.count = 0;
       sparks.count = 0;
-      seals.count = 0;
-      fingers.count = 0;
-      petals.count = 0;
       // rung / khựng / tiếng của nhịp trúng do lớp nhịp (`hordeFeel.ts`, đọc cùng sự kiện `HEV_FX`) lo: một nguồn rung duy nhất
       // kiếm mưa của Thiên Kiếm Vũ cắm đất (#C25): tóe mực nhỏ trên cùng lưới tóe mực của quái chết (không thêm draw)
       const splash = (x: number, z: number) => this.splats?.stamp(x, z, groundAt);
-      this.fx = new HordeFx(decals, blades, { ground: groundAt, skin: (ki) => fxSkin(this.spec.kit?.[ki]?.skill), splash }, this.low, { ribbons, sparks, seals, fingers, petals });
+      this.fx = new HordeFx(decals, blades, { ground: groundAt, skin: (ki) => fxSkin(this.spec.kit?.[ki]?.skill), splash }, this.low, { ribbons, sparks });
       this.claim();
       eng.scene.add(root);
     } catch (e) {
@@ -468,16 +452,10 @@ export class HordeView {
     this.blades?.dispose();
     this.ribbons?.dispose();
     this.sparks?.dispose();
-    this.seals?.dispose();
-    this.fingers?.dispose();
-    this.petals?.dispose();
     this.decals = null;
     this.blades = null;
     this.ribbons = null;
     this.sparks = null;
-    this.seals = null;
-    this.fingers = null;
-    this.petals = null;
   }
 }
 

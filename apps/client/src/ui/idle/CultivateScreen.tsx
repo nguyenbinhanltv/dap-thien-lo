@@ -232,7 +232,7 @@ export function CultivateScreen({ api, goStage, initial = 'km' }: { api: IdleApi
 
       {tab === 'path' && (
         <div {...panel}>
-          <PathScrolls api={api} level={v.level} path={v.path} />
+          <PathScrolls api={api} level={v.level} path={v.path} model={v.model} />
         </div>
       )}
 

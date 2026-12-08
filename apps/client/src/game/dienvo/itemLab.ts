@@ -21,7 +21,7 @@ import {
   type IdleBuild,
   type Quality,
 } from '@dtl/shared';
-import { DV_PATHS, type DvPath } from './scene';
+import { DV_PATHS, dvPathOf, type DvPath } from './scene';
 
 const clampInt = (v: number, lo: number, hi: number): number => Math.max(lo, Math.min(hi, Math.round(Number.isFinite(v) ? v : lo)));
 
@@ -71,8 +71,8 @@ export function tryBuilds(m: TryModel, it: GearItem): { before: IdleBuild; after
   const gear = modelGear(m);
   const worn = gear.find((g) => g.slot === it.slot) ?? gear[0]!;
   return {
-    before: refBuild(m.path, m.level, { items: gear }),
-    after: refBuild(m.path, m.level, { items: gear.map((g) => (g.slot === it.slot ? it : g)) }),
+    before: refBuild(dvPathOf(m.path), m.level, { items: gear }),
+    after: refBuild(dvPathOf(m.path), m.level, { items: gear.map((g) => (g.slot === it.slot ? it : g)) }),
     worn,
   };
 }
@@ -226,11 +226,12 @@ export const bpOf = (id: string): IdleBlueprintDef | undefined => IDLE_BLUEPRINT
 /**
  * Số in ra bởi `pnpm idle:balance` cho CÙNG build (5/12/2026), cột LC · DPS · EHP (đổi công thức/dữ liệu cân bằng thì chạy lại và cập nhật):
  *   pnpm idle:balance --paths=kiem_tu --stage=ai_nk_3 --tiers=1 --level=24 --q=2 --plus=0 --bp=1 --n=1   → 13439   1468  19688
- *   pnpm idle:balance --paths=tuyet_thuc --stage=ai_nk_3 --tiers=1 --level=36 --q=3 --plus=2 --bp=2 --n=1 → 77706   6204 155721
+ *   pnpm idle:balance --paths=kiem_tu --stage=ai_nk_3 --tiers=1 --level=36 --q=3 --plus=2 --bp=2 --n=1   → 75769   5899 155721
+ * Dòng hai là model Lâm Thồn (08/12: chỉ là hình, build Kiếm tu) nên khớp số của Kiếm tu cùng bộ đồ.
  */
 export const ITEM_CHECK_REF: readonly { m: TryModel; lc: number; dps: number; ehp: number }[] = [
   { m: { path: 'kiem_tu', level: 24, follow: false, q: 2, plus: 0, bpLv: 1 }, lc: 13439, dps: 1468, ehp: 19688 },
-  { m: { path: 'tuyet_thuc', level: 36, follow: false, q: 3, plus: 2, bpLv: 2 }, lc: 77706, dps: 6204, ehp: 155721 },
+  { m: { path: 'lam_thon', level: 36, follow: false, q: 3, plus: 2, bpLv: 2 }, lc: 75769, dps: 5899, ehp: 155721 },
 ];
 
 /**

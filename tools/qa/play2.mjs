@@ -53,9 +53,9 @@ for (const p of PATHS) {
 {
   const pg = await newChar('kiem_tu');
   await gm(pg, 'level', 29); await pg.waitForTimeout(1000);
-  await step(pg, '30 Tuyệt Thức khóa ở cấp 29', async () => { await tab(pg, 'Tu Luyện'); await tid(pg, 'idle-cult-path').click(); await pg.waitForTimeout(500); const dis = await tid(pg, 'idle-special-take').isDisabled(); if (!dis) throw new Error('nút Tuyệt Thức mở ở cấp 29'); });
+  await step(pg, '30 Hình Lâm Thồn khóa ở cấp 29', async () => { await tab(pg, 'Tu Luyện'); await tid(pg, 'idle-cult-path').click(); await pg.waitForTimeout(500); const dis = await tid(pg, 'idle-model-take').isDisabled(); if (!dis) throw new Error('nút hình Lâm Thồn mở ở cấp 29'); });
   await gm(pg, 'level', 30); await pg.waitForTimeout(1200);
-  await step(pg, '31 Tuyệt Thức nhận ở cấp 30', async () => { await tid(pg, 'idle-special-take').click(); await pg.waitForTimeout(2500); return (await tid(pg, 'idle-special-path').textContent().catch(() => '')).slice(0, 80); });
+  await step(pg, '31 Hình Lâm Thồn dùng được ở cấp 30', async () => { await tid(pg, 'idle-model-take').click(); await pg.waitForTimeout(2500); return (await tid(pg, 'idle-model-card').textContent().catch(() => '')).slice(0, 80); });
   await step(pg, '32 Tuyệt Thức: sân khấu chiến đấu', async () => { await closePanel(pg); await pg.waitForTimeout(8000); });
   await pg.context().close();
 }

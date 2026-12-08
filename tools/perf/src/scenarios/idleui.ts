@@ -322,7 +322,7 @@ const SHOTS: Shot[] = [
   { name: 'bar-chal', query: 'tab=arena&demo=ready', init: HOLD_TOAST, steps: barToast },
   { name: 'bar-stage', query: 'tab=stage&battle=farm', init: HOLD_TOAST, steps: barToast },
   // Tab Hướng Tu (vòng #C18): `path` = cấp 32 (thẻ Lâm Thồn nhận được), `path-new` = cấp thấp (thẻ khóa, ghi cấp mở), `path-hover` rê nút Nhận,
-  // `path-taken` = đã nhận (thẻ hướng tu hiện tại đổi sang Lâm Thồn qua sương)
+  // `path-taken` = đã dùng hình Lâm Thồn (thẻ hình dựng lại qua sương, nút về hình Kiếm tu)
   // nút chữ của kit (vòng #C26): ×1/×10/Tối Đa (Kinh Mạch), chip cảnh giới (Chọn Ải), tab đáy Thiên Thử, ×1/×3 (Luyện Bảo)
   ...txtShots('mode', 'tab=upgrade', kmTab, '.cu-mode button:not(.is-sel)', '.cu-mode button.is-sel'),
   ...txtShots('realm', 'tab=stage&battle=farm&demo=far', noop, '.ss2-chips button:not(.is-sel):not(.is-lock)', '.ss2-chips button.is-sel'),
@@ -330,8 +330,8 @@ const SHOTS: Shot[] = [
   ...txtShots('batch', 'tab=forge', noop, '.forge-batch button:not(.is-sel)', '.forge-batch button.is-sel'),
   { name: 'path', query: 'tab=upgrade&demo=far', steps: pathTab },
   { name: 'path-new', query: 'tab=upgrade&demo=new', steps: pathTab },
-  { name: 'path-hover', query: 'tab=upgrade&demo=far', steps: async (pg) => { await pathTab(pg); await pg.getByTestId('idle-special-take').hover(); await pg.waitForTimeout(400); } },
-  { name: 'path-taken', query: 'tab=upgrade&demo=far', steps: async (pg) => { await pathTab(pg); await pg.getByTestId('idle-special-take').click(); await pg.mouse.move(2, 2); await pg.waitForTimeout(900); } },
+  { name: 'path-hover', query: 'tab=upgrade&demo=far', steps: async (pg) => { await pathTab(pg); await pg.getByTestId('idle-model-take').hover(); await pg.waitForTimeout(400); } },
+  { name: 'path-taken', query: 'tab=upgrade&demo=far', steps: async (pg) => { await pathTab(pg); await pg.getByTestId('idle-model-take').click(); await pg.mouse.move(2, 2); await pg.waitForTimeout(900); } },
   // Linh Bạn (vòng #C39; API cục bộ có `view.companion` + `compClaim/compSet/compUp`): `comp` = save có bạn (`comp=1`), `comp-claim` = cấp ≥ 24 chưa có bạn,
   // `comp-lock` = cấp 12 (khóa), `comp-hover` rê nút Nâng, `comp-noart` = chặn ô chân dung (ấn mực dự phòng); khung GIỮA lúc ấn đóng (dừng animation):
   // `comp-up` (nâng cấp, 200 ms), `comp-set` (đổi bạn đi cùng, 200 ms), `comp-claimed` (nhận bạn đầu, 240 ms)

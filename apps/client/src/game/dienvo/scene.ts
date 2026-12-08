@@ -1,6 +1,6 @@
 // Kịch bản (cảnh + nhân vật + chiêu) của phòng tập: dựng một trận xác định ở client rồi cho `IdleStage` phát lại. Không gửi gì lên server.
 // Dùng lại `mockRun`/`mockLab`/`mockPvp` của game/idle/mock.ts; chỉ Tháp cần dựng riêng (ghép `towerBattle` với build tham chiếu).
-import { simulateBattle, idleEnemyFrom, type IdleBattleInput, type IdleBuild, type IdleEnemy, type IdleBossRules, type IdleWave } from '@dtl/shared';
+import { IDLE_LT_MODEL, simulateBattle, idleEnemyFrom, type IdleBattleInput, type IdleBuild, type IdleEnemy, type IdleBossRules, type IdleWave } from '@dtl/shared';
 import { GLOSSARY, MONSTER, MONSTERS, t } from '@dtl/content';
 import type { IdleStage } from '../idle/stage';
 import type { IdleRun } from '../idle/mock';
@@ -9,8 +9,24 @@ import type { ReplayConfig } from '../idle/replay';
 /** `action` = Chơi tay (Đ3): sân khấu `ActionStage` thật với kế hoạch cục bộ; đổi giữa nó và các đấu trường phát lại thì tải lại trang (`?play=action`). */
 export type DvArena = 'dummy' | 'stage' | 'monster' | 'boss' | 'tower' | 'pvp' | 'action';
 export const DV_ARENAS: readonly DvArena[] = ['dummy', 'stage', 'monster', 'boss', 'tower', 'pvp', 'action'];
-export type DvPath = 'kiem_tu' | 'tuyet_thuc';
-export const DV_PATHS: readonly DvPath[] = ['kiem_tu', 'tuyet_thuc'];
+/**
+ * Nhân vật soi ở phòng tập (khóa URL `path`, `opp`): Kiếm tu hoặc model Lâm Thồn. Từ 08/12 Lâm Thồn chỉ là model: lối chơi (build, chiêu, Pháp Lệnh)
+ * luôn là hướng `kiem_tu` (`dvPathOf`), model đi theo build (`IdleBuild.model`, `dvBuild`).
+ */
+export type DvPath = 'kiem_tu' | 'lam_thon';
+export const DV_PATHS: readonly DvPath[] = ['kiem_tu', 'lam_thon'];
+/** Hướng tu (lối chơi) của nhân vật soi: luôn `kiem_tu`. */
+export const dvPathOf = (_p: DvPath): string => 'kiem_tu';
+/** Model nhân vật của nhân vật soi (`lam_thon`; Kiếm tu = không có). */
+export const dvModelOf = (p: DvPath): typeof IDLE_LT_MODEL | undefined => (p === IDLE_LT_MODEL ? IDLE_LT_MODEL : undefined);
+/** Giá trị URL/đối số → nhân vật soi (lạ = Kiếm tu). */
+export const asDvPath = (v: string | null | undefined): DvPath => (v === IDLE_LT_MODEL ? IDLE_LT_MODEL : 'kiem_tu');
+/** Build tham chiếu của nhân vật soi ở cấp `level` (build Kiếm tu, gắn model). */
+export function dvBuild(ib: typeof import('@dtl/content/idle-build'), p: DvPath, level: number): IdleBuild {
+  const b = ib.refBuild(dvPathOf(p), level, { q: 2, plus: 0, bpLevel: 1 });
+  const m = dvModelOf(p);
+  return m ? { ...b, model: m } : b;
+}
 
 export interface Scenario {
   arena: DvArena;
@@ -89,7 +105,7 @@ export function scenarioFromQuery(search: string): Scenario {
   return {
     ...d,
     arena,
-    path: q.get('path') === 'tuyet_thuc' ? 'tuyet_thuc' : 'kiem_tu',
+    path: asDvPath(q.get('path')),
     level: clampInt(q.get('level'), 1, DV_LEVEL_MAX, d.level),
     skill: q.get('skill') ?? (lab !== 'boss' && lab !== 'dienvo' ? lab : ''),
     dummies: clampInt(q.get('dummies'), 1, 5, d.dummies),
@@ -104,7 +120,7 @@ export function scenarioFromQuery(search: string): Scenario {
     hpLock: bool01(q.get('hplock'), d.hpLock),
     mech: clampInt(q.get('mech'), -1, 20, d.mech),
     actBoss: bool01(q.get('boss'), d.actBoss),
-    oppPath: q.get('opp') === 'tuyet_thuc' ? 'tuyet_thuc' : q.get('opp') === 'kiem_tu' ? 'kiem_tu' : d.oppPath,
+    oppPath: q.has('opp') ? asDvPath(q.get('opp')) : d.oppPath,
     ghost: bool01(q.get('ghost'), d.ghost),
     round: q.get('round') === '2' ? 2 : 1,
   };
@@ -240,10 +256,10 @@ export async function loadCatalog(): Promise<DvCatalog> {
   };
 }
 
-/** Id chiêu thử được của hướng tu ở cấp đã chọn. */
+/** Id chiêu thử được của nhân vật ở cấp đã chọn (mọi nhân vật cùng bộ chiêu Kiếm tu). */
 export async function skillIds(path: DvPath, level: number): Promise<string[]> {
   const ib = await import('@dtl/content/idle-build');
-  return [...ib.idleSkillPool(path, level).keys()];
+  return [...ib.idleSkillPool(dvPathOf(path), level).keys()];
 }
 
 type SideB = { waves: IdleWave[]; boss?: IdleBossRules };
@@ -266,7 +282,7 @@ function runFrom(build: IdleBuild, sideB: SideB, ib: typeof import('@dtl/content
   for (const k of build.skills) if (k.ult) ultIds.add(k.id);
   const kind = o.boss ? 'boss' : 'arena';
   const cfg: ReplayConfig = { kind, hpA: build.stats.hp, hpById, hpFallback: 100, bossIds, ultIds };
-  return { kind, build, result, cfg, stage: o.stage, path: o.path, ...(o.boss ? { hold: true } : {}), label: o.label };
+  return { kind, build, result, cfg, stage: o.stage, path: dvPathOf(o.path), ...(o.boss ? { hold: true } : {}), label: o.label };
 }
 
 /** Phe ta "trâu" (nhiều máu, giáp, đánh yếu) để trận kéo dài đủ thấy hết cơ chế của địch. */
@@ -275,7 +291,7 @@ const tanky = (b: IdleBuild): IdleBuild => ({ ...b, stats: { ...b.stats, hp: b.s
 /** Ép phe ta chỉ còn chiêu `skillId` (hồi chiêu ngắn, không tốn linh lực), như `mockLab`. */
 function forceSkill(ib: typeof import('@dtl/content/idle-build'), build: IdleBuild, path: DvPath, level: number, skillId: string): IdleBuild {
   if (!skillId) return build;
-  const sk = ib.idleSkillPool(path, level).get(skillId);
+  const sk = ib.idleSkillPool(dvPathOf(path), level).get(skillId);
   if (!sk) throw new Error(t('dienvo.err.skill', { skill: skillName(skillId), path: pathName(path), level }));
   return { ...build, skills: [{ ...sk, cd: Math.min(sk.cd, 4), mp: 0 }], tactics: sk.ult ? [] : [{ slot: 0, skill: sk.id, when: { kind: 'ready' } }], ult: sk.ult ? { skill: sk.id, when: { kind: 'ready' } } : undefined };
 }
@@ -292,7 +308,7 @@ async function mockMonster(s: Scenario): Promise<IdleRun> {
     en.attackCd = 99;
     delete en.special;
   }
-  const base = forceSkill(ib, ib.refBuild(s.path, s.level, { q: 2, plus: 0, bpLevel: 1 }), s.path, s.level, s.skill);
+  const base = forceSkill(ib, dvBuild(ib, s.path, s.level), s.path, s.level, s.skill);
   const build = s.hostile ? tanky(base) : base;
   const sideB: SideB = { waves: [{ groups: [{ enemy: en, count: s.count, row: s.row, arriveSec: 0.5 }] }] };
   return runFrom(build, sideB, ib, { seed: s.seed, maxSec: s.hostile ? 60 : 30, stage: s.stage, path: s.path, label: runLabel(s), boss: !!en.boss });
@@ -309,7 +325,7 @@ async function mockBoss(s: Scenario): Promise<IdleRun> {
     if (!mm) throw new Error(t('dienvo.err.mech', { n: s.mech + 1 }));
     boss = { ...boss, mechanics: [{ ...mm, ...(mm.atHpFrac !== undefined ? { atHpFrac: 0.999 } : {}), ...(mm.atSec !== undefined ? { atSec: 1 } : {}) }] };
   }
-  const build = tanky(forceSkill(ib, ib.refBuild(s.path, s.level, { q: 2, plus: 0, bpLevel: 1 }), s.path, s.level, s.skill));
+  const build = tanky(forceSkill(ib, dvBuild(ib, s.path, s.level), s.path, s.level, s.skill));
   return runFrom(build, { waves: bb.waves, boss }, ib, { seed: s.seed, maxSec: 90, stage: s.stage, path: s.path, label: runLabel(s), boss: true });
 }
 
@@ -318,7 +334,7 @@ async function mockTower(s: Scenario): Promise<IdleRun> {
   const ib = await import('@dtl/content/idle-build');
   const tb = ib.towerBattle(s.floor);
   if (!tb) throw new Error(t('dienvo.err.tower', { n: s.floor }));
-  const build = ib.refBuild(s.path, s.level, { q: 2, plus: 0, bpLevel: 1 });
+  const build = dvBuild(ib, s.path, s.level);
   return runFrom(build, tb.sideB, ib, { seed: s.seed, maxSec: tb.sideB.boss ? 120 : 90, stage: tb.stage.id, path: s.path, label: runLabel(s), boss: !!tb.sideB.boss });
 }
 
@@ -328,11 +344,11 @@ export async function buildRuns(s: Scenario): Promise<IdleRun[]> {
   switch (s.arena) {
     case 'dummy': {
       if (s.skill && !(await skillIds(s.path, s.level)).includes(s.skill)) throw new Error(t('dienvo.err.skill', { skill: skillName(s.skill), path: pathName(s.path), level: s.level }));
-      const r = await mock.mockLab({ path: s.path, level: s.level, ...(s.skill ? { skill: s.skill } : {}), dummies: s.dummies, stage: s.stage, seed: s.seed });
+      const r = await mock.mockLab({ path: dvPathOf(s.path), ...(dvModelOf(s.path) ? { model: dvModelOf(s.path) } : {}), level: s.level, ...(s.skill ? { skill: s.skill } : {}), dummies: s.dummies, stage: s.stage, seed: s.seed });
       return [{ ...r, label: runLabel(s) }];
     }
     case 'stage':
-      return [{ ...(await mock.mockRun({ path: s.path, level: s.level, stage: s.stage, tier: s.tier, seed: s.seed })), label: runLabel(s) }];
+      return [{ ...(await mock.mockRun({ path: dvPathOf(s.path), ...(dvModelOf(s.path) ? { model: dvModelOf(s.path) } : {}), level: s.level, stage: s.stage, tier: s.tier, seed: s.seed })), label: runLabel(s) }];
     case 'monster':
       return [await mockMonster(s)];
     case 'boss':
@@ -341,7 +357,7 @@ export async function buildRuns(s: Scenario): Promise<IdleRun[]> {
       return [await mockTower(s)];
     case 'pvp': {
       const feed = await import('../idle/feed');
-      const runs = feed.runsFromPvp(await mock.mockPvp({ seed: s.seed, level: s.level, path: s.path, oppPath: s.oppPath, ghost: s.ghost }));
+      const runs = feed.runsFromPvp(await mock.mockPvp({ seed: s.seed, level: s.level, path: dvPathOf(s.path), model: dvModelOf(s.path), oppPath: dvPathOf(s.oppPath), oppModel: dvModelOf(s.oppPath), ghost: s.ghost }));
       // nhảy thẳng lượt 2 (đổi bên): bỏ lượt 1
       return s.round === 2 ? runs.slice(1) : runs;
     }

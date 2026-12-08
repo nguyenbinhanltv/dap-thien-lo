@@ -3,7 +3,7 @@
 // Thay `IdleStage` ở `eng.idle` (cùng mặt `StageDriver`); dùng lại TOÀN BỘ lớp trình bày (`StagePresenter`: FxMsg/DmgMsg, clip v4, VFX, thanh máu,
 // banner) qua nguồn trận sống `LiveSource`. Camera bám theo `FollowCam`. Trận kế: `next` (PR8 nối server `action.start/finish`; mặc định dựng
 // kế hoạch cục bộ, chỉ để chơi thử, không ghi gì lên server).
-import { ACTION_DT, ACTION_SLOTS, ACTION_ULT_SLOT, actionSlotRules, autopilot, collisionOf, hordeAutopilot, isHordePlan, slideOut, type ActionInput, type ActionPlan, type ActionSim, type ActionSummary } from '@dtl/shared';
+import { ACTION_DT, ACTION_SLOTS, ACTION_ULT_SLOT, actionSlotRules, autopilot, collisionOf, hordeAutopilot, IDLE_LT_MODEL, isHordePlan, slideOut, type ActionInput, type ActionPlan, type ActionSim, type ActionSummary } from '@dtl/shared';
 import { FLAGS } from '../../base/flags';
 import { groundAt } from '../../base/levelCtx';
 import { get } from '../../ui/store';
@@ -52,7 +52,8 @@ function matchOf(plan: ActionPlan, info: ActionMatchInfo): StageMatch {
   const ultIds = new Set<string>();
   if (plan.build.ult) ultIds.add(plan.build.ult.skill);
   for (const s of plan.build.skills) if (s.ult) ultIds.add(s.id);
-  return { kind: plan.mode === 'boss' ? 'boss' : 'arena', path: info.path, ultIds };
+  // model nhân vật theo build của kế hoạch (server dựng từ trạng thái idle; chỉ là hình, lối chơi như nhau)
+  return { kind: plan.mode === 'boss' ? 'boss' : 'arena', path: info.path, model: plan.build.model ?? 'kiem_tu', ultIds };
 }
 
 /** Ô chiêu của kế hoạch (0..3 = luật Pháp Lệnh dồn theo khe như `ActionSim`, 4 = tuyệt chiêu) cho HUD. */
@@ -215,7 +216,7 @@ export class ActionStage implements StageDriver {
     // trận Biển Quái kế tiếp dùng lại lớp đã nạp (như `HordeView.reset`)
     if (this.feel) return this.feel.reset(plan);
     void import('./hordeFeelFx').then((m) => {
-      if (gen === this.feelGen && !this.eng.disposed) this.feel = new m.HordeFeelFx(this.eng, plan, { punch: (amp) => this.cam.punch(amp), path: () => this.pathOfSid(this.eng.sid) });
+      if (gen === this.feelGen && !this.eng.disposed) this.feel = new m.HordeFeelFx(this.eng, plan, { punch: (amp) => this.cam.punch(amp), path: () => this.pathOfSid(this.eng.sid), g: () => this.pres.gOf(this.pres.meIdx) });
     });
   }
 
@@ -515,6 +516,8 @@ export interface LocalPlanOpts {
   seed: number;
   /** Build thật của nhân vật (server view); không có thì build tham chiếu `refBuild(path, level)`. */
   build?: import('@dtl/shared').IdleBuild;
+  /** Model nhân vật cho build tham chiếu (`lam_thon` = Lâm Thồn; chỉ là hình). */
+  model?: string;
   /** Biển Quái (`?play=horde`): kế hoạch bầy quái lính `hordePlan()` thay `actionPlan()`. */
   horde?: boolean;
 }
@@ -522,7 +525,8 @@ export interface LocalPlanOpts {
 /** Dựng kế hoạch trận chơi tay ở client bằng `actionPlan()` (nạp lười bộ dữ liệu idle). CHỈ chơi thử: không có thưởng tới khi PR8 nối server. */
 export async function localPlan(o: LocalPlanOpts): Promise<ActionPlan> {
   const ib = await import('@dtl/content/idle-build');
-  const build = o.build ?? ib.refBuild(o.path, o.level, { q: 2, plus: 0, bpLevel: 1 });
+  const ref = o.build ?? ib.refBuild(o.path, o.level, { q: 2, plus: 0, bpLevel: 1 });
+  const build: import('@dtl/shared').IdleBuild = o.model === IDLE_LT_MODEL ? { ...ref, model: IDLE_LT_MODEL } : ref;
   if (o.horde) {
     const hp = ib.hordePlan(build, { mode: o.boss ? 'boss' : 'farm', stage: o.stage, tier: o.tier, seed: o.seed, low: lowProfile() }) ?? ib.hordePlan(build, { mode: 'farm', stage: 'ai_nk_1', tier: 1, seed: o.seed, low: lowProfile() });
     if (!hp) throw new Error('không dựng được kế hoạch trận Biển Quái');

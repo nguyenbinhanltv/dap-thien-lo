@@ -23,7 +23,7 @@ describe('hợp kích tổ đội (VS-2f)', () => {
   it('kiểm dữ liệu', () => {
     expect(jointErrors([PHA, KET], MARKS)).toEqual([]);
     const bad = (d: Partial<JointDef>, base = PHA) => jointErrors([{ ...base, ...d }], MARKS).join(' | ');
-    expect(bad({ mark: 'mai_an' })).toMatch(/không phải ấn/);
+    expect(bad({ mark: 'khong_co' as never })).toMatch(/không phải ấn/);
     expect(bad({ mark: 'kiem_an' })).toMatch(/cần ấn trên quái/);
     expect(bad({ mark: 'truy_hon' }, KET)).toMatch(/cần ấn trên đạo hữu/);
     expect(bad({ cd: 1 })).toMatch(/cd 3–60/);

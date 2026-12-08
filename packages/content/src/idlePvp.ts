@@ -16,9 +16,6 @@ export const PVP_GEARS: readonly RefGear[] = [
 /** `PVP_PATH_SCALE[hướng][mốc cấp][mốc trang bị]`; hướng chưa khai = 1. */
 export const PVP_PATH_SCALE: Record<string, number[][]> = {
   kiem_tu: [[1.14, 1.12, 1.13], [1.15, 1.15, 1.14], [1.16, 1.13, 1.13], [1.13, 1.14, 1.13], [1.15, 1.14, 1.14], [1.15, 1.14, 1.12]],
-
-  // Hướng đặc biệt (Tuyệt Thức Kiếm Tu): khớp riêng bằng `pnpm idle:pvp --fit-special` (Kiếm tu giữ nguyên); mốc cấp < 30 bằng mốc 35 (chưa mở).
-  tuyet_thuc: [[1.23, 1.23, 1.21], [1.23, 1.23, 1.21], [1.23, 1.23, 1.21], [1.23, 1.23, 1.21], [1.22, 1.23, 1.21], [1.23, 1.21, 1.2]],
 };
 
 const anchorLc = new Map<string, number[]>();

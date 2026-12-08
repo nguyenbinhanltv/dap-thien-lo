@@ -913,9 +913,8 @@ export class HordeSim extends ActionSim {
       }
       this.leech(p, dealt);
       if (hitAny && this.shotFresh[s]) {
-        // như đòn thường của lớp cha: tích nội tại và Kiếm Ý một lần mỗi phát bắn
+        // như đòn thường của lớp cha: tích Kiếm Ý một lần mỗi phát bắn
         this.shotFresh[s] = 0;
-        this.satTick(p, 'damage');
         const r = p.build?.resource;
         if (r) this.resSet(p, p.resV + r.gainBasic, true);
       }

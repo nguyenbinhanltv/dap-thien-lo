@@ -77,8 +77,6 @@ interface Ent {
   atkMul: number;
   stanceId?: string;
   stanceUntil: number;
-  /** Nội tại tích tầng (Sát ý) hiện có. */
-  sat: number;
   /** Đoạn Thế: nhận thêm `exposedAmp` sát thương tới `exposedUntil`. */
   exposedUntil: number;
   exposedAmp: number;
@@ -161,7 +159,6 @@ export function simulateBattle(input: IdleBattleInput): IdleBattleResult {
       fired: new Set(),
       atkMul: 1,
       stanceUntil: 0,
-      sat: 0,
       exposedUntil: 0,
       exposedAmp: 0,
       ...p,
@@ -527,20 +524,6 @@ export function simulateBattle(input: IdleBattleInput): IdleBattleResult {
     }
   };
 
-  /** Nội tại tích tầng: chiêu gây sát thương +1 tầng; đủ `max` (tính từ lần trước) thì bắn đường xuyên rồi xóa tầng. */
-  const satTick = (src: Ent, kind: string): void => {
-    const ps = src.build?.passive;
-    if (!ps || !src.alive || !['damage', 'aoe', 'line', 'dash'].includes(kind)) return;
-    if (src.sat < ps.max) {
-      src.sat++;
-      return;
-    }
-    src.sat = 0;
-    ev({ t, e: 'cast', a: src.idx, s: ps.id, k: 'skill' });
-    const psv = { id: ps.id, kind: 'line', power: ps.power, cd: 0, mp: 0, lock: 0, hitAt: 0 } as IdleSkill;
-    for (const dst of targetsFor(src, ps.targets)) damage(src, dst, ps.power, src.elem, 1, psv);
-  };
-
   /** Đổi giá trị tài nguyên HUD của `src` (kẹp 0..max), ghi sự kiện `res` khi đổi; mỗi lần tích thêm làm mới hạn rụng. */
   const resSet = (src: Ent, v: number, refresh: boolean): void => {
     const r = src.build?.resource;
@@ -560,7 +543,7 @@ export function simulateBattle(input: IdleBattleInput): IdleBattleResult {
       const rs = f.skill.res;
       if (rs?.spendAll) resSet(src, 0, false);
       else if (rs?.gain) resSet(src, src.resV + rs.gain, true);
-      return satTick(src, f.skill.kind);
+      return;
     }
     if (f.special) {
       for (const dst of opponents(src)) damage(src, dst, f.special.mul, src.elem, 1);
@@ -569,7 +552,6 @@ export function simulateBattle(input: IdleBattleInput): IdleBattleResult {
     const dst = targetsFor(src, 1)[0];
     if (dst) damage(src, dst, f.basicPower ?? 1, undefined, 1);
     if (f.basicPower !== undefined && src.team === 0) {
-      satTick(src, 'damage');
       const r = src.build?.resource;
       if (r && dst) resSet(src, src.resV + r.gainBasic, true);
     }
@@ -721,7 +703,7 @@ export function simulateBattle(input: IdleBattleInput): IdleBattleResult {
     waveReached: Math.max(1, curWave + 1),
     wavesCleared,
     stats,
-    entities: input.noEvents ? [] : ents.map((e) => ({ idx: e.idx, id: e.id, team: e.team, row: e.row, hpMax: e.hpMax, ...(e.build?.path ? { path: e.build.path } : {}), ...(e.boss ? { boss: true as const } : {}), ...(e.elite ? { elite: true as const } : {}) })),
+    entities: input.noEvents ? [] : ents.map((e) => ({ idx: e.idx, id: e.id, team: e.team, row: e.row, hpMax: e.hpMax, ...(e.build?.path ? { path: e.build.path } : {}), ...(e.build?.model ? { model: e.build.model } : {}), ...(e.boss ? { boss: true as const } : {}), ...(e.elite ? { elite: true as const } : {}) })),
     events,
   };
 }

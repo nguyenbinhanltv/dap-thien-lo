@@ -2,7 +2,7 @@ import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
 import { IDLE_DATA } from './model';
-import { chestArtId, pathArtId, playerPortraitId, pvpTierArtId, realmBadgeId, skillArtId } from './TmArt';
+import { chestArtId, modelArtId, pathArtId, playerPortraitId, pvpTierArtId, realmBadgeId, skillArtId } from './TmArt';
 
 const ROOT = join(__dirname, '..', '..', '..', '..', '..');
 const sheets = JSON.parse(readFileSync(join(ROOT, 'tools', 'icons', 'tm-sheets.json'), 'utf8')) as { tm: string[]; por: string[] };
@@ -17,13 +17,18 @@ describe('TmArt: mọi id hiển thị có ô trong tấm Thủy Mặc', () => {
   it('chiêu Thủy Mặc có khóa tm_*, chiêu khác không', () => {
     expect(skillArtId('skl_van_kiem_quy_tong')).toBe('tm_skl_van_kiem_quy_tong');
     expect(skillArtId('skl_kiem_anh_bo')).toBeUndefined();
-    for (const id of sheets.tm.filter((x) => x.startsWith('tm_skl_'))) expect(skillArtId(id.slice(3))).toBe(id);
+    // ô của bộ chiêu Tuyệt Thức Quyết (gỡ 08/12) còn trong atlas đã dựng (không dựng lại nhị phân) nhưng không chiêu nào trỏ tới
+    const GONE = new Set(['tm_skl_ho_phong_hoan_vu', 'tm_skl_ngung_than_an', 'tm_skl_mai_hoa_phong_an', 'tm_skl_co_chi_tran_the']);
+    for (const id of sheets.tm.filter((x) => x.startsWith('tm_skl_'))) expect(skillArtId(id.slice(3))).toBe(GONE.has(id) ? undefined : id);
   });
   it('Hướng Tu, Đạo Vị, rương, chân dung người chơi', () => {
-    for (const p of ['kiem_tu', 'tuyet_thuc']) {
-      expect(has(pathArtId(p), 'tm')).toBe(true);
-      expect(has(playerPortraitId(p), 'por')).toBe(true);
+    expect(has(pathArtId('kiem_tu'), 'tm')).toBe(true);
+    for (const m of [undefined, 'kiem_tu', 'lam_thon']) {
+      expect(has(modelArtId(m), 'tm')).toBe(true);
+      expect(has(playerPortraitId(m), 'por')).toBe(true);
     }
+    expect(modelArtId('lam_thon')).not.toBe(modelArtId(undefined));
+    expect(playerPortraitId('lam_thon')).not.toBe(playerPortraitId('kiem_tu'));
     for (const t of ['so', 'trung', 'cao', 'dai_thanh', 'tong_su']) expect(has(pvpTierArtId(t), 'tm')).toBe(true);
     for (const n of [0, 1, 2, 3, 9]) expect(has(chestArtId(n), 'tm')).toBe(true);
   });
