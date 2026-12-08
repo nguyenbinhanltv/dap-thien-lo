@@ -9,6 +9,7 @@ import { nodeGltfLoader } from '../core/gltfTestLoader';
 import { playerPrefetchIds } from './playerSkins';
 import { SwordSocket } from './sword';
 import { BASIC_HIT, BASIC_MOVES, DIR_LOCO_CLIPS, TURN_CLIPS } from './skillClips';
+import { DIR_LOCO } from './ikpose';
 import { TripoV4Players, V4_ATK_RATE, V4_CLIP_MAP, V4_HEIGHT, V4_LIBS, V4_MODELS, basicAttackClip, basicMoveClip, clipsOf, dirLocoRefs, templateOf, v4KeyOf, warpClip } from './tripoV4';
 
 const PUBLIC_ASSETS = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../../../public/assets');
@@ -471,8 +472,15 @@ describe.skipIf(!haveAsset(V4_MODELS.lp) || !haveAsset(V4_LIBS.lp))('Kiếm tu n
     const p = view as unknown as { refSpeed: number; locoRef: Record<string, number>; scaleS: number };
     expect(p.refSpeed / p.scaleS).toBeCloseTo(clipsOf('lp').base_run!.refSpeed, 3);
     expect(p.locoRef.walk! / p.scaleS).toBeCloseTo(clipsOf('lp').base_walk!.refSpeed, 3);
-    // T3: lùi / ngang có clip riêng + tốc độ gốc riêng
-    expect(view!.hasDirLoco?.()).toBe(true);
+    // T3: lùi / ngang có clip riêng + tốc độ gốc riêng; núm `anim.dirLoco` mặc định tắt (08/12), bật thì dùng
+    expect(DIR_LOCO.on).toBe(false);
+    expect(view!.hasDirLoco?.()).toBe(false);
+    DIR_LOCO.on = true;
+    try {
+      expect(view!.hasDirLoco?.()).toBe(true);
+    } finally {
+      DIR_LOCO.on = false;
+    }
     expect(p.locoRef.back! / p.scaleS).toBeCloseTo(clipsOf('lp').move_run_back!.refSpeed, 3);
     expect(p.locoRef.strafeL! / p.scaleS).toBeCloseTo(clipsOf('lp').move_strafe_l!.refSpeed, 3);
     for (const id of Object.values(DIR_LOCO_CLIPS)) expect(names, id).toContain(id);
