@@ -866,10 +866,10 @@ export const BACK_RUN = tunables('anim.backRun', {
 
 /**
  * Chạy lùi / ngang bằng clip riêng (T3 08/12, model có `move_run_back` + `move_strafe_l/r`): bật thì sân khấu Chơi tay giữ thân nhìn mục tiêu, chân chạy theo
- * một trong bốn hướng clip; tắt thì về đường cũ (thân theo hướng chạy, `base_run` phát ngược khi lùi). Núm `anim.dirLoco` để A/B ở Diễn Võ; MẶC ĐỊNH TẮT (08/12: bộ kiểm Diễn Võ cho trượt chân kiteSD/kiteD/fight tăng, chờ người dùng xem).
+ * một trong bốn hướng clip; tắt thì về đường cũ (thân theo hướng chạy, `base_run` phát ngược khi lùi). Núm `anim.dirLoco` để A/B ở Diễn Võ; MẶC ĐỊNH BẬT (08/12, người dùng duyệt sau khi sửa trôi chân #1558).
  */
 export const DIR_LOCO = tunables('anim.dirLoco', {
-  on: { v: false as boolean, label: 'dienvo.knob.dirLoco.on' },
+  on: { v: true as boolean, label: 'dienvo.knob.dirLoco.on' },
 });
 
 /** Có phát clip chạy ngược khung này không (`was` = khung trước; `ok` = đang đi/chạy trên đất, model người chơi). */

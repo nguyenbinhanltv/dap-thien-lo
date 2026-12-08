@@ -50,6 +50,16 @@ const FALLBACK: Record<CharState, CharState | null> = {
 
 /** Dưới tốc độ này coi là đứng yên (m/s, trước scale). */
 export const MOVE_MIN = 0.3;
+/**
+ * Bước animation (giây) của một khung. `own` = giờ riêng sau khựng đòn (`HitReact.update`), `lag` = độ trễ đồng hồ trận (#C47, chỉ quái chế độ chơi tay),
+ * `hold` = đòn lớn đang chờ / chưa chạm (đi theo đồng hồ trận). `keepMover` (T3 08/12): model có ghim chân đang di chuyển thì đi GIỜ THẬT, bỏ khựng đòn:
+ * khựng đứng cả hai chân mà gốc vẫn đi theo mô phỏng (6 m/s = 10 cm mỗi khung) nên chân trụ đang ghim bị kéo quá `maxShift` rồi nhả, nhảy 10–20 cm;
+ * cùng quy ước với lần chậm `keepMover` của Biển Quái (#C53, `frameLoop`).
+ */
+export function animStep(realDt: number, own: number, lag: number | undefined, hold: boolean, keepMover: boolean): number {
+  if (lag === undefined) return keepMover ? realDt : own;
+  return hold ? Math.max(0, realDt - lag) : Math.min(own, Math.max(0, realDt - lag));
+}
 /** Từ tốc độ này (× tốc độ tham chiếu của clip chạy) chuyển đi → chạy. */
 const RUN_FROM = 0.6;
 

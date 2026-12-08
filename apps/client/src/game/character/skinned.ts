@@ -11,7 +11,7 @@ import { backRunOf, DIR_LOCO as DIR_LOCO_KNOB, FOOT_PIN, FootPin, IkRig, maskedP
 import { RagRig } from './ragdollRig';
 import type { MoveClips, MoveLibrary } from './moveLib';
 import { type SpringDef, type SpringParams, SpringBones } from './spring';
-import { baseState, type CharState, type ClipMap, clipFor, LOCO_STATES, locomotionScale, MOVE_MIN } from './states';
+import { animStep, baseState, type CharState, type ClipMap, clipFor, LOCO_STATES, locomotionScale, MOVE_MIN } from './states';
 import { releaseRenderObjects } from '../../render/renderObjectRelease';
 import { type AnimState, type BossMoveKind, type CharacterView, type ClipOpts, type LabAnimPort, type MonsterView, type PerformOpts, type SkillEvent } from './view';
 
@@ -935,7 +935,8 @@ export class SkinnedCharacter implements CharacterView {
     // chạm) đi THEO ĐỒNG HỒ TRẬN thôi (khựng trúng đòn riêng của chính con quái không làm khung chạm trễ hơn sát thương); còn lại lấy nhỏ hơn với nó.
     const own = this.hit.update(realDt);
     const lag = a.clockLag;
-    const dt = lag === undefined ? own : this.pendingMove || this.moveHeld() ? Math.max(0, realDt - lag) : Math.min(own, Math.max(0, realDt - lag));
+    // đang chạy (model có ghim chân): chân bước giờ thật, không khựng (T3, `animStep`)
+    const dt = animStep(realDt, own, lag, !!this.pendingMove || this.moveHeld(), this.footPin !== null && !a.dead && a.speed > MOVE_MIN);
     this.hitAge += realDt;
     if (this.dead && this.deathTurn.t < 1) this.deathTurn.t = Math.min(1, this.deathTurn.t + realDt / DEATH_TURN_S);
     this.inner.position.x = this.hit.shake;

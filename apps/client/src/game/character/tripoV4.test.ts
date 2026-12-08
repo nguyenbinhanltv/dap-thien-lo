@@ -461,14 +461,14 @@ describe.skipIf(!haveAsset(V4_MODELS.lp) || !haveAsset(V4_LIBS.lp))('Kiếm tu n
     const p = view as unknown as { refSpeed: number; locoRef: Record<string, number>; scaleS: number };
     expect(p.refSpeed / p.scaleS).toBeCloseTo(clipsOf('lp').base_run!.refSpeed, 3);
     expect(p.locoRef.walk! / p.scaleS).toBeCloseTo(clipsOf('lp').base_walk!.refSpeed, 3);
-    // T3: lùi / ngang có clip riêng + tốc độ gốc riêng; núm `anim.dirLoco` mặc định tắt (08/12), bật thì dùng
-    expect(DIR_LOCO.on).toBe(false);
-    expect(view!.hasDirLoco?.()).toBe(false);
-    DIR_LOCO.on = true;
+    // T3: lùi / ngang có clip riêng + tốc độ gốc riêng; núm `anim.dirLoco` mặc định BẬT (08/12 sau #1558), tắt thì về đường cũ
+    expect(DIR_LOCO.on).toBe(true);
+    expect(view!.hasDirLoco?.()).toBe(true);
+    DIR_LOCO.on = false;
     try {
-      expect(view!.hasDirLoco?.()).toBe(true);
+      expect(view!.hasDirLoco?.()).toBe(false);
     } finally {
-      DIR_LOCO.on = false;
+      DIR_LOCO.on = true;
     }
     expect(p.locoRef.back! / p.scaleS).toBeCloseTo(clipsOf('lp').move_run_back!.refSpeed, 3);
     expect(p.locoRef.strafeL! / p.scaleS).toBeCloseTo(clipsOf('lp').move_strafe_l!.refSpeed, 3);
