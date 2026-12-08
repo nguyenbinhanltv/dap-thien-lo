@@ -40,7 +40,7 @@ export function selFromQuery(search: string): DvSel | null {
 }
 
 /**
- * URL mở thẳng chế độ `f` (link chia sẻ, đổi chế độ cần tải trang) trên trang `/dienvo`. Giữ tham số không thuộc cảnh (renderer, chr, fxq, auto…); luôn `mute=1`.
+ * URL mở thẳng chế độ `f` (link chia sẻ, đổi chế độ cần tải trang) trên trang `/dienvo`. Giữ tham số không thuộc cảnh (renderer, fxq, auto…); luôn `mute=1`.
  * Soi: bỏ mọi tham số cảnh, ghi `sel`/`owner`. Phát lại: kịch bản `s` (Chơi tay → Hình nộm). Chơi tay/Biển Quái: kịch bản `s` + `play=action|horde`.
  */
 export function fieldUrl(href: string, f: DvField, s: Scenario, sel: DvSel | null): string {

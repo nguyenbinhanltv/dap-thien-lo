@@ -30,7 +30,7 @@ Trang `/dienvo` (sau `pnpm dev`; `/dienvo.html` cũng được) không có màn 
 
 - **Chế độ lúc mở** (`fieldFromQuery`): `?gm=1` → Phát lại; `play=horde` → Biển Quái; `play=action` → Chơi tay; có `field=` hoặc `sel=` → Soi; có tham số cảnh cũ (`?lab=`, `?crowd=`…) → Phát lại; còn lại Soi. Chiêu trên URL không thuộc hướng tu/cấp thì bảng về Mặc định.
 - **URL chia sẻ** (nút Chia sẻ kịch bản, `scenarioToQuery`/`shareUrl` của `scene.ts`; chỉ ghi trường khác mặc định, luôn ở trang `/dienvo` với `mute=1` (`onDvPage` đổi URL cũ `?dienvo=1|gm` về trang này), giữ `renderer`, `chr`, `fxq`, `auto`): `arena`, `skill`, `floor`, `monster`, `count`, `row`, `hostile=0|1`, `hplock=0|1`, `mech`, `play=action`, `boss=0|1`, `opp=kiem_tu|tuyet_thuc`, `ghost=0|1`, `round=1|2`; ở Soi ghi `sel`/`owner`/`field` (`fieldUrl` của `game/dienvo/field.ts`); **Chép URL kịch bản** của Bộ chỉnh thêm `sel` + `tune` (mục [Bộ chỉnh](#bộ-chỉnh-ab-xuất)). Đấu trường khác Hình nộm thì phòng tập dựng lại trận ngay khi gắn (`needsApplyOnMount`). Trình duyệt chặn clipboard thì hiện ô URL để tự chép (`ui/dienvo/share.ts`).
-- Lâm Thồn: `path=lam_thon` (nhân vật soi = model Lâm Thồn, lối chơi Kiếm tu: `dvPathOf` luôn `kiem_tu`, `dvBuild` gắn `IdleBuild.model`; URL cũ `path=tuyet_thuc` về Kiếm tu); model thường thay low-poly: `?chr=hi`; WebGL2: `?renderer=webgl2`.
+- Lâm Thồn: `path=lam_thon` (nhân vật soi = model Lâm Thồn, lối chơi Kiếm tu: `dvPathOf` luôn `kiem_tu`, `dvBuild` gắn `IdleBuild.model`; URL cũ `path=tuyet_thuc` về Kiếm tu); WebGL2: `?renderer=webgl2`.
 - **Console**: `__dienvo` (ngữ cảnh phòng tập + [API agent](#api-agent-__dienvo); bắt đầu bằng `__dienvo.help()`), `__idle` (`IdleStage`), `__action` (Chơi tay: `state()`, `report()`, `autopilot()`, `cast()`, `horde()`, `feel()`), `__idleLab`.
 
 ## Vỏ "Xưởng"
@@ -268,7 +268,7 @@ FX của địch trong game idle hiện chỉ là vạch báo `vfx.hazard` của
 
 ### Clip nhiều model (ClipLab)
 
-Soi một clip (`sel=clip:<tên>&owner=<hướng tu>`, `__dienvo.pick.clip(tên, owner)`) dựng hàng soi (`game/dienvo/clipLab.ts`, `ClipLab`, giữ trong `AnimBench.lab`): **Kiếm tu nam · Kiếm tu nữ · Lâm Thồn** đứng cách 1,2 m (khóa do `heroKeyOf` quyết: low-poly mặc định, `?chr=hi` bản thường), cùng chạy MỘT clip theo MỘT playhead.
+Soi một clip (`sel=clip:<tên>&owner=<hướng tu>`, `__dienvo.pick.clip(tên, owner)`) dựng hàng soi (`game/dienvo/clipLab.ts`, `ClipLab`, giữ trong `AnimBench.lab`): **Kiếm tu nam · Kiếm tu nữ · Lâm Thồn** đứng cách 1,2 m (khóa `m`/`f`/`lt` do `heroKeyOf` quyết, mỗi nhân vật một model), cùng chạy MỘT clip theo MỘT playhead.
 
 - **Dựng**: `HeroPlayers` riêng (cùng đường nạp với người chơi), không qua `EntityManager`; nhân vật của trận ẩn. Mỗi khung gọi `update` của model như game (máy trạng thái + lớp sau mixer chạy nguyên), còn mixer bị ép qua cổng `labAnim` (action A/B `paused` ở đúng mốc, action khác tạm tắt; LOD0). Model không có clip đứng idle, track ghi "không có clip này" (từ 08/12 ba model có cùng danh sách clip nên chỉ gặp với clip lạ).
 - **Transport**: playhead do phòng tập đẩy bằng dt (Dừng/Bước/tốc độ áp đúng cả ba); Lặp quấn trục; lúc Dừng playhead vẫn nhích một dt rất nhỏ (`LAB_PAUSE_SCALE`) vì `PropertyMixer.apply` của three chỉ ghi xương khi giá trị đổi — đứng yên hẳn thì lớp sau mixer cộng dồn lên tư thế khung trước.
