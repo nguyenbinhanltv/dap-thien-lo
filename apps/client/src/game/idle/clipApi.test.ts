@@ -21,47 +21,47 @@ describe('StageClipApi', () => {
     const t = setup();
     expect(t.play({ k: 'end', winner: 'A' })).toBe(false);
   });
-  it('vào sân (spawn) của mình → kt_enter (nữ) / enter_arena; choáng của mình → stunned_loop co theo thời gian choáng; của quái thì không', () => {
-    const t = setup('kiem_tu', 'm', (n) => !n.startsWith('kt_'));
+  it('vào sân (spawn) của mình → cue_enter (nam, nữ); choáng của mình → react_stun co theo thời gian choáng; của quái thì không', () => {
+    const t = setup('kiem_tu', 'm');
     t.play({ k: 'spawn', idx: 0 });
     t.play({ k: 'spawn', idx: 1 });
     t.play({ k: 'stun', idx: 0, sec: 0.8 });
     t.play({ k: 'stun', idx: 1, sec: 2 });
-    expect(t.calls).toEqual(['clip:enter_arena:undefined', 'clip:stunned_loop:2.0']);
+    expect(t.calls).toEqual(['clip:cue_enter:undefined', 'clip:react_stun:2.0']);
     const nu = setup('kiem_tu', 'f');
     nu.play({ k: 'spawn', idx: 0 });
-    expect(nu.calls).toEqual(['clip:kt_enter:undefined']);
+    expect(nu.calls).toEqual(['clip:cue_enter:undefined']);
     const f = setup('tuyet_thuc', 'lt');
     f.play({ k: 'spawn', idx: 0 });
     expect(f.calls).toEqual([]); // Lâm Thồn chưa phát vào sân (lỗi đã biết, để sau)
   });
-  it('thắng → kt_win (nữ có clip riêng) / victory cho mình; hòa giờ (timeout) không', () => {
+  it('thắng → cue_win cho mình (nam, nữ); hòa giờ (timeout) không', () => {
     const t = setup('kiem_tu', 'f');
     t.play({ k: 'end', winner: 'A' });
     t.play({ k: 'end', winner: 'timeout' });
     t.play({ k: 'end', winner: 'B' });
-    expect(t.calls).toEqual(['clip:kt_win:undefined']);
-    const m = setup('kiem_tu', 'm', (n) => !n.startsWith('kt_'));
+    expect(t.calls).toEqual(['clip:cue_win:undefined']);
+    const m = setup('kiem_tu', 'm');
     m.play({ k: 'end', winner: 'A' });
-    expect(m.calls).toEqual(['clip:victory:undefined']);
+    expect(m.calls).toEqual(['clip:cue_win:undefined']);
   });
-  it('tuyệt chiêu kiếm tu → kt_ult_van_kiem; tuyệt chiêu Lâm Thồn chưa phát clip (lỗi đã biết)', () => {
+  it('tuyệt chiêu kiếm tu → ult_van_kiem; tuyệt chiêu Lâm Thồn chưa phát clip (lỗi đã biết)', () => {
     const a = setup('kiem_tu');
     a.play({ k: 'cast', idx: 0, skill: 'skl_ult_x', target: 1 });
-    expect(a.calls[0]).toMatch(/^clip:kt_ult_van_kiem:/);
+    expect(a.calls[0]).toMatch(/^clip:ult_van_kiem:/);
     const b = setup('tuyet_thuc', 'lt');
     b.play({ k: 'cast', idx: 0, skill: 'skl_ult_x', target: 1 });
     expect(b.calls).toEqual([]);
   });
-  it('chiêu thường của cả Kiếm tu lẫn Lâm Thồn phát clip mượn tạm; lướt → dodge', () => {
+  it('chiêu thường của cả Kiếm tu lẫn Lâm Thồn phát clip mượn tạm; lướt → move_dodge', () => {
     const a = setup('kiem_tu');
     a.play({ k: 'cast', idx: 0, skill: 'skl_thien_kiem_hoa_hinh', target: 1 });
     a.play({ k: 'cast', idx: 0, skill: 'skl_kiem_anh_bo', target: 1 });
-    expect(a.calls.map((c) => c.split(':')[1])).toEqual(['attack_3', 'dodge']);
+    expect(a.calls.map((c) => c.split(':')[1])).toEqual(['atk_old_3', 'move_dodge']);
     const b = setup('tuyet_thuc', 'lt');
     for (const skill of ['skl_kiem_khi_tram', 'skl_mai_hoa_phong_an', 'skl_ngung_than_an', 'skl_ho_phong_hoan_vu', 'skl_phong_anh_bo'])
       b.play({ k: 'cast', idx: 0, skill, target: 1 });
-    expect(b.calls.map((c) => c.split(':')[1])).toEqual(['attack', 'attack', 'attack_2', 'attack_2', 'dodge']);
+    expect(b.calls.map((c) => c.split(':')[1])).toEqual(['atk_old_1', 'atk_old_1', 'atk_old_2', 'atk_old_2', 'move_dodge']);
   });
   it('Ải Chủ đánh nặng không kết liễu → knockdown; đòn nhẹ/kết liễu thì không', () => {
     const t = setup();
@@ -98,20 +98,20 @@ describe('castHoldSec (#C61: nhát vung Biển Quái nhường đúng độ dài
   it('Lâm Thồn: chiêu thường có clip (mượn), tuyệt chiêu 0; mọi model có clip đã chọn', () => {
     expect(castHoldSec('skl_kiem_khi_tram', 'tuyet_thuc', 'ltlp', false)).toBeGreaterThan(0.1);
     expect(castHoldSec('skl_co_chi_tran_the', 'tuyet_thuc', 'ltlp', true)).toBe(0);
-    for (const g of ['m', 'lp', 'f', 'flp'] as const) expect(castClipOf('skl_thien_kiem_hoa_hinh', 'kiem_tu', g, false), g).toMatchObject({ clip: 'attack_3' });
+    for (const g of ['m', 'lp', 'f', 'flp'] as const) expect(castClipOf('skl_thien_kiem_hoa_hinh', 'kiem_tu', g, false), g).toMatchObject({ clip: 'atk_old_3' });
   });
 });
 
 describe('G-nhịp: clip Tripo riêng P1 phát ở nhịp ~1 (khung trúng clip = khung trúng mô phỏng)', () => {
   const P1: Array<[string, string, boolean]> = [
-    ['skl_kiem_khi_tram', 'kt_kiem_khi_tram', false],
-    ['skl_thien_kiem_vu', 'kt_thien_kiem_vu', false],
-    ['skl_phi_kiem_truy_hon', 'kt_phi_kiem_truy_hon', false],
-    ['skl_hoanh_kiem_pha_mach', 'kt_hoanh_kiem', false],
-    ['skl_loi_dinh_nhat_kiem', 'kt_loi_dinh', false],
-    ['skl_tran_kiem_tram', 'kt_kiem_khi_tram', false],
-    ['skl_tran_kiem_vu', 'kt_thien_kiem_vu', false],
-    ['skl_van_kiem_quy_tong', 'kt_ult_van_kiem', true],
+    ['skl_kiem_khi_tram', 'skill_kiem_khi_tram', false],
+    ['skl_thien_kiem_vu', 'skill_thien_kiem_vu', false],
+    ['skl_phi_kiem_truy_hon', 'skill_phi_kiem_truy_hon', false],
+    ['skl_hoanh_kiem_pha_mach', 'skill_hoanh_kiem', false],
+    ['skl_loi_dinh_nhat_kiem', 'skill_loi_dinh', false],
+    ['skl_tran_kiem_tram', 'skill_kiem_khi_tram', false],
+    ['skl_tran_kiem_vu', 'skill_thien_kiem_vu', false],
+    ['skl_van_kiem_quy_tong', 'ult_van_kiem', true],
   ];
   it('mọi model Kiếm tu: clip riêng, rate = 1,00 ± 0,05', () => {
     for (const g of ['m', 'lp', 'f', 'flp'] as const)
@@ -127,11 +127,11 @@ describe('G-nhịp: clip Tripo riêng P1 phát ở nhịp ~1 (khung trúng clip 
     expect(castHitSec('skl_kiem_khi_tram')).toBe(0.28);
     expect(castHitSec('skl_van_kiem_quy_tong')).toBe(0.75);
   });
-  it('Lâm Thồn thiếu clip riêng: lùi clip mượn `attack` (fellBack)', () => {
+  it('Lâm Thồn thiếu clip riêng: lùi clip mượn `atk_old_1` (fellBack)', () => {
     for (const g of ['lt', 'ltlp'] as const)
       for (const [skill, , ult] of P1) {
         if (ult) continue;
-        expect(castClipOf(skill, 'tuyet_thuc', g, false), `${g}:${skill}`).toMatchObject({ clip: 'attack', fellBack: true });
+        expect(castClipOf(skill, 'tuyet_thuc', g, false), `${g}:${skill}`).toMatchObject({ clip: 'atk_old_1', fellBack: true });
       }
   });
 });

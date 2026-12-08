@@ -116,11 +116,11 @@ const PERFORM_CANCEL = 0.1;
 /** Tốc độ (1/giây) thân dưới chuyển giữa theo pose (đứng yên) và theo clip chạy. */
 const STILL_RATE = 7;
 /**
- * Clip một lần của người chơi (chiêu kt, tuyệt chiêu, vào sân, thắng, trúng đòn) chồng theo PHẦN THÂN lên nền (#C58): thân trên theo clip,
+ * Clip một lần của người chơi (chiêu, tuyệt chiêu, vào sân, thắng, trúng đòn) chồng theo PHẦN THÂN lên nền (#C58): thân trên theo clip,
  * thân dưới theo clip khi đứng yên và theo clip chạy khi đang đi (`still`, như động tác chiêu). Trước đây clip phát toàn thân, thay hẳn nền:
  * chạy mà ra chiêu thì chân đứng hình trong tư thế ra chiêu, thân trượt 6 m/s suốt 0,3–2,8 s.
  * Trúng đòn lúc đang chạy: chỉ thân trên, ngắn (`HIT_LAYER_SEC`), không phát lại khi đang giật; đứng yên thì toàn thân nhưng cắt ngắn
- * (`HIT_STILL_SEC`: clip `hit_light` Tripo dài 2 s) và không phát lại trong `HIT_REARM` giây.
+ * (`HIT_STILL_SEC`: clip `react_hit` Tripo dài 2 s) và không phát lại trong `HIT_REARM` giây.
  */
 const HIT_LAYER_SEC = 0.38;
 const HIT_LAYER_RATE = 1.4;
@@ -749,19 +749,19 @@ export class SkinnedCharacter implements CharacterView {
     }
   }
 
-  /** Bị hất ngã rồi đứng dậy (K-3 `knockdown` → `getup`). Thiếu clip thì bỏ qua. */
+  /** Bị hất ngã rồi đứng dậy (K-3 `knockdown` → `getup`, nhân vật v4 `react_knockdown` → `react_getup`). Thiếu clip thì bỏ qua. */
   knockdown(): void {
     if (this.dead) return;
     if (ANIM_FX.ragdoll && this.lodLevel === 0) this.ragOf()?.down(this.root.rotation.y, this.lastHitDir.dx, this.lastHitDir.dz);
-    // Clip ngã/đứng dậy: bộ K-3 (`knockdown`/`getup`) hoặc UAL gốc của quái hình người Mannequin (`Hit_Knockback`/`LayToIdle`).
-    const down = this.clips.has('knockdown') ? 'knockdown' : this.clips.has('Hit_Knockback') ? 'Hit_Knockback' : null;
+    // Clip ngã/đứng dậy: nhân vật v4 Tripo (`react_knockdown`/`react_getup`), bộ K-3 (`knockdown`/`getup`) hoặc UAL gốc của quái hình người Mannequin
+    // (`Hit_Knockback`/`LayToIdle`).
+    const down = ['react_knockdown', 'knockdown', 'Hit_Knockback'].find((n) => this.clips.has(n)) ?? null;
     if (!down) return;
     this.stopPerform();
     this.stopLayer();
     this.pendingPerform = null;
     // Ngã chỉ là hình: ngã + nằm + đứng dậy gói trong KNOCK_TOTAL_S (cả hai clip phát cùng tốc độ), hủy khi server báo di chuyển/ra chiêu.
-    // Thư viện Tripo (nữ, Lâm Thồn, không có bộ kt_*) chỉ có `get_up` (có gạch).
-    const up = this.clips.has('getup') ? 'getup' : this.clips.has('get_up') ? 'get_up' : down === 'Hit_Knockback' && this.clips.has('LayToIdle') ? 'LayToIdle' : undefined;
+    const up = ['react_getup', 'getup'].find((n) => this.clips.has(n)) ?? (down === 'Hit_Knockback' && this.clips.has('LayToIdle') ? 'LayToIdle' : undefined);
     const rate = knockRate(this.clips.get(down)?.duration ?? 0, up ? (this.clips.get(up)?.duration ?? 0) : 0, up ? KNOCK_LIE : 0);
     this.playShot('hit', down, rate, undefined, up, true);
     if (this.shot) {
@@ -1021,7 +1021,8 @@ export class SkinnedCharacter implements CharacterView {
           this.current.timeScale =
             (this.backRun ? -1 : 1) *
             Math.min(want === 'walk' || want === 'run' ? this.maxLoco : 2.2, locomotionScale(a.speed, this.locoRef[want] ?? this.refSpeed));
-        else if (want === 'combatIdle' && clipFor('combatIdle', this.map, this.hasClip) === this.map.idle)
+        // thủ thế lùi về clip đứng (asset thiếu clip thủ thế): phát nhanh hơn. Không áp khi chính đứng nghỉ dùng clip thủ thế (v4 chưa có `base_idle`).
+        else if (want === 'combatIdle' && this.map.combatIdle !== this.map.idle && clipFor('combatIdle', this.map, this.hasClip) === this.map.idle)
           this.current.timeScale = COMBAT_IDLE_RATE * (this.rates.idle ?? 1);
         else this.current.timeScale = this.rates[want] ?? 1;
       }

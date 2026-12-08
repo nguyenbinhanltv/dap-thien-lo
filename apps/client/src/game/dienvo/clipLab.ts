@@ -89,7 +89,7 @@ interface Slot<K extends string> {
   port: LabAnimPort | null;
   a: Bound | null;
   b: Bound | null;
-  /** Tên clip A/B đã thử gắn ('' = chưa); model không có clip (Lâm Thồn không có `kt_*`) thì `a`/`b` null: game tự diễn idle. */
+  /** Tên clip A/B đã thử gắn ('' = chưa); model không có clip (Lâm Thồn không có clip riêng Kiếm tu) thì `a`/`b` null: game tự diễn idle. */
   aKey: string;
   bKey: string;
   muted: Set<THREE.AnimationAction>;
@@ -628,7 +628,7 @@ export class ClipLab<K extends string = LabModel> {
 }
 
 /** Clip mẫu của bước kiểm (có khung trúng trong dữ liệu ở cả ba model). */
-export const CHECK_CLIP = 'attack';
+export const CHECK_CLIP = 'atk_old_1';
 
 /**
  * Bước "Clip ba model" của Kiểm toàn bộ: Soi clip mẫu, hiện cả ba model, chờ nạp (tối đa ~20 s), tua tới mốc trúng đầu → mọi model đứng đúng
@@ -651,7 +651,7 @@ export async function labCheck(lab: ClipLab, o: { select(clip: string): Promise<
 }
 
 /** Clip chạy của bản đủ (DV2-6a): mốc chạm đất suy từ xương chân phải có ở cả ba model. */
-export const FEET_CLIP = 'run';
+export const FEET_CLIP = 'base_run';
 /** Số mốc chạm đất (suy) tối thiểu mỗi model trên một vòng clip chạy. */
 export const FEET_MIN = 2;
 

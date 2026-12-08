@@ -43,7 +43,7 @@ export class AnimBench {
 
   constructor(private readonly eng: Game) {}
 
-  // ---- DV2-2a: trình phát clip nhiều model (Soi clip; clipLab.ts). Cho agent: `__dienvo.anim.pickClip('run')`, `.models('all')`, `.seekMark('hit')`… ----
+  // ---- DV2-2a: trình phát clip nhiều model (Soi clip; clipLab.ts). Cho agent: `__dienvo.anim.pickClip('base_run')`, `.models('all')`, `.seekMark('hit')`… ----
 
   /** Hàng soi ba model (dựng lười; viewer bật khi Soi một clip). */
   get lab(): ClipLab {

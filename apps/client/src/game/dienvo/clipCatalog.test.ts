@@ -27,38 +27,42 @@ describe('danh mục clip (dữ liệu)', () => {
     }
   });
 
-  it('vai trò khớp đường game: Kiếm tu nam đứng nghỉ bằng kt_idle (idle chung không phát), Lâm Thồn bằng idle; đòn thường kt_atk_* (Lâm Thồn attack*)', () => {
+  it('vai trò khớp đường game: đứng nghỉ = thế thủ base_guard (08/12 bỏ idle/kt_idle); đòn thường atk_* (Lâm Thồn atk_old_*)', () => {
     const m = by('m');
     const lt = by('lt');
-    expect(m.get('kt_idle')).toMatchObject({ cat: 'base', src: 'tripo_own', unused: false });
-    expect(m.get('idle')).toMatchObject({ cat: 'base', unused: true });
-    expect(lt.get('idle')).toMatchObject({ cat: 'base', unused: false });
-    for (const c of ['kt_atk_1', 'kt_atk_2', 'kt_atk_3']) {
+    for (const x of [m, lt, by('f')]) {
+      expect(x.get('base_guard')).toMatchObject({ cat: 'base', unused: false });
+      for (const c of ['idle', 'kt_idle', 'base_idle']) expect(x.get(c), c).toBeUndefined();
+    }
+    expect(m.get('base_walk')).toMatchObject({ cat: 'base', src: 'tripo' });
+    expect(m.get('base_run')).toMatchObject({ cat: 'base', src: 'tripo', unused: false });
+    for (const c of ['atk_1', 'atk_2', 'atk_3']) {
       expect(m.get(c), c).toMatchObject({ cat: 'basic', src: 'tripo_own', unused: false });
       expect(m.get(c)!.uses.some((u) => u.k === 'basic'), c).toBe(true);
       expect(lt.get(c), c).toBeUndefined();
     }
     // Kiếm tu: clip đòn chung chỉ còn chiêu mượn tạm, vẫn ở nhóm Đòn thường; Lâm Thồn vẫn đánh thường bằng chúng
-    for (const c of ['attack', 'attack_2', 'attack_3']) {
+    for (const c of ['atk_old_1', 'atk_old_2', 'atk_old_3']) {
       expect(m.get(c), c).toMatchObject({ cat: 'basic' });
       expect(lt.get(c), c).toMatchObject({ cat: 'basic', unused: false });
       expect(lt.get(c)!.uses.some((u) => u.k === 'basic'), c).toBe(true);
     }
-    // tuyệt chiêu Kiếm tu = clip riêng; `ult_kiem` chung không còn phát trên model có clip riêng
-    expect(m.get('kt_ult_van_kiem')).toMatchObject({ cat: 'ult', src: 'tripo_own', unused: false });
-    expect(m.get('ult_kiem')).toMatchObject({ cat: 'ult', unused: true });
+    // tuyệt chiêu Kiếm tu = clip riêng; `ult_old` chung không còn phát trên model có clip riêng
+    expect(m.get('ult_van_kiem')).toMatchObject({ cat: 'ult', src: 'tripo_own', unused: false });
+    expect(m.get('ult_old')).toMatchObject({ cat: 'ult', unused: true });
     // chiêu có clip riêng: nhóm Chiêu, KHÔNG ghi "mượn tạm"
-    for (const c of ['kt_kiem_khi_tram', 'kt_thien_kiem_vu', 'kt_phi_kiem_truy_hon', 'kt_hoanh_kiem', 'kt_loi_dinh']) {
+    for (const c of ['skill_kiem_khi_tram', 'skill_thien_kiem_vu', 'skill_phi_kiem_truy_hon', 'skill_hoanh_kiem', 'skill_loi_dinh']) {
       expect(m.get(c), c).toMatchObject({ cat: 'skill', unused: false });
       expect(m.get(c)!.uses.some((u) => u.borrow), c).toBe(false);
     }
-    expect(m.get('dodge')).toMatchObject({ cat: 'react', unused: false });
-    for (const c of ['enter_arena', 'victory', 'stunned_loop', 'knockdown', 'get_up']) expect(m.get(c), c).toMatchObject({ unused: false });
+    expect(m.get('move_dodge')).toMatchObject({ cat: 'react', unused: false });
+    for (const c of ['cue_enter', 'cue_win', 'react_stun', 'react_knockdown', 'react_getup']) expect(m.get(c), c).toMatchObject({ unused: false });
+    expect(m.get('cue_enter')).toMatchObject({ cat: 'stage', src: 'tripo' });
   });
 
-  it('chiêu chưa có clip riêng: chỗ dùng ghi "mượn tạm", clip vẫn ở nhóm vai chính (attack ở Đòn thường)', () => {
+  it('chiêu chưa có clip riêng: chỗ dùng ghi "mượn tạm", clip vẫn ở nhóm vai chính (atk_old_1 ở Đòn thường)', () => {
     for (const g of LAB_MODELS) {
-      const e = by(g).get('attack')!;
+      const e = by(g).get('atk_old_1')!;
       const borrowed = e.uses.filter((u) => u.borrow);
       expect(borrowed.length, g).toBeGreaterThan(0);
       expect(borrowed.every((u) => u.k === 'skill'), g).toBe(true);
@@ -67,33 +71,33 @@ describe('danh mục clip (dữ liệu)', () => {
     }
   });
 
-  it('Kiếm tu nữ: clip Tripo riêng kt_* thay clip chung cùng vai (vào sân kt_enter, thắng kt_win, trúng đòn kt_hit_l, chết kt_death)', () => {
+  it('Kiếm tu nữ: clip Tripo riêng mang CÙNG TÊN clip chung cùng vai (base_walk, base_guard, cue_enter, cue_win, react_hit, react_death)', () => {
     const f = by('f');
-    expect(f.get('kt_enter')).toMatchObject({ src: 'tripo_own', cat: 'stage', unused: false });
-    expect(f.get('kt_win')).toMatchObject({ src: 'tripo_own', cat: 'stage', unused: false });
-    expect(f.get('kt_idle_combat')).toMatchObject({ cat: 'base', unused: false });
-    expect(f.get('kt_hit_l')).toMatchObject({ unused: false });
-    expect(f.get('kt_death')).toMatchObject({ unused: false });
-    expect(f.get('enter_arena')).toMatchObject({ cat: 'stage', unused: true });
-    expect(f.get('victory')).toMatchObject({ cat: 'stage', unused: true });
+    expect(f.get('cue_enter')).toMatchObject({ src: 'tripo_own', cat: 'stage', unused: false });
+    expect(f.get('cue_win')).toMatchObject({ src: 'tripo_own', cat: 'stage', unused: false });
+    expect(f.get('base_guard')).toMatchObject({ src: 'tripo_own', cat: 'base', unused: false });
+    expect(f.get('base_walk')).toMatchObject({ src: 'tripo_own', cat: 'base' });
+    expect(f.get('react_hit')).toMatchObject({ src: 'tripo_own', cat: 'react', unused: false });
+    expect(f.get('react_death')).toMatchObject({ src: 'tripo_own', cat: 'react', unused: false });
+    expect(f.get('base_run')).toMatchObject({ src: 'tripo', cat: 'base' });
   });
 
-  it('clip Tripo game không phát vẫn vào đúng nhóm theo tên (Lâm Thồn: ult_kiem / ult_co_chi ở Tuyệt chiêu, enter_arena ở Vào sân)', () => {
+  it('clip Tripo game không phát vẫn vào đúng nhóm theo tên (Lâm Thồn: ult_old / ult_co_chi ở Tuyệt chiêu, cue_enter ở Vào sân)', () => {
     const lt = by('lt');
-    expect(lt.get('ult_kiem')).toMatchObject({ cat: 'ult', unused: true });
+    expect(lt.get('ult_old')).toMatchObject({ cat: 'ult', unused: true });
     expect(lt.get('ult_co_chi')).toMatchObject({ cat: 'ult', src: 'tripo_own', unused: true });
-    expect(lt.get('enter_arena')).toMatchObject({ cat: 'stage', unused: true });
+    expect(lt.get('cue_enter')).toMatchObject({ cat: 'stage', unused: true });
   });
 
   it('chủ mục ↔ model, danh mục sống dùng tên thật', () => {
     for (const g of LAB_MODELS) expect(modelOfOwner(CLIP_OWNER[g])).toBe(g);
     expect(modelOfOwner(undefined)).toBe('m');
     const live = liveCatalog('lt', [
-      { name: 'idle', dur: 9 },
+      { name: 'base_guard', dur: 9 },
       { name: 'clip_la', dur: 1 },
     ]);
-    expect(live.map((e) => e.name).sort()).toEqual(['clip_la', 'idle']);
-    expect(live.find((e) => e.name === 'idle')!.dur).toBe(9);
+    expect(live.map((e) => e.name).sort()).toEqual(['base_guard', 'clip_la']);
+    expect(live.find((e) => e.name === 'base_guard')!.dur).toBe(9);
     expect(live.find((e) => e.name === 'clip_la')).toMatchObject({ unused: true, cat: 'base' });
   });
 });

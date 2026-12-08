@@ -19,6 +19,7 @@ import type { AnimBench } from './anim';
 import { LINEUP_GAP, modelOfPath, type LabModel } from './clipLab';
 import { MON_G, MonBench, frameBox, gameCamDist, gameCamPose, gameProbe, monDef, soiFrameFov, type GameCam, type MonG } from './monLab';
 import { clipsOf, v4KeyOf } from '../character/tripoV4';
+import { BASE_GUARD, BASE_IDLE } from '../character/skillClips';
 import type { ClipMark } from './clipMarks';
 import type { DvCamera } from './camera';
 import type { DvFxBench } from './fxbench';
@@ -208,7 +209,8 @@ async function ownerOfSkill(skill: string, owner: string | undefined): Promise<D
 }
 
 /**
- * Mẫu Soi của mỗi loại đối tượng (Kiểm toàn bộ, `pnpm shots dienvo`), đều là mục có trong Thư viện: chiêu đầu của Kiếm tu, clip idle của Kiếm tu,
+ * Mẫu Soi của mỗi loại đối tượng (Kiểm toàn bộ, `pnpm shots dienvo`), đều là mục có trong Thư viện: chiêu đầu của Kiếm tu, clip đứng của Kiếm tu
+ * (`base_idle`, chưa có thì thế thủ `base_guard`),
  * Sói Xám, Ải Chủ đầu tiên, bản vẽ trang bị đầu tiên (chưa hiện được: ghi chú "sắp có").
  */
 export async function soiSample(k: DvKind, clips: readonly string[] = clipNamesOf('kiem_tu').map((c) => c.name)): Promise<DvSel> {
@@ -216,7 +218,7 @@ export async function soiSample(k: DvKind, clips: readonly string[] = clipNamesO
     case 'skill':
       return { kind: k, id: (await skillIds('kiem_tu', SOI_LEVEL))[0] ?? '', owner: 'kiem_tu' };
     case 'clip':
-      return { kind: k, id: clips.find((c) => c === 'idle') ?? clips.find((c) => /^idle/i.test(c)) ?? clips.find((c) => /idle/i.test(c)) ?? clips[0] ?? 'idle', owner: 'kiem_tu' };
+      return { kind: k, id: [BASE_IDLE, BASE_GUARD].find((c) => clips.includes(c)) ?? clips[0] ?? BASE_GUARD, owner: 'kiem_tu' };
     case 'monster':
       return { kind: k, id: 'mon_soi_xam' };
     case 'boss': {

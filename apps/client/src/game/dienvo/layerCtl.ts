@@ -194,7 +194,7 @@ export const LAYER_WAIT_FRAMES = 2;
 /** Lớp coi là đang áp (bước kiểm chỉ tắt thử lớp đang áp). */
 export const LAYER_ACTIVE_W = 0.02;
 /** Clip của bước kiểm (chạy tại chỗ: chân clip lùi về sau nên khóa chân trụ ghim được). */
-export const LAYER_CHECK_CLIP = 'run';
+export const LAYER_CHECK_CLIP = 'base_run';
 
 export interface LayerCheckOpts {
   sleep(ms: number): Promise<void>;

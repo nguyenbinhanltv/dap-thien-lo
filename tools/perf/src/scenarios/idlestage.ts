@@ -91,7 +91,7 @@ function frameStat(pg: Page): Promise<FrameStat> {
 export default {
   name: 'idlestage',
   desc: 'Sân khấu trận idle: ảnh theo mốc (đợt mới, cận cảnh, định kỳ) + draw call/tam giác',
-  usage: '[--mode replay|action] [--server 1] [--sync 1] [--syncstop 0.25,0.5|none] [--impacts json] [--every 4] [--gender m|f] [--alias 1] [--zoom 0.5,1,1.3] [--playclip victory|dodge|ult_kiem] [--burst N] [--perf 1] [--boss 1] [--windup N] [--secs 40] [--speed 1|2|4] [--query style=goc|thuymac (mặc định thuymac)] [--view 720p|1080p|390|360]',
+  usage: '[--mode replay|action] [--server 1] [--sync 1] [--syncstop 0.25,0.5|none] [--impacts json] [--every 4] [--gender m|f] [--alias 1] [--zoom 0.5,1,1.3] [--playclip cue_win|move_dodge|ult_van_kiem] [--burst N] [--perf 1] [--boss 1] [--windup N] [--secs 40] [--speed 1|2|4] [--query style=goc|thuymac (mặc định thuymac)] [--view 720p|1080p|390|360]',
   async run(r) {
     const view = opt('--view', '720p');
     const [w, h] = view === '1080p' ? [1920, 1080] : view === '390' ? [390, 844] : view === '360' ? [360, 800] : [1280, 720];

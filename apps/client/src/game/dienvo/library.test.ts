@@ -187,20 +187,20 @@ describe('Thư viện: cây nhiều cấp', () => {
     // nhóm con mở nhưng nút cha gập: vẫn ẩn
     expect(libRows(lib.char, '', new Set([sub.key]), [], []).some((r) => r.t === 'i')).toBe(false);
   });
-  it('tìm xuyên cấp: nhánh khớp tự mở, nhãn tổ tiên cũng khớp ("lam thon attack")', () => {
-    const rows = libRows(lib.char, 'lam thon attack', new Set(), [], []);
+  it('tìm xuyên cấp: nhánh khớp tự mở, nhãn tổ tiên cũng khớp ("lam thon atk_old")', () => {
+    const rows = libRows(lib.char, 'lam thon atk_old', new Set(), [], []);
     const items = rows.filter((r) => r.t === 'i');
     expect(items.length).toBeGreaterThan(0);
-    expect(items.every((r) => r.t === 'i' && r.it.owner === CLIP_OWNER.lt && r.it.id.startsWith('attack'))).toBe(true);
+    expect(items.every((r) => r.t === 'i' && r.it.owner === CLIP_OWNER.lt && r.it.id.startsWith('atk_old'))).toBe(true);
     expect(rows.filter((r) => r.t === 'g').every((r) => r.t === 'g' && r.open)).toBe(true);
     expect(rows[0]).toMatchObject({ t: 'g', depth: 0, g: { key: lt }, n: items.length });
     // từ khóa chỉ có ở clip: mọi nút nhân vật có clip đó đều hiện
-    const all = libRows(lib.char, 'ult_kiem', new Set(), [], []);
+    const all = libRows(lib.char, 'ult_old', new Set(), [], []);
     expect(new Set(all.filter((r) => r.t === 'g' && r.depth === 0).map((r) => r.g.key)).size).toBe(LAB_MODELS.length);
     expect(libRows(lib.char, 'zzzqqq', new Set(), [], [])).toEqual([]);
   });
   it('groupPath: đường nhóm tổ tiên của mục; ★ nhận cả clip ở cấp sâu', () => {
-    const it = findItem(lib, 'clip', 'attack', CLIP_OWNER.lt)!;
+    const it = findItem(lib, 'clip', 'atk_old_1', CLIP_OWNER.lt)!;
     expect(groupPath(lib.char, it.key)).toEqual([lt, `char:${CLIP_OWNER.lt}:basic`]);
     expect(groupPath(lib.char, 'clip:khong_co:x')).toEqual([]);
     const rows = libRows(lib.char, '', new Set([FAV_G]), [libFavKey(it)], []);
@@ -213,7 +213,7 @@ describe('Thư viện: cây nhiều cấp', () => {
     expect(s.has(lt)).toBe(false);
     expect(s.has(OPEN_TREE_MARK) && s.has(FAV_G) && s.has('char:chars')).toBe(true);
     for (const g of lib.char.find((x) => x.key === nam)!.groups!) expect(s.has(g.key)).toBe(true);
-    const s2 = loadOpen(lib, { kind: 'clip', id: 'idle', owner: CLIP_OWNER.lt }, empty);
+    const s2 = loadOpen(lib, { kind: 'clip', id: 'base_guard', owner: CLIP_OWNER.lt }, empty);
     expect([s2.has(nam), s2.has(lt)]).toEqual([false, true]);
     expect(charNodeOf({ kind: 'char', id: 'tuyet_thuc' })).toBe(lt);
     expect(charNodeOf({ kind: 'char', id: 'kiem_tu' })).toBe(nam);
@@ -278,8 +278,11 @@ describe('Thư viện: chọn', () => {
   });
   it('nhớ lựa chọn: lưu/đọc lại; mục không còn hoặc dữ liệu hỏng = null', () => {
     const s = mem();
-    saveSel({ kind: 'clip', id: 'idle', owner: 'kiem_tu' }, s);
-    expect(loadSel(lib, s)).toEqual({ kind: 'clip', id: 'idle', owner: 'kiem_tu' });
+    saveSel({ kind: 'clip', id: 'base_guard', owner: 'kiem_tu' }, s);
+    expect(loadSel(lib, s)).toEqual({ kind: 'clip', id: 'base_guard', owner: 'kiem_tu' });
+    // tên clip cũ (trước 08/12) không còn trong Thư viện: lựa chọn đã lưu bỏ (null), Diễn Võ mở mẫu mặc định
+    saveSel({ kind: 'clip', id: 'idle_combat', owner: 'kiem_tu' }, s);
+    expect(loadSel(lib, s)).toBeNull();
     saveSel({ kind: 'monster', id: 'khong_co' }, s);
     expect(loadSel(lib, s)).toBeNull();
     s.setItem('dtl.dienvo.sel', '{bad');
@@ -288,6 +291,6 @@ describe('Thư viện: chọn', () => {
     dvSelection.set({ kind: 'monster', id: 'mon_soi_xam' });
     expect(JSON.parse(s.m.get('dtl.dienvo.sel')!)).toEqual({ kind: 'monster', id: 'mon_soi_xam' });
     drop();
-    expect(selKey({ kind: 'clip', id: 'idle', owner: 'kiem_tu' })).toBe('clip:kiem_tu:idle');
+    expect(selKey({ kind: 'clip', id: 'base_guard', owner: 'kiem_tu' })).toBe('clip:kiem_tu:base_guard');
   });
 });

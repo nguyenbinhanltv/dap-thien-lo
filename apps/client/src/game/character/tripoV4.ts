@@ -1,10 +1,10 @@
 // Nhân vật v4 (Tripo, `?chr=v4`): hai model Tripo 78 xương do người dùng sinh (nam `chr_v4_nam`, nữ `chr_v4_nu`) + thư viện clip chung `anim_tripo_v4`.
 // Dựng bằng cùng bộ máy với người chơi dạng `SkinnedPlayer` (clip nền theo `ClipMap`, kiếm lưng/tay, vệt kiếm). MỌI animation là clip Tripo (07/12: đã gỡ
 // pose IK `pose_*`, bộ kt `?animx` và dữ liệu packages/content/data/poses):
-//  - clip nền (đứng, thủ thế, đi, chạy, trúng đòn, chết, lướt) từ thư viện Tripo; clip riêng của model (Kiếm tu nữ `kt_*`, nam low-poly `kt_idle`) thay
-//    clip chung cùng vai khi thư viện có (`OWN_STATE_CLIPS`);
-//  - ba đòn thường (`perform('phi_kiem' | '_2' | '_3')`) là clip Tripo riêng Kiếm tu `kt_atk_1..3` (nhịp 1); model thiếu (Lâm Thồn) dùng `attack*` đã
-//    cắt + đổi nhịp cho khung trúng rơi đúng `hitAt`;
+//  - clip nền (đứng, thủ thế, đi, chạy, trúng đòn, chết, lướt) từ thư viện Tripo, tên `<nhóm>_<tên>` (08/12); clip riêng của model (Kiếm tu nữ) mang
+//    cùng tên với clip chung cùng vai nên thư viện của model đã chọn sẵn; đứng nghỉ = `base_idle` nếu có, không thì thế thủ `base_guard`;
+//  - ba đòn thường (`perform('phi_kiem' | '_2' | '_3')`) là clip Tripo riêng Kiếm tu `atk_1..3` (nhịp 1); model thiếu (Lâm Thồn) dùng `atk_old_*`
+//    đã cắt + đổi nhịp cho khung trúng rơi đúng `hitAt`;
 //  - chiêu, tuyệt chiêu, lướt, vào sân, thắng phát qua `playClip` (sân khấu: `idle/clipApi.ts`; bảng clip + clip mượn tạm: `skillClips.ts`);
 //  - một trang phục duy nhất mỗi giới (từ 01/12): không có bộ khác, tủ đồ hay nhuộm.
 // Quy trình đưa clip mới vào: docs/handbook/chr-v4.md.
@@ -18,7 +18,7 @@ import { FLAGS } from '../../base/flags';
 import { logger } from '../../base/log';
 import { IkRig } from './ikpose';
 import { type MoveClips, type MoveLibrary, moveOfClip } from './moveLib';
-import { BASIC_FALLBACK, BASIC_HIT, BASIC_MOVES, OWN_STATE_CLIPS } from './skillClips';
+import { BASE_GUARD, BASE_IDLE, BASIC_FALLBACK, BASIC_HIT, BASIC_MOVES, DASH_CLIP } from './skillClips';
 import { KT_OVERLAP, LT_OVERLAP, OverlapSecondary } from './overlap';
 import { type BodyOffset, ANIM_BODY, ANIM_CHEST, chestAim, KT_LUNGE, lungeBody, runBody, runLean, RUN_LEAN_BONES } from './ktBody';
 import { ANIM_LAYERS, type LayerRead, putLayer } from './animLayers';
@@ -70,6 +70,8 @@ interface ClipMeta {
   refSpeed: number;
   steps?: number;
   hitAt?: number;
+  /** Clip Tripo riêng của model (sinh cho đúng nhân vật này), không phải clip chung retarget từ rig v4 nam cũ. */
+  own?: boolean;
 }
 const CLIPS_BY = { m: CLIP_INFO.clips.nam, f: CLIP_INFO.clips.nu, lt: CLIP_INFO.clips.lt, lp: CLIP_INFO.clips.lp, ltlp: CLIP_INFO.clips.ltlp, flp: CLIP_INFO.clips.nulp } as unknown as Record<V4Key, Record<string, ClipMeta>>;
 /** Số đo clip theo giới (hitAt, refSpeed, số bước chân). */
@@ -77,18 +79,18 @@ export const clipsOf = (g: V4Key): Record<string, ClipMeta> => CLIPS_BY[g];
 export const CLIPS = CLIPS_BY.m;
 
 /**
- * Trạng thái nền → clip Tripo chung (model có clip riêng cùng vai thì `OWN_STATE_CLIPS` thay). Nhảy/bay/thiền/niệm chú không có clip Tripo (game idle
- * không vào các trạng thái đó): lùi về đứng / thủ thế (`states.ts` FALLBACK).
+ * Trạng thái nền → clip Tripo (tên chung của mọi thư viện; clip riêng của model mang cùng tên). Đứng nghỉ `base_idle` chưa có clip (08/12): `clipMapOf`
+ * lùi về thế thủ. Nhảy/bay/thiền/niệm chú không có clip Tripo (game idle không vào các trạng thái đó): lùi về đứng / thủ thế (`states.ts` FALLBACK).
  */
 export const V4_CLIP_MAP: ClipMap = {
-  idle: 'idle',
-  combatIdle: 'idle_combat',
-  walk: 'walk',
-  run: 'run',
-  hit: 'hit_light',
-  death: 'death',
-  dash: 'dodge',
-  attack: 'attack',
+  idle: BASE_IDLE,
+  combatIdle: BASE_GUARD,
+  walk: 'base_walk',
+  run: 'base_run',
+  hit: 'react_hit',
+  death: 'react_death',
+  dash: DASH_CLIP,
+  attack: 'atk_old_1',
 };
 
 /**
@@ -176,8 +178,8 @@ interface Template {
 }
 
 /**
- * Clip đòn thường (động tác `perform`) của một id trong `BASIC_MOVES`: clip Tripo riêng `kt_atk_*` (soạn ở nhịp thật, khung trúng ≈ `BASIC_HIT` ở nhịp 1)
- * phát NGUYÊN clip ở nhịp 1; model thiếu clip riêng (Lâm Thồn) lùi clip chung `attack*` (`BASIC_FALLBACK`) cắt + phát nhanh `V4_ATK_RATE` để khung
+ * Clip đòn thường (động tác `perform`) của một id trong `BASIC_MOVES`: clip Tripo riêng `atk_*` (soạn ở nhịp thật, khung trúng ≈ `BASIC_HIT` ở nhịp 1)
+ * phát NGUYÊN clip ở nhịp 1; model thiếu clip riêng (Lâm Thồn) lùi clip đòn cũ `atk_old_*` (`BASIC_FALLBACK`) cắt + phát nhanh `V4_ATK_RATE` để khung
  * trúng rơi đúng `BASIC_HIT`. Trả clip nguồn đã chọn (`src`) để test/Diễn Võ biết đường nào được dùng.
  */
 export function basicMoveClip(
@@ -200,7 +202,7 @@ export function basicMoveClip(
   return { clip: basicAttackClip(src, `move_${id}`, hitAt, BASIC_HIT, V4_ATK_RATE), src: fb, rate: V4_ATK_RATE };
 }
 
-/** Ba đòn thường (`basicMoveClip`: clip Tripo riêng `kt_atk_*` nhịp 1, hoặc `attack*` cắt + đổi nhịp), giữ cùng mốc trúng `BASIC_HIT` với dữ liệu. */
+/** Ba đòn thường (`basicMoveClip`: clip Tripo riêng `atk_*` nhịp 1, hoặc `atk_old_*` cắt + đổi nhịp), giữ cùng mốc trúng `BASIC_HIT` với dữ liệu. */
 export function basicMoves(base: ReadonlyMap<string, THREE.AnimationClip>, CL: Record<string, ClipMeta>, rig: IkRig): Map<string, MoveClips> {
   const out = new Map<string, MoveClips>();
   for (const id of Object.keys(BASIC_MOVES)) {
@@ -211,10 +213,13 @@ export function basicMoves(base: ReadonlyMap<string, THREE.AnimationClip>, CL: R
   return out;
 }
 
-/** Bảng trạng thái nền → clip của model: `V4_CLIP_MAP`, rồi clip riêng cùng vai (`OWN_STATE_CLIPS`) nếu thư viện có. */
+/**
+ * Bảng trạng thái nền → clip của model: `V4_CLIP_MAP`; đứng nghỉ `base_idle` khi thư viện có, không thì thế thủ `base_guard` (thả clip `base_idle` vào
+ * thư viện là đứng nghỉ tự đổi, không sửa code).
+ */
 export function clipMapOf(has: (name: string) => boolean): ClipMap {
   const map: ClipMap = { ...V4_CLIP_MAP };
-  for (const [st, name] of Object.entries(OWN_STATE_CLIPS)) if (has(name)) map[st as keyof ClipMap] = name;
+  if (!has(BASE_IDLE)) map.idle = BASE_GUARD;
   return map;
 }
 
@@ -631,7 +636,7 @@ export class TripoV4Players {
       }
     }
     const CL = clipsOf(k);
-    const runMeta = CL[t.clipMap.run ?? 'run'] ?? CL.run!; // số đo của clip chạy ĐANG dùng (một model đổi clip chạy thì có refSpeed riêng)
+    const runMeta = CL[t.clipMap.run ?? 'base_run'] ?? CL.base_run!; // số đo của clip chạy ĐANG dùng (một model đổi clip chạy thì có refSpeed riêng)
     const meta = runMeta;
     const player = new TripoV4Player(
       {
@@ -642,8 +647,8 @@ export class TripoV4Players {
         scale,
         refSpeed: meta.refSpeed,
         bounds: t.bounds,
-        // clip đứng chung của Tripo phát nhanh 1,4× (thở chậm quá); clip đứng riêng (`kt_idle`) giữ nhịp gốc
-        rates: { idle: t.clipMap.idle === 'idle' ? 1.4 : 1 } as Partial<Record<CharState, number>>,
+        // đứng nghỉ phát nhịp gốc (thế thủ `base_guard` khi chưa có `base_idle`; clip đứng chung cũ của Tripo phát ×1,4 đã gỡ 08/12)
+        rates: { idle: 1 } as Partial<Record<CharState, number>>,
         performs: t.moves ?? undefined,
         maxLocoScale: 2.2,
         sink: false,
@@ -656,7 +661,7 @@ export class TripoV4Players {
       t.kiem,
     );
     // Clip đi có số đo riêng (trước đây đi bị phát theo refSpeed của clip chạy: chân đi lướt chậm gấp 2,6 lần).
-    const walkMeta = CL[t.clipMap.walk ?? 'walk'];
+    const walkMeta = CL[t.clipMap.walk ?? 'base_walk'];
     if (walkMeta?.refSpeed) player.addClips([], {}, { walk: walkMeta.refSpeed }, [], false);
     return player;
   }
