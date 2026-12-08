@@ -8,8 +8,9 @@ import { AssetCache, type Manifest } from '../core/assets';
 import { nodeGltfLoader } from '../core/gltfTestLoader';
 import { playerPrefetchIds } from './playerSkins';
 import { SwordSocket } from './sword';
-import { BASIC_HIT, BASIC_MOVES } from './skillClips';
-import { TripoV4Players, V4_ATK_RATE, V4_HEIGHT, V4_LIBS, V4_MODELS, basicAttackClip, basicMoveClip, clipsOf, templateOf, v4KeyOf, warpClip } from './tripoV4';
+import { BASIC_HIT, BASIC_MOVES, DIR_LOCO_CLIPS, TURN_CLIPS } from './skillClips';
+import { DIR_LOCO } from './ikpose';
+import { TripoV4Players, V4_ATK_RATE, V4_CLIP_MAP, V4_HEIGHT, V4_LIBS, V4_MODELS, basicAttackClip, basicMoveClip, clipsOf, dirLocoRefs, templateOf, v4KeyOf, warpClip } from './tripoV4';
 
 const PUBLIC_ASSETS = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../../../public/assets');
 const MANIFEST = JSON.parse(fs.readFileSync(path.join(PUBLIC_ASSETS, 'manifest.json'), 'utf8')) as Manifest;
@@ -114,6 +115,32 @@ describe.skipIf(!have)('tripoV4 asset', () => {
     expect(gp.distanceTo(hp)).toBeLessThan(0.1);
     h.release();
     lib.release();
+  });
+});
+
+describe('T3 chạy lùi / ngang / xoay riêng Kiếm tu', () => {
+  it('bốn thư viện Kiếm tu có clip lùi / ngang (vòng lặp, tốc độ gốc riêng) và xoay 90° đã bỏ quay; Lâm Thồn không có nên lùi về `run`', () => {
+    expect(V4_CLIP_MAP).toMatchObject({ back: DIR_LOCO_CLIPS.back, strafeL: DIR_LOCO_CLIPS.strafeL, strafeR: DIR_LOCO_CLIPS.strafeR });
+    for (const k of ['m', 'lp', 'f', 'flp'] as const) {
+      const CL = clipsOf(k);
+      const refs = dirLocoRefs(CL);
+      expect(refs, k).not.toBeNull();
+      for (const st of ['back', 'strafeL', 'strafeR'] as const) {
+        const c = CL[DIR_LOCO_CLIPS[st]]!;
+        expect(c.loop, `${k} ${st}`).toBe(true);
+        expect(c.own, `${k} ${st}`).toBe(true);
+        expect(refs![st], `${k} ${st}`).toBe(c.refSpeed);
+        // tốc độ gốc nguồn (1–2,2 đv/s), 6 m/s trong game thì nhịp phát vẫn dưới trần 2,2
+        expect(c.refSpeed, `${k} ${st}`).toBeGreaterThan(0.9);
+        expect(c.refSpeed, `${k} ${st}`).toBeLessThan(2.5);
+      }
+      for (const id of [TURN_CLIPS.left, TURN_CLIPS.right]) expect(CL[id]?.own, `${k} ${id}`).toBe(true);
+      expect(Math.abs(CL[TURN_CLIPS.left]!.turn ?? 0), k).toBeGreaterThan(80);
+      expect(Math.abs(CL[TURN_CLIPS.right]!.turn ?? 0), k).toBeGreaterThan(80);
+      // phản ảnh: clip riêng, đỉnh 0,4 s như hitAt của chiêu
+      expect(CL.skill_phan_anh!.hitAt, k).toBeCloseTo(0.4, 1);
+    }
+    for (const k of ['lt', 'ltlp'] as const) expect(dirLocoRefs(clipsOf(k)), k).toBeNull();
   });
 });
 
@@ -445,6 +472,18 @@ describe.skipIf(!haveAsset(V4_MODELS.lp) || !haveAsset(V4_LIBS.lp))('Kiếm tu n
     const p = view as unknown as { refSpeed: number; locoRef: Record<string, number>; scaleS: number };
     expect(p.refSpeed / p.scaleS).toBeCloseTo(clipsOf('lp').base_run!.refSpeed, 3);
     expect(p.locoRef.walk! / p.scaleS).toBeCloseTo(clipsOf('lp').base_walk!.refSpeed, 3);
+    // T3: lùi / ngang có clip riêng + tốc độ gốc riêng; núm `anim.dirLoco` mặc định tắt (08/12), bật thì dùng
+    expect(DIR_LOCO.on).toBe(false);
+    expect(view!.hasDirLoco?.()).toBe(false);
+    DIR_LOCO.on = true;
+    try {
+      expect(view!.hasDirLoco?.()).toBe(true);
+    } finally {
+      DIR_LOCO.on = false;
+    }
+    expect(p.locoRef.back! / p.scaleS).toBeCloseTo(clipsOf('lp').move_run_back!.refSpeed, 3);
+    expect(p.locoRef.strafeL! / p.scaleS).toBeCloseTo(clipsOf('lp').move_strafe_l!.refSpeed, 3);
+    for (const id of Object.values(DIR_LOCO_CLIPS)) expect(names, id).toContain(id);
     players.dispose();
   });
 });

@@ -1,7 +1,7 @@
 import { Document } from '@gltf-transform/core';
 import { describe, expect, it } from 'vitest';
 import { TRIPO_FACE_DEG, yawQ } from './chr-tripo-facing.js';
-import { type Source, loadSource, retargetFrame, pickMap, samplePose } from './chr-v4.js';
+import { type Source, hipWorldRatio, loadSource, retargetFrame, pickMap, samplePose } from './chr-v4.js';
 import { type Q, type Rig, type V, forward, qangle, qnorm, qrot } from './chr-v4-math.js';
 
 const s = Math.SQRT1_2;
@@ -29,6 +29,29 @@ describe('retargetFrame', () => {
     expect(o.hip[0]).toBeCloseTo(0, 5);
     expect(o.hip[1]).toBeCloseTo(2, 5);
     expect(o.hip[2]).toBeCloseTo(1, 5);
+  });
+});
+
+describe('retargetFrame kHip (T3 08/12)', () => {
+  // rig kiểu Tripo: độ cao nằm ở xương gốc (BoneRoot), Hip cục bộ gần 0 → tỉ lệ dịch cục bộ là nhiễu
+  const tripo = (rootY: number, hipY: number): Rig => ({
+    names: ['Root', 'Hip', 'Arm'],
+    parent: [-1, 0, 1],
+    q: [[0, 0, 0, 1], [0, 0, 0, 1], [0, 0, 0, 1]],
+    t: [[0, rootY, 0], [0, hipY, 0], [0.2, 0, 0]],
+  });
+  it('tỉ lệ độ cao Hip thế giới giữ động tác nằm trên sàn; tỉ lệ cục bộ cũ đẩy Hip xuống dưới sàn', () => {
+    const a = tripo(0.54, 0.001);
+    const b = tripo(0.589, 0.0014); // cục bộ 1,4×, thế giới ~1,09×
+    expect(hipWorldRatio(a, b, 1)).toBeCloseTo(0.5904 / 0.541, 6);
+    // nằm: Hip hạ 0,45 (còn 0,09 trên sàn ở rig a)
+    const f = { q: a.q.map((x) => x) as Q[], hip: [0, 0.001 - 0.45, 0] as [number, number, number] };
+    const worldY = (r: Rig, h: [number, number, number]) => forward(r, r.q, r.t.map((t, i) => (i === 1 ? h : t))).Wp[1]![1]!;
+    const fixedY = worldY(b, retargetFrame(a, b, f, 1, hipWorldRatio(a, b, 1)).hip);
+    const oldY = worldY(b, retargetFrame(a, b, f, 1).hip);
+    expect(fixedY).toBeCloseTo(0.5904 - 0.45 * hipWorldRatio(a, b, 1), 6);
+    expect(fixedY).toBeGreaterThan(0.05);
+    expect(oldY).toBeLessThan(fixedY - 0.1);
   });
 });
 

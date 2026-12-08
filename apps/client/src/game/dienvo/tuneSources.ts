@@ -17,6 +17,7 @@ export const TUNE_SOURCES: Readonly<Record<string, TuneSource>> = {
   // DV2-2b: cổng lớp xử lý sau mixer + lô núm còn lại của ikpose/ktBody/overlap
   'anim.layers': { file: 'apps/client/src/game/character/animLayers.ts', name: 'ANIM_LAYERS' },
   'anim.backRun': { file: 'apps/client/src/game/character/ikpose.ts', name: 'BACK_RUN' },
+  'anim.dirLoco': { file: 'apps/client/src/game/character/ikpose.ts', name: 'DIR_LOCO' },
   'anim.lunge': { file: 'apps/client/src/game/character/ktBody.ts', name: 'ANIM_LUNGE' },
   'anim.springKt': { file: 'apps/client/src/game/character/overlap.ts', name: 'KT_SPRING' },
   'anim.springLt': { file: 'apps/client/src/game/character/overlap.ts', name: 'LT_SPRING' },

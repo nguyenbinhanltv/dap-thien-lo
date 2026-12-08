@@ -62,23 +62,11 @@
         "fps": 30,
         "refSpeed": 0.127
       },
-      "react_knockdown": {
-        "duration": 2,
-        "loop": false,
-        "fps": 30,
-        "refSpeed": 0.3
-      },
-      "react_getup": {
-        "duration": 2,
-        "loop": false,
-        "fps": 30,
-        "refSpeed": 0.526
-      },
       "atk_1": {
         "duration": 0.8,
         "loop": false,
         "fps": 30,
-        "refSpeed": 0.469,
+        "refSpeed": 0.498,
         "hitAt": 0.233,
         "own": true
       },
@@ -86,7 +74,7 @@
         "duration": 0.8,
         "loop": false,
         "fps": 30,
-        "refSpeed": 0.304,
+        "refSpeed": 0.311,
         "hitAt": 0.267,
         "own": true
       },
@@ -94,7 +82,7 @@
         "duration": 0.933,
         "loop": false,
         "fps": 30,
-        "refSpeed": 0.253,
+        "refSpeed": 0.294,
         "hitAt": 0.267,
         "own": true
       },
@@ -102,7 +90,7 @@
         "duration": 1.133,
         "loop": false,
         "fps": 30,
-        "refSpeed": 0.358,
+        "refSpeed": 0.398,
         "hitAt": 0.267,
         "own": true
       },
@@ -110,7 +98,7 @@
         "duration": 1.2,
         "loop": false,
         "fps": 30,
-        "refSpeed": 0.331,
+        "refSpeed": 0.421,
         "hitAt": 0.4,
         "own": true
       },
@@ -126,7 +114,7 @@
         "duration": 1.233,
         "loop": false,
         "fps": 30,
-        "refSpeed": 0.344,
+        "refSpeed": 0.372,
         "hitAt": 0.4,
         "own": true
       },
@@ -134,7 +122,7 @@
         "duration": 2.233,
         "loop": false,
         "fps": 30,
-        "refSpeed": 0.316,
+        "refSpeed": 0.223,
         "hitAt": 1.5,
         "own": true
       },
@@ -142,7 +130,7 @@
         "duration": 1.233,
         "loop": false,
         "fps": 30,
-        "refSpeed": 0.171,
+        "refSpeed": 0.312,
         "hitAt": 0.767,
         "own": true
       },
@@ -158,7 +146,7 @@
         "duration": 1.2,
         "loop": false,
         "fps": 30,
-        "refSpeed": 0.161,
+        "refSpeed": 0.162,
         "hitAt": 0.4,
         "own": true
       },
@@ -166,7 +154,7 @@
         "duration": 1.233,
         "loop": false,
         "fps": 30,
-        "refSpeed": 0.544,
+        "refSpeed": 0.599,
         "hitAt": 0.2,
         "own": true
       },
@@ -182,7 +170,7 @@
         "duration": 1.2,
         "loop": false,
         "fps": 30,
-        "refSpeed": 0.379,
+        "refSpeed": 0.393,
         "hitAt": 0.2,
         "own": true
       },
@@ -190,7 +178,7 @@
         "duration": 1.233,
         "loop": false,
         "fps": 30,
-        "refSpeed": 0.322,
+        "refSpeed": 0.387,
         "hitAt": 0.6,
         "own": true
       },
@@ -198,7 +186,7 @@
         "duration": 1.233,
         "loop": false,
         "fps": 30,
-        "refSpeed": 0.172,
+        "refSpeed": 0.178,
         "hitAt": 0.4,
         "own": true
       },
@@ -214,7 +202,7 @@
         "duration": 1.133,
         "loop": false,
         "fps": 30,
-        "refSpeed": 0.852,
+        "refSpeed": 1.08,
         "hitAt": 0.3,
         "own": true
       },
@@ -222,7 +210,7 @@
         "duration": 1.133,
         "loop": false,
         "fps": 30,
-        "refSpeed": 0.239,
+        "refSpeed": 0.284,
         "hitAt": 0.3,
         "own": true
       },
@@ -230,21 +218,21 @@
         "duration": 3.967,
         "loop": true,
         "fps": 30,
-        "refSpeed": 0.009,
+        "refSpeed": 0.004,
         "own": true
       },
       "react_hit": {
         "duration": 1.5,
         "loop": false,
         "fps": 30,
-        "refSpeed": 0.264,
+        "refSpeed": 0.266,
         "own": true
       },
       "react_death": {
         "duration": 3,
         "loop": false,
         "fps": 30,
-        "refSpeed": 0.075,
+        "refSpeed": 0.088,
         "own": true
       },
       "cue_enter": {
@@ -264,6 +252,68 @@
         "own": true,
         "swordAt": 1.6,
         "swordDrawn": false
+      },
+      "skill_phan_anh": {
+        "duration": 1.233,
+        "loop": false,
+        "fps": 30,
+        "refSpeed": 0.324,
+        "hitAt": 0.4,
+        "own": true
+      },
+      "react_knockdown": {
+        "duration": 1.633,
+        "loop": false,
+        "fps": 30,
+        "refSpeed": 0.115,
+        "own": true
+      },
+      "react_getup": {
+        "duration": 2.1,
+        "loop": false,
+        "fps": 30,
+        "refSpeed": 0.382,
+        "own": true
+      },
+      "move_run_back": {
+        "duration": 1.067,
+        "loop": true,
+        "fps": 30,
+        "refSpeed": 1.468,
+        "steps": 4,
+        "own": true
+      },
+      "move_strafe_l": {
+        "duration": 0.467,
+        "loop": true,
+        "fps": 30,
+        "refSpeed": 1.772,
+        "steps": 2,
+        "own": true
+      },
+      "move_strafe_r": {
+        "duration": 0.5,
+        "loop": true,
+        "fps": 30,
+        "refSpeed": 1.5,
+        "steps": 2,
+        "own": true
+      },
+      "move_turn_l": {
+        "duration": 1.5,
+        "loop": false,
+        "fps": 30,
+        "refSpeed": 0.188,
+        "own": true,
+        "turn": 97
+      },
+      "move_turn_r": {
+        "duration": 1.5,
+        "loop": false,
+        "fps": 30,
+        "refSpeed": 0.167,
+        "own": true,
+        "turn": -90
       }
     },
     "lp": {
@@ -326,18 +376,6 @@
         "loop": true,
         "fps": 30,
         "refSpeed": 0.131
-      },
-      "react_knockdown": {
-        "duration": 2,
-        "loop": false,
-        "fps": 30,
-        "refSpeed": 0.443
-      },
-      "react_getup": {
-        "duration": 2,
-        "loop": false,
-        "fps": 30,
-        "refSpeed": 0.338
       },
       "atk_1": {
         "duration": 0.8,
@@ -529,6 +567,68 @@
         "own": true,
         "swordAt": 1.6,
         "swordDrawn": false
+      },
+      "skill_phan_anh": {
+        "duration": 1.233,
+        "loop": false,
+        "fps": 30,
+        "refSpeed": 0.331,
+        "hitAt": 0.4,
+        "own": true
+      },
+      "react_knockdown": {
+        "duration": 1.633,
+        "loop": false,
+        "fps": 30,
+        "refSpeed": 0.078,
+        "own": true
+      },
+      "react_getup": {
+        "duration": 2.1,
+        "loop": false,
+        "fps": 30,
+        "refSpeed": 0.371,
+        "own": true
+      },
+      "move_run_back": {
+        "duration": 1.067,
+        "loop": true,
+        "fps": 30,
+        "refSpeed": 1.41,
+        "steps": 4,
+        "own": true
+      },
+      "move_strafe_l": {
+        "duration": 0.467,
+        "loop": true,
+        "fps": 30,
+        "refSpeed": 1.536,
+        "steps": 2,
+        "own": true
+      },
+      "move_strafe_r": {
+        "duration": 0.5,
+        "loop": true,
+        "fps": 30,
+        "refSpeed": 1.421,
+        "steps": 2,
+        "own": true
+      },
+      "move_turn_l": {
+        "duration": 1.5,
+        "loop": false,
+        "fps": 30,
+        "refSpeed": 0.178,
+        "own": true,
+        "turn": 97
+      },
+      "move_turn_r": {
+        "duration": 1.5,
+        "loop": false,
+        "fps": 30,
+        "refSpeed": 0.163,
+        "own": true,
+        "turn": -90
       }
     },
     "lt": {
@@ -804,23 +904,11 @@
         "fps": 30,
         "refSpeed": 0.126
       },
-      "react_knockdown": {
-        "duration": 2,
-        "loop": false,
-        "fps": 30,
-        "refSpeed": 0.174
-      },
-      "react_getup": {
-        "duration": 2,
-        "loop": false,
-        "fps": 30,
-        "refSpeed": 0.336
-      },
       "atk_1": {
         "duration": 0.8,
         "loop": false,
         "fps": 30,
-        "refSpeed": 0.444,
+        "refSpeed": 0.527,
         "hitAt": 0.233,
         "own": true
       },
@@ -836,7 +924,7 @@
         "duration": 0.933,
         "loop": false,
         "fps": 30,
-        "refSpeed": 0.233,
+        "refSpeed": 0.248,
         "hitAt": 0.267,
         "own": true
       },
@@ -844,7 +932,7 @@
         "duration": 1.133,
         "loop": false,
         "fps": 30,
-        "refSpeed": 0.345,
+        "refSpeed": 0.378,
         "hitAt": 0.267,
         "own": true
       },
@@ -852,7 +940,7 @@
         "duration": 1.2,
         "loop": false,
         "fps": 30,
-        "refSpeed": 0.316,
+        "refSpeed": 0.366,
         "hitAt": 0.4,
         "own": true
       },
@@ -868,7 +956,7 @@
         "duration": 1.233,
         "loop": false,
         "fps": 30,
-        "refSpeed": 0.337,
+        "refSpeed": 0.348,
         "hitAt": 0.4,
         "own": true
       },
@@ -876,7 +964,7 @@
         "duration": 2.233,
         "loop": false,
         "fps": 30,
-        "refSpeed": 0.268,
+        "refSpeed": 0.209,
         "hitAt": 1.5,
         "own": true
       },
@@ -884,7 +972,7 @@
         "duration": 1.233,
         "loop": false,
         "fps": 30,
-        "refSpeed": 0.132,
+        "refSpeed": 0.286,
         "hitAt": 0.767,
         "own": true
       },
@@ -892,7 +980,7 @@
         "duration": 1.133,
         "loop": false,
         "fps": 30,
-        "refSpeed": 0.121,
+        "refSpeed": 0.124,
         "hitAt": 0.367,
         "own": true
       },
@@ -900,7 +988,7 @@
         "duration": 1.2,
         "loop": false,
         "fps": 30,
-        "refSpeed": 0.163,
+        "refSpeed": 0.171,
         "hitAt": 0.4,
         "own": true
       },
@@ -908,7 +996,7 @@
         "duration": 1.233,
         "loop": false,
         "fps": 30,
-        "refSpeed": 0.493,
+        "refSpeed": 0.529,
         "hitAt": 0.2,
         "own": true
       },
@@ -924,7 +1012,7 @@
         "duration": 1.2,
         "loop": false,
         "fps": 30,
-        "refSpeed": 0.375,
+        "refSpeed": 0.387,
         "hitAt": 0.2,
         "own": true
       },
@@ -932,7 +1020,7 @@
         "duration": 1.233,
         "loop": false,
         "fps": 30,
-        "refSpeed": 0.269,
+        "refSpeed": 0.33,
         "hitAt": 0.6,
         "own": true
       },
@@ -940,7 +1028,7 @@
         "duration": 1.233,
         "loop": false,
         "fps": 30,
-        "refSpeed": 0.19,
+        "refSpeed": 0.194,
         "hitAt": 0.4,
         "own": true
       },
@@ -956,7 +1044,7 @@
         "duration": 1.133,
         "loop": false,
         "fps": 30,
-        "refSpeed": 0.791,
+        "refSpeed": 0.995,
         "hitAt": 0.3,
         "own": true
       },
@@ -964,7 +1052,7 @@
         "duration": 1.133,
         "loop": false,
         "fps": 30,
-        "refSpeed": 0.247,
+        "refSpeed": 0.302,
         "hitAt": 0.3,
         "own": true
       },
@@ -979,14 +1067,14 @@
         "duration": 3,
         "loop": false,
         "fps": 30,
-        "refSpeed": 0.064,
+        "refSpeed": 0.116,
         "own": true
       },
       "cue_enter": {
         "duration": 2.5,
         "loop": false,
         "fps": 30,
-        "refSpeed": 0.057,
+        "refSpeed": 0.059,
         "own": true,
         "swordAt": 0.25,
         "swordDrawn": true
@@ -999,6 +1087,68 @@
         "own": true,
         "swordAt": 1.6,
         "swordDrawn": false
+      },
+      "skill_phan_anh": {
+        "duration": 1.233,
+        "loop": false,
+        "fps": 30,
+        "refSpeed": 0.296,
+        "hitAt": 0.4,
+        "own": true
+      },
+      "react_knockdown": {
+        "duration": 1.633,
+        "loop": false,
+        "fps": 30,
+        "refSpeed": 0.127,
+        "own": true
+      },
+      "react_getup": {
+        "duration": 2.1,
+        "loop": false,
+        "fps": 30,
+        "refSpeed": 0.343,
+        "own": true
+      },
+      "move_run_back": {
+        "duration": 1.067,
+        "loop": true,
+        "fps": 30,
+        "refSpeed": 1.354,
+        "steps": 4,
+        "own": true
+      },
+      "move_strafe_l": {
+        "duration": 0.467,
+        "loop": true,
+        "fps": 30,
+        "refSpeed": 1.57,
+        "steps": 2,
+        "own": true
+      },
+      "move_strafe_r": {
+        "duration": 0.5,
+        "loop": true,
+        "fps": 30,
+        "refSpeed": 1.425,
+        "steps": 2,
+        "own": true
+      },
+      "move_turn_l": {
+        "duration": 1.5,
+        "loop": false,
+        "fps": 30,
+        "refSpeed": 0.173,
+        "own": true,
+        "turn": 97
+      },
+      "move_turn_r": {
+        "duration": 1.5,
+        "loop": false,
+        "fps": 30,
+        "refSpeed": 0.159,
+        "own": true,
+        "turn": -90
       },
       "base_idle": {
         "duration": 3.967,
@@ -1069,23 +1219,11 @@
         "fps": 30,
         "refSpeed": 0.115
       },
-      "react_knockdown": {
-        "duration": 2,
-        "loop": false,
-        "fps": 30,
-        "refSpeed": 0.125
-      },
-      "react_getup": {
-        "duration": 2,
-        "loop": false,
-        "fps": 30,
-        "refSpeed": 0.325
-      },
       "atk_1": {
         "duration": 0.8,
         "loop": false,
         "fps": 30,
-        "refSpeed": 0.417,
+        "refSpeed": 0.528,
         "hitAt": 0.233,
         "own": true
       },
@@ -1093,7 +1231,7 @@
         "duration": 0.8,
         "loop": false,
         "fps": 30,
-        "refSpeed": 0.272,
+        "refSpeed": 0.277,
         "hitAt": 0.267,
         "own": true
       },
@@ -1101,7 +1239,7 @@
         "duration": 0.933,
         "loop": false,
         "fps": 30,
-        "refSpeed": 0.166,
+        "refSpeed": 0.251,
         "hitAt": 0.267,
         "own": true
       },
@@ -1109,7 +1247,7 @@
         "duration": 1.133,
         "loop": false,
         "fps": 30,
-        "refSpeed": 0.425,
+        "refSpeed": 0.369,
         "hitAt": 0.267,
         "own": true
       },
@@ -1117,7 +1255,7 @@
         "duration": 1.2,
         "loop": false,
         "fps": 30,
-        "refSpeed": 0.262,
+        "refSpeed": 0.356,
         "hitAt": 0.4,
         "own": true
       },
@@ -1125,7 +1263,7 @@
         "duration": 1.133,
         "loop": false,
         "fps": 30,
-        "refSpeed": 0.091,
+        "refSpeed": 0.087,
         "hitAt": 0.3,
         "own": true
       },
@@ -1133,7 +1271,7 @@
         "duration": 1.233,
         "loop": false,
         "fps": 30,
-        "refSpeed": 0.387,
+        "refSpeed": 0.354,
         "hitAt": 0.4,
         "own": true
       },
@@ -1141,7 +1279,7 @@
         "duration": 2.233,
         "loop": false,
         "fps": 30,
-        "refSpeed": 0.256,
+        "refSpeed": 0.208,
         "hitAt": 1.5,
         "own": true
       },
@@ -1149,7 +1287,7 @@
         "duration": 1.233,
         "loop": false,
         "fps": 30,
-        "refSpeed": 0.039,
+        "refSpeed": 0.277,
         "hitAt": 0.767,
         "own": true
       },
@@ -1165,7 +1303,7 @@
         "duration": 1.2,
         "loop": false,
         "fps": 30,
-        "refSpeed": 0.141,
+        "refSpeed": 0.16,
         "hitAt": 0.4,
         "own": true
       },
@@ -1173,7 +1311,7 @@
         "duration": 1.233,
         "loop": false,
         "fps": 30,
-        "refSpeed": 0.471,
+        "refSpeed": 0.533,
         "hitAt": 0.2,
         "own": true
       },
@@ -1189,7 +1327,7 @@
         "duration": 1.2,
         "loop": false,
         "fps": 30,
-        "refSpeed": 0.464,
+        "refSpeed": 0.378,
         "hitAt": 0.2,
         "own": true
       },
@@ -1197,7 +1335,7 @@
         "duration": 1.233,
         "loop": false,
         "fps": 30,
-        "refSpeed": 0.248,
+        "refSpeed": 0.36,
         "hitAt": 0.6,
         "own": true
       },
@@ -1205,7 +1343,7 @@
         "duration": 1.233,
         "loop": false,
         "fps": 30,
-        "refSpeed": 0.183,
+        "refSpeed": 0.181,
         "hitAt": 0.4,
         "own": true
       },
@@ -1213,7 +1351,7 @@
         "duration": 1,
         "loop": false,
         "fps": 30,
-        "refSpeed": 0.072,
+        "refSpeed": 0.073,
         "hitAt": 0.267,
         "own": true
       },
@@ -1221,7 +1359,7 @@
         "duration": 1.133,
         "loop": false,
         "fps": 30,
-        "refSpeed": 0.548,
+        "refSpeed": 0.981,
         "hitAt": 0.3,
         "own": true
       },
@@ -1229,7 +1367,7 @@
         "duration": 1.133,
         "loop": false,
         "fps": 30,
-        "refSpeed": 0.203,
+        "refSpeed": 0.29,
         "hitAt": 0.3,
         "own": true
       },
@@ -1237,21 +1375,21 @@
         "duration": 1.5,
         "loop": false,
         "fps": 30,
-        "refSpeed": 0.483,
+        "refSpeed": 0.247,
         "own": true
       },
       "react_death": {
         "duration": 3,
         "loop": false,
         "fps": 30,
-        "refSpeed": 0.058,
+        "refSpeed": 0.097,
         "own": true
       },
       "cue_enter": {
         "duration": 2.5,
         "loop": false,
         "fps": 30,
-        "refSpeed": 0.054,
+        "refSpeed": 0.057,
         "own": true,
         "swordAt": 0.25,
         "swordDrawn": true
@@ -1265,11 +1403,73 @@
         "swordAt": 1.6,
         "swordDrawn": false
       },
+      "skill_phan_anh": {
+        "duration": 1.233,
+        "loop": false,
+        "fps": 30,
+        "refSpeed": 0.276,
+        "hitAt": 0.4,
+        "own": true
+      },
+      "react_knockdown": {
+        "duration": 1.633,
+        "loop": false,
+        "fps": 30,
+        "refSpeed": 0.112,
+        "own": true
+      },
+      "react_getup": {
+        "duration": 2.1,
+        "loop": false,
+        "fps": 30,
+        "refSpeed": 0.382,
+        "own": true
+      },
+      "move_run_back": {
+        "duration": 1.067,
+        "loop": true,
+        "fps": 30,
+        "refSpeed": 1.323,
+        "steps": 4,
+        "own": true
+      },
+      "move_strafe_l": {
+        "duration": 0.467,
+        "loop": true,
+        "fps": 30,
+        "refSpeed": 1.523,
+        "steps": 2,
+        "own": true
+      },
+      "move_strafe_r": {
+        "duration": 0.5,
+        "loop": true,
+        "fps": 30,
+        "refSpeed": 1.392,
+        "steps": 2,
+        "own": true
+      },
+      "move_turn_l": {
+        "duration": 1.5,
+        "loop": false,
+        "fps": 30,
+        "refSpeed": 0.17,
+        "own": true,
+        "turn": 97
+      },
+      "move_turn_r": {
+        "duration": 1.5,
+        "loop": false,
+        "fps": 30,
+        "refSpeed": 0.155,
+        "own": true,
+        "turn": -90
+      },
       "base_idle": {
         "duration": 3.967,
         "loop": true,
         "fps": 30,
-        "refSpeed": 0.021,
+        "refSpeed": 0.007,
         "own": true
       }
     }

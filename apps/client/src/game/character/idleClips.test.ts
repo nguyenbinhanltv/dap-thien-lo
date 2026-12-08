@@ -10,8 +10,8 @@ describe('idleClips', () => {
     // nam/nữ có mọi clip chung (trừ clip riêng của Lâm Thồn); Lâm Thồn có mọi clip chung + clip riêng; `base_idle` (chỉ Kiếm tu) luôn có fallback
     const common = idleClipNames().filter((x) => !IDLE_LT_ONLY_CLIPS.includes(x) && !IDLE_KT_BASE_CLIPS.includes(x) && !IDLE_KT_CLIPS.includes(x));
     for (const g of ['m', 'lp', 'f', 'flp', 'lt', 'ltlp'] as const) for (const c of common) expect(clipsOf(g)[c], `${g}:${c}`).toBeTruthy();
-    // clip Tripo riêng Kiếm tu (T1 + T2 08/12: 3 đòn thường, 15 chiêu, tuyệt chiêu): có ở cả bốn model Kiếm tu kèm khung trúng; Lâm Thồn không có (lùi clip chung)
-    expect(IDLE_KT_CLIPS.length).toBe(19);
+    // clip Tripo riêng Kiếm tu (T1 + T2 + T3 08/12: 3 đòn thường, 16 chiêu, tuyệt chiêu): có ở cả bốn model Kiếm tu kèm khung trúng; Lâm Thồn không có (lùi clip chung)
+    expect(IDLE_KT_CLIPS.length).toBe(20);
     for (const g of ['m', 'lp', 'f', 'flp'] as const) for (const c of IDLE_KT_CLIPS) expect(clipsOf(g)[c]?.hitAt, `${g}:${c}`).toBeGreaterThan(0);
     for (const g of ['lt', 'ltlp'] as const) for (const c of IDLE_KT_CLIPS) expect(clipsOf(g)[c], `${g}:${c}`).toBeUndefined();
     // 08/12: bỏ `idle`/`kt_idle`; T2: `base_idle` (lặp, clip riêng) có ở bốn model Kiếm tu (nữ: bản nữ riêng), Lâm Thồn chưa có (nghỉ phát `base_guard`)
@@ -89,10 +89,10 @@ describe('idleClips', () => {
     for (const [skill, clip] of Object.entries(own))
       for (const school of ['kiem_tu', 'tuyet_thuc'])
         expect(idleClipFor({ t: 'skill', kind: 'damage' }, school, skill), skill).toMatchObject({ clip, fallback: BORROW_FALLBACK });
-    // chiêu lạ / chiêu mượn đúng `atk_old_1`: không cần clip thay; Phân Anh Kiếm Ảnh còn mượn (T3)
+    // chiêu lạ / chiêu mượn đúng `atk_old_1`: không cần clip thay; Phân Anh Kiếm Ảnh có clip riêng từ T3 (08/12; Lâm Thồn thiếu → `atk_old_1`)
     expect(idleClipFor({ t: 'skill', kind: 'damage' }, 'kiem_tu', 'skl_la')).toEqual({ clip: 'atk_old_1', loop: false, then: 'base_guard' });
     expect(idleClipFor({ t: 'skill', kind: 'damage' }, 'kiem_tu', 'skl_mai_hoa_phong_an').fallback).toBeUndefined();
-    expect(idleClipFor({ t: 'skill', kind: 'damage' }, 'kiem_tu', 'skl_phan_anh_kiem_anh').clip).toBe('atk_old_2');
+    expect(idleClipFor({ t: 'skill', kind: 'damage' }, 'kiem_tu', 'skl_phan_anh_kiem_anh')).toMatchObject({ clip: 'skill_phan_anh', fallback: BORROW_FALLBACK });
     // bảng chỉ trỏ tới clip chung có ở mọi model hoặc clip riêng Kiếm tu `skill_*` (bốn model Kiếm tu); chỉ chiêu có thật, không tuyệt chiêu;
     // chiêu `kind: 'dash'` chỉ khi có clip riêng (không trỏ clip mượn)
     for (const [skill, clip] of Object.entries(SKILL_CLIP_BORROW)) {

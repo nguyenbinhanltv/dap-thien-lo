@@ -81,7 +81,7 @@ Hàm thuần, không phụ thuộc three; sân khấu phát trận dùng: `idleC
 
 Hướng khác ngoài `kiem_tu`/`tuyet_thuc` rơi về giọng kiếm tu. Trang xem clip + bảng khung ở artifact phiên -337 (`chr-v4-idle-clips.html`, `chr-v4-idle-sheet-*.png`).
 
-## Chỉ clip Tripo (07/12, clip riêng P1 + T2 08/12)
+## Chỉ clip Tripo (07/12, clip riêng P1 + T2 + T3 08/12)
 
 Mọi animation của Kiếm tu nam, Kiếm tu nữ và Lâm Thồn là **clip Tripo** trong thư viện của model. Đã gỡ: mọi clip `pose_*` nướng lúc chạy bằng IK từ `packages/content/data/poses/*.json` (thư mục dữ liệu, `poseLib.ts`, `mannequinPoses.ts`, phần nướng của `ikpose.ts`, `PoseDef`/`POSE_*` của shared, trường `pose` của chiêu, `tools/poses`), "bộ Tu Tiên" `pose_kt_*` cùng cờ `?animx` (A/B ở Diễn Võ), idle hiếm `kt_idle_rare*`, idle Thân Pháp (`PATH_TP.idle`, pose `_tp`), rút/tra kiếm `rut_kiem`/`tra_kiem`, kiếm bay rời tay `swordFlight.ts` (chỉ đi theo pose ngự kiếm), trang xem chiêu `?show=skill` / `?pose=`. Vẫn giữ: rig IK (`IkRig`, bám đất `FootPin`, ngực ngắm, lọc nửa thân `maskClip` để chồng clip chiêu lên chân đang chạy), lò xo cổ/lưng `OverlapSecondary` (lớp code độc lập với clip, luôn bật).
 
@@ -90,14 +90,16 @@ Mọi animation của Kiếm tu nam, Kiếm tu nữ và Lâm Thồn là **clip T
 | Đứng nghỉ | `base_idle` (clip riêng T2) | `base_idle` (bản riêng nữ `kt_base_idle_nu.glb`) | `base_guard` (chưa có `base_idle`) |
 | Thủ thế | `base_guard` | `base_guard` (clip chung, 08/12) | `base_guard` |
 | Đi / chạy | `base_walk` / `base_run` | `base_walk` (clip chung, 08/12) / `base_run` | `base_walk` / `base_run` |
+| Chạy lùi / ngang khi ngắm (Chơi tay) | `move_run_back`, `move_strafe_l`, `move_strafe_r` (clip riêng T3) | như nam | lùi `base_run` (thân quay theo hướng chạy, `base_run` phát ngược khi lùi) |
 | Trúng đòn / chết | `react_hit` / `react_death` (clip riêng T2; chết giữ khung cuối) | như nam | `react_hit` / `react_death` (clip chung) |
-| Hất ngã → đứng dậy, choáng | `react_knockdown` → `react_getup`, `react_stun` | như nam | như nam |
+| Hất ngã → đứng dậy, choáng | `react_knockdown` → `react_getup` (clip riêng T3), `react_stun` | như nam | `react_knockdown` → `react_getup` (clip chung), `react_stun` |
 | Vào sân / thắng | `cue_enter` / `cue_win` (clip riêng T2, có mốc đổi kiếm) | như nam | (sân khấu chưa phát vào sân, lỗi đã biết) / `cue_win` (clip chung, không mốc) |
 | Ba đòn thường | `atk_1..3` (clip riêng P1, nhịp 1, khung trúng 0,26 s) | như nam | `atk_old_1..3` (cắt + đổi nhịp ×1,7) |
 | Tuyệt chiêu | `ult_van_kiem` (Vạn Kiếm Quy Tông) | như nam | `ult_co_chi` (sân khấu CHƯA phát, lỗi đã biết) |
 | Chiêu lướt (`kind: 'dash'`) | Kiếm Ảnh Bộ `skill_kiem_anh_bo`, Nghịch Kiếm Chuyển Phong `skill_nghich_kiem` (T2) | như nam | `move_dodge` (Phong Ảnh Bộ; chiêu Kiếm tu lùi `move_dodge`) |
 | 5 chiêu P1 + 8 chiêu thường T2 (+2 thế trận dùng lại) | clip riêng `skill_*` (bảng dưới) | như nam | lùi `atk_old_1` |
-| Chiêu khác | **mượn tạm** theo bảng dưới (Kiếm tu chỉ còn Phân Anh Kiếm Ảnh, T3) | như nam | như nam |
+| Phân Anh Kiếm Ảnh | `skill_phan_anh` (clip riêng T3) | như nam | – (chiêu Kiếm tu) |
+| Chiêu khác | **mượn tạm** theo bảng dưới (Kiếm tu: không còn chiêu mượn từ T3) | như nam | như nam |
 
 Nguồn sự thật: `apps/client/src/game/character/skillClips.ts` (`BASE_IDLE`, `BASE_GUARD`, `BASIC_MOVES` + `BASIC_FALLBACK`, `DASH_CLIP`, `ULT_CLIP` + `ULT_FALLBACK`, `SKILL_CLIP_BORROW`); trạng thái nền `clipMapOf` (`tripoV4.ts`), cue sân khấu `idleClipFor` (`idleClips.ts`), clip chiêu + nhịp `castClipOf`/`castHoldSec` (`game/idle/clipApi.ts`, dùng chung cho Chơi tay, Biển Quái, phát lại).
 
@@ -149,6 +151,39 @@ Ghi chú: Kiếm Vũ Tam Điệp chỉ nhát ĐẦU khớp `hitAt` (0,2 s); nhá
 
 **Mốc đổi kiếm** (`KT_SWORD_CUES` ở `chr-v4.ts` → `swordAt`/`swordDrawn` trong `tripoV4Clips.json`, chỉ clip riêng Kiếm tu): `cue_enter` bắt đầu kiếm trên lưng, rút về tay ở 0,25 s; `cue_win` bắt đầu kiếm ở tay, tra lên lưng ở 1,6 s (`TripoV4Player.playClip` đặt trạng thái đầu, `tickSwordCue` đổi ở mốc theo nhịp phát; `SkinnedPlayer.setSwordDrawn`). `cue_win` chung của Lâm Thồn không có mốc.
 
+### Clip riêng T3 của Kiếm tu (08/12)
+
+Đợt T3 của plan `docs/prompts/kiem-tu-anim.md`: 8 clip Tripo (rig nam lp, `<DTL_ASSET_SOURCE>/3d/nhan-vat/chr_v4_nam/tripo/clips/kt_*.glb`) khai ở `KT_EXTRA_CLIPS`, xuất sang bốn thư viện Kiếm tu (`nam`, `lp`, `nu`, `nulp`; Lâm Thồn không có). Số đo giống nhau ở cả bốn thư viện trừ `refSpeed` (theo tỉ lệ rig); G-khớp như mục T2.
+
+| Clip | Dùng cho | Cắt (s) | Lặp / một lần | `refSpeed` nam / lp / nu / nulp | Đo `hitAt` / dài (s) | G-khớp vào / ra |
+| --- | --- | --- | --- | --- | --- | --- |
+| `skill_phan_anh` | Phân Anh Kiếm Ảnh (`hitAt` 0,4) | 0,07–1,27 | một lần | | 0,400 / 1,23 | 8,0° / 7,0° |
+| `react_knockdown` | hất ngã (thay clip chung cùng tên) | 0–1,6, `noRoot` | một lần | | – / 1,63 | 10,7° / 12,3° |
+| `react_getup` | đứng dậy (thay clip chung; nguồn bắt đầu NGỒI nên KHÔNG phát ngược, chèn 0,3 s nằm → ngồi `leadFrom`) | 0–1,75 (+0,3 dẫn) | một lần | | – / 2,10 | 12,3° / 11,2° |
+| `move_run_back` | chạy lùi khi ngắm | 0,30–1,367 | lặp (seam Hip 1,2°) | 1,47 / 1,41 / 1,32 / 1,35 | – / 1,07 | 11,1° / 11,1° |
+| `move_strafe_l` | chạy ngang trái | 0,133–0,967, nén ×1,8 | lặp (seam 3,1°) | 1,77 / 1,54 / 1,52 / 1,57 | – / 0,47 | 10,9° / 10,9° |
+| `move_strafe_r` | chạy ngang phải | 1,10–1,933, nén ×1,7 | lặp (seam 3,1°) | 1,50 / 1,42 / 1,39 / 1,43 | – / 0,50 | 9,1° / 9,1° |
+| `move_turn_l` | xoay trái 90° tại chỗ (CHƯA phát trong game) | nguyên clip, `unYaw` (bỏ +97°) | một lần | | – / 1,50 | 11,0° / 11,2° |
+| `move_turn_r` | xoay phải 90° tại chỗ (CHƯA phát trong game) | nguyên clip, `unYaw` (bỏ −90°) | một lần | | – / 1,50 | 11,4° / 11,0° |
+
+**Trường mới của `KtClip`** (`tools/asset-pipeline/src/chr-v4.ts`): `rate` (lấy mẫu nguồn nhanh `rate` lần, clip ngắn lại: clip chạy ngang Tripo chỉ ~1 đơn vị/s nên ở 6 m/s nhịp phát vượt trần 2,2 của `states.ts`; nén ×1,7–1,8 thì nhịp bước gần `base_run`); `unYaw` (bỏ quay quanh trục đứng của Hip từng khung bằng cách xoay ngược xương gốc, tổng góc ghi ở `turn` của `tripoV4Clips.json`: clip xoay tại chỗ thành "thân luôn nhìn +Z, chân bước xoay", game tự quay gốc nên không quay hai lần); `leadFrom` + `leadSec` (chèn trước clip phần nội suy smoothstep từ khung cuối của clip `leadFrom` đã dựng trước đó). `reverse` của `chr-v4-clips.json` chỉ áp cho clip chung, không áp cho clip riêng cùng tên. `react_knockdown` riêng là `noRoot` (clip chung thì không) để khung cuối nằm đúng chỗ khung đầu `react_getup` (ngồi tại gốc); sân khấu nén cả cặp vào `KNOCK_TOTAL_S` 1,2 s như cũ.
+
+**`refSpeed` clip lặp riêng** = tốc độ chân chạm đất (như `base_run`): nhịp phát = tốc độ / `refSpeed` để chân trụ đứng yên trên đất. Pipeline in thêm tốc độ gốc (dịch ngang Hip trên rig NGUỒN trước khi khóa gốc × tỉ lệ độ cao Hip, ví dụ lp lùi 1,93, ngang 1,73 / 1,76): Tripo đặt chân trượt nên chân chạm đất chỉ đi 73–89 % quãng của thân. Thử dùng tốc độ gốc làm `refSpeed` thì bộ hồi quy trôi chân tệ hơn (bảng dưới) nên giữ tốc độ chân. Ở 6 m/s, `lp` lùi cần nhịp 2,34 và ngang phải 2,32, vượt trần 2,2 của `states.ts` nên có trượt nhẹ ở tốc độ tối đa. Seam vòng lặp đo bằng góc Hip THẾ GIỚI giữa khung đầu và khung nguồn tại điểm vòng (`t0 + Dsrc`), không phải khung cuối đã lấy mẫu (gốc Tripo giữ yaw ở xương gốc, Hip cục bộ luôn 0°).
+
+**Sửa tỉ lệ dịch Hip khi retarget clip riêng (T3 08/12, nữ chìm xuống sàn)**: `retargetFrame` nhân dịch Hip với tỉ lệ dịch CỤC BỘ của Hip đích/nguồn, nhưng rig Tripo đặt độ cao ở BoneRoot, Hip cục bộ chỉ ~0,001–0,003 nên tỉ lệ là nhiễu: nam lp → nữ lp 1,40 (đúng ~1,09), → nữ hi 1,78 (~1,06), → nam hi 1,32 (~1,06). Động tác hạ hông bị phóng to: soát dải 8 khung thấy Kiếm tu nữ nằm / ngồi CHÌM dưới sàn ở `react_knockdown`, `react_getup` (và `react_death` T2 cũng vậy). Nay clip riêng Kiếm tu (`KT_EXTRA_CLIPS`, `NU_EXTRA_CLIPS`) dùng tỉ lệ độ cao Hip THẾ GIỚI lúc nghỉ (`hipWorldRatio`, tham số `kHip` của `retargetFrame`; test `chr-v4-retarget.test.ts`). Thư viện `lp` không đổi (cùng rig nguồn, tỉ lệ 1); `nam`, `nu`, `nulp` dựng lại: quay xương, `hitAt`, độ dài, G-khớp giữ nguyên, chỉ dịch dọc Hip (và `refSpeed` đo tay của clip một lần, game không dùng) đổi. **Chưa sửa**: clip chung retarget từ `rig_v04.glb` và clip riêng Lâm Thồn vẫn dùng tỉ lệ cục bộ cũ (`rig_v04` → lp 0,89 so với thế giới 1,01; → nữ lp 1,24 / 1,10; → Lâm Thồn 1,30 / 1,07): sửa sẽ đổi mọi thư viện kể cả Lâm Thồn và số đo phòng di chuyển, để PR riêng.
+
+**Soát hình T3** (dải 8 khung nam lp / nữ lp ở Diễn Võ): `skill_phan_anh` đạt (gạt kiếm ngang ngực tay trái vuốt sống kiếm, nâng kiếm qua vai 0,5–0,8 s, về thế; khung trúng 0,4 s rơi lúc bắt đầu nâng kiếm, đỉnh động tác hơi muộn hơn `hitAt`); `react_knockdown` đạt (ngã ngửa, nằm yên từ ~1,1 s); `react_getup` dùng được (nằm → ngồi xếp chân → chống tay đứng dậy, cuối đứng thả lỏng kiếm thấp, không về thế thủ; lúc ngồi 0,3–0,9 s vạt áo xòe nhọn như bông hoa ở cả hai giới, do trọng số áo khi ngồi bệt; trong game cặp này nén ~3× nên chỉ lướt qua); `move_run_back` dùng được (thân thẳng, chân lùi đúng nhịp, nhưng hai tay co trước ngực, không thấy cầm kiếm thấp như prompt); `move_strafe_l` đạt (bước ngang, kiếm ngang trước người); `move_strafe_r` dùng được (bước chéo kiểu đi, kiếm cầm thấp chĩa ra sau); `move_turn_l/r` sau bỏ quay chỉ còn chân bước nhỏ tại chỗ (đúng ý đồ, chưa phát).
+
+**Chọn clip chạy theo hướng (Chơi tay, `game/idle/stagePresenter.ts` `trackSpeed`)**: model có đủ ba clip (`hasDirLoco()` của `SkinnedPlayer`) thì khi chạy, hướng chạy so với hướng ngắm (`aimHold.yaw`) được chia 4 ô (`aimLocoSector`, `game/action/renderLerp.ts`: tới / trái / phải / lùi, biên ±45°, trễ 15°); thân quay về `hướng chạy − ô` nên `moveAngle` đúng bằng trục clip (0, ±90°, 180°) và `states.ts` (`locoDirOf`, giữ 0,15 s) chọn `run` / `strafeL` / `strafeR` / `back`; ngực vặn phần còn lại tới hướng ngắm (≤ 45° + 15°). Chuyển clip dùng crossfade + đồng pha của `enterBase`; nhịp phát = tốc độ / `locoRef` của trạng thái (`dirLocoRefs`, `tripoV4.ts`). Bám đất `FootPin` đo vận tốc chân theo trục clip (`axis`: π lùi, ±π/2 ngang; `PinFoot.velAlong`, `slantOf(moveAngle, back, axis)`), clip lùi riêng không phát ngược. Model thiếu clip (Lâm Thồn) giữ đường cũ: thân theo hướng chạy (`bodyYawWhileAiming`, vặn ≤ 90°), lùi bằng `base_run` phát ngược (`aimRunBack`, `backRunOf`); `FALLBACK` của `states.ts` đưa `back`/`strafe*` về `run`. Không cấp phát mỗi khung (hàm thuần, trường số).
+
+**Núm `anim.dirLoco`** (`DIR_LOCO` ở `ikpose.ts`, MẶC ĐỊNH TẮT từ 08/12 vì trượt chân kiteSD/kiteD/fight tăng trong bộ kiểm, bật lại khi người dùng duyệt): tắt thì `hasDirLoco()` trả false và Kiếm tu về đường cũ như Lâm Thồn, để A/B ở Diễn Võ (Bộ chỉnh A/B, `__dienvo.run.locoAb`).
+
+**Bộ hồi quy Diễn Võ (WebGPU, 08/12; trôi chân đứng R | L, mốc = nhánh main sau T2)**: chọn clip theo hướng làm ngực luôn đúng mục tiêu khi chém lúc chạy (0–0,2° so với 4–7° ở main, `castAim` 7,2° → 0,0°) nhưng **trôi chân tệ hơn** ở phần lớn kịch bản thả diều: `kiteSD` 0,22 | 0,20 → 0,48 | 0,29, `kiteD` 0,33 | 0,24 → 0,42 | 0,23, `castAimD` 0,28 | 0,20 → 0,23 | 0,38, `castAimWD` 0,36 | 0,27 → 0,23 | 0,37, `kiteW` 0,49 | 0,44 → 0,50 | 0,60, `kiteWD` 0,34 | 0,33 → 0,70 | 0,54, `fight` 0,30 | 0,49 → 0,64 | 0,53, `castRing` 0,54 | 0,50 → 0,71 | 0,70; độ đổ lùi `kiteSD` 3,7° → 5,8°, `kiteD` 4,6° → 5,7°; chạy thẳng / quay / vòng / zíc zắc không đổi. (`refSpeed` = tốc độ gốc thay vì tốc độ chân: tệ hơn nữa, ví dụ `kiteSD` 0,39 | 0,42.) Nguyên nhân khả dĩ: clip Tripo lùi / ngang tự trượt chân trong clip, chuyển giữa bốn clip khi hướng ngắm đổi, và ghim chân chạm giới hạn duỗi nhiều hơn (5–6 % khung so với 1–5 %). Số đo phòng di chuyển trước đây chỉ coi clip `run`/`walk` là "chạy" nên bỏ qua khung phát clip lùi / ngang (trôi chân ra 0, tỉ lệ đứng 0 % / 100 %); `readGait` nay tính cả ba clip này.
+
+**Xoay tại chỗ: HOÃN trong game.** `move_turn_l/r` có trong thư viện (xem ở Diễn Võ, `TURN_CLIPS` trong `skillClips.ts`) nhưng không phát: lúc đứng quay mặt gần như luôn đi kèm ra chiêu (clip chiêu ghi đè), và quay gốc trong game (`slewYaw`) không đồng bộ với bước chân của clip nên dễ quay hai lần / trượt chân. Muốn nối: khi đứng yên (không chiêu) và hướng mục tiêu lệch ≥ ~70°, phát clip theo dấu góc và quay gốc đúng `turn` độ theo thời gian của clip (~0,2–1,3 s, bám pha quay của Hip nguồn), tắt `slewYaw` trong lúc đó, góc lệch nhỏ hơn thì giữ `slewYaw`.
+
+**Loại ở T3** (người dùng / soát hình, file còn trong thư mục nguồn): `base_guard` t3a/t3b (tấn ngựa rộng, không giữ thế kiếm), `base_idle_rare` a/b (không có động tác ngắm lưỡi kiếm), `move_strafe_r` bản b (tay kiểu đấm bốc), `move_run_back` bản a (tay đưa lên mặt).
+
 ### Bảng mượn tạm (TẠM, CHỜ CLIP RIÊNG)
 
 Chiêu chưa có clip riêng mượn một clip đòn cũ, chọn theo dáng và nhịp: `atk_old_1` (nhát chém đơn) cho chiêu đơn mục tiêu nhanh; `atk_old_2` (quét rộng) cho chiêu vùng / hộ thể / hồi / trận / nhiều nhát; `atk_old_3` (đòn nặng, khung trúng ~1,6 s gốc) chỉ cho chiêu chậm. Nhịp phát căn khung trúng của clip vào `hitAt` của chiêu (`idleClipTiming`, kẹp ×0,8–2,2). Chiêu không có trong bảng, hoặc model thiếu clip ghi trong bảng → `atk_old_1` (`BORROW_FALLBACK`).
@@ -156,9 +191,9 @@ Chiêu chưa có clip riêng mượn một clip đòn cũ, chọn theo dáng và
 | Chiêu | Clip mượn |
 | --- | --- |
 | Mai Hoa Phong Ấn `skl_mai_hoa_phong_an` (Lâm Thồn) | `atk_old_1` |
-| Phân Anh Kiếm Ảnh `skl_phan_anh_kiem_anh` (Kiếm tu, chờ T3; `kind: buff` chưa ra trận), Ngưng Thần Ấn `skl_ngung_than_an`, Hô Phong Hoán Vũ `skl_ho_phong_hoan_vu` (Lâm Thồn) | `atk_old_2` |
+| Ngưng Thần Ấn `skl_ngung_than_an`, Hô Phong Hoán Vũ `skl_ho_phong_hoan_vu` (Lâm Thồn) | `atk_old_2` |
 
-Từ T2 08/12 mọi chiêu khác của Kiếm tu (kể cả Trận Kiếm, Kiếm Đan, Hóa Hình, Thuấn Di Trảm) có clip riêng `skill_*`; Lâm Thồn phát các chiêu chung đó bằng `atk_old_1` (lùi, thiếu clip).
+Từ T2 08/12 mọi chiêu khác của Kiếm tu (kể cả Trận Kiếm, Kiếm Đan, Hóa Hình, Thuấn Di Trảm) có clip riêng `skill_*`, từ T3 cả Phân Anh Kiếm Ảnh (`skill_phan_anh`); Lâm Thồn phát các chiêu chung đó bằng `atk_old_1` (lùi, thiếu clip).
 
 **Thay bằng clip riêng**: đưa clip vào thư viện (mục "Dựng model/clip Tripo mới"), rồi sửa ĐÚNG MỘT dòng của `SKILL_CLIP_BORROW` thành tên clip đó (`skill_<tên>`); model nào thiếu clip tự lùi về `atk_old_1` (chiêu `kind: 'dash'`: lùi `move_dodge`). Diễn Võ Trường (mô-đun Nhân vật, danh mục clip) ghi chỗ dùng mượn là "(mượn tạm)" (`isBorrowed`: clip trong `BORROW_POOL` `atk_old_*`/`move_dodge`, trừ tuyệt chiêu và chiêu lướt).
 
@@ -199,7 +234,7 @@ Cùng lượt đo, cùng máy (`pnpm --filter @dtl/perf exec tsx src/chrv4.ts --
 
 - Có model bộ `de_tu`, `huyen_giap`, `dan_tam`, `kinh_quang` (hai giới); 8 bộ còn lại chờ người dùng thả model. Nhuộm 3 kênh/mặt nạ vẽ tay cho bộ cao cấp chưa làm. Tóc/áo không có xương lò xo.
 - Clip `draw`/`sheathe`/`emote_bow`/`hit_heavy` chưa từng nối vào máy trạng thái nên đã gỡ khỏi thư viện (07/12); rút/tra kiếm không còn động tác riêng (pose IK `rut_kiem`/`tra_kiem` gỡ 07/12): kiếm vào tay khi đòn/clip chiêu phát.
-- Clip riêng cho từng chiêu: đợt P1 (5 chiêu + 3 đòn thường + tuyệt chiêu) và T2 (10 chiêu + đứng nghỉ / phản ứng / vào sân / thắng) của Kiếm tu xong 08/12; còn Phân Anh Kiếm Ảnh (T3), `base_guard` mới (bản T2 bị bỏ) và toàn bộ chiêu Lâm Thồn mượn tạm clip đòn (mục "Chỉ clip Tripo"). Plan làm lại toàn bộ clip Kiếm tu nam/nữ bằng Tripo (33 vai, 25 motion lõi, nhịp khung trúng theo `hitAt`, chính sách nữ, prompt Tripo, cổng Diễn Võ): `docs/prompts/kiem-tu-anim.md`; tấm khung khóa Codex từng clip: `tools/codex-assets/motions.json` (`node tools/codex-assets/gen.mjs motion <id>`).
+- Clip riêng cho từng chiêu: đợt P1 (5 chiêu + 3 đòn thường + tuyệt chiêu) và T2 (10 chiêu + đứng nghỉ / phản ứng / vào sân / thắng) của Kiếm tu xong 08/12; T3 (Phân Anh Kiếm Ảnh, hất ngã / đứng dậy, chạy lùi / ngang, xoay 90° chưa phát) xong 08/12; còn `base_guard` mới (bản T2 và T3 đều bị bỏ), `base_idle_rare` (bỏ ở T3), nối clip xoay vào game và toàn bộ chiêu Lâm Thồn mượn tạm clip đòn (mục "Chỉ clip Tripo"). Plan làm lại toàn bộ clip Kiếm tu nam/nữ bằng Tripo (33 vai, 25 motion lõi, nhịp khung trúng theo `hitAt`, chính sách nữ, prompt Tripo, cổng Diễn Võ): `docs/prompts/kiem-tu-anim.md`; tấm khung khóa Codex từng clip: `tools/codex-assets/motions.json` (`node tools/codex-assets/gen.mjs motion <id>`).
 - Đi lùi/đi ngang dùng clip chạy (không có clip riêng). Cần clip Tripo: chạy lùi, chạy ngang trái/phải, đòn thứ ba thật (đang dùng clip bật nhảy), thế thủ không che mặt.
 - Walk/run Tripo là clip "tại chỗ": tốc độ phát theo vận tốc (tối đa ×2,2); chạy nhanh (5,4 m/s) bước nhanh hơn dáng gốc.
 

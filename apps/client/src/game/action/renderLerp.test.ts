@@ -6,6 +6,7 @@ import {
   AIM_BACK,
   AimHold,
   aimHoldSec,
+  aimLocoSector,
   aimRunBack,
   aimYaw,
   bodyYawWhileAiming,
@@ -267,5 +268,31 @@ describe('AimHold: giữ hướng ngắm khi ra chiêu lúc đang chạy (vòng 
     }
     expect(Math.abs(wrapAngle(atStrike - aim))).toBeLessThan(0.02);
     expect(Math.abs(wrapAngle(yaw - run))).toBeLessThan(1e-3);
+  });
+  it('T3 aimLocoSector: hướng chạy so với hướng ngắm chia 4 góc phần tư (tới / trái / phải / lùi), trễ 15° ở biên', () => {
+    const d = Math.PI / 180;
+    const aim = 0.7;
+    const at = (deg: number, prev = 0) => aimLocoSector(aim, wrapAngle(aim + deg * d), prev);
+    expect(at(0)).toBe(0);
+    expect(at(30)).toBe(0);
+    expect(at(80)).toBeCloseTo(Math.PI / 2, 9);
+    expect(at(-100)).toBeCloseTo(-Math.PI / 2, 9);
+    expect(at(170)).toBeCloseTo(Math.PI, 9);
+    expect(at(-170)).toBeCloseTo(Math.PI, 9);
+    // trễ: góc 50° (qua biên 45°) vẫn giữ ô tới nếu khung trước là tới; từ ô trái thì giữ trái tới 30°
+    expect(at(50, 0)).toBe(0);
+    expect(at(61, 0)).toBeCloseTo(Math.PI / 2, 9);
+    expect(at(35, Math.PI / 2)).toBeCloseTo(Math.PI / 2, 9);
+    expect(at(29, Math.PI / 2)).toBe(0);
+    // lùi ↔ ngang qua ±180°: không đổi dấu khi lắc quanh lưng
+    expect(at(-178, Math.PI)).toBeCloseTo(Math.PI, 9);
+    expect(at(178, Math.PI)).toBeCloseTo(Math.PI, 9);
+    // thân = hướng chạy − ô: moveAngle (chạy − thân) đúng bằng trục clip, ngực vặn tới hướng ngắm ≤ 45° + trễ
+    for (const deg of [10, 60, 120, -130, 175]) {
+      const mv = wrapAngle(aim + deg * d);
+      const k = aimLocoSector(aim, mv, 0);
+      const body = wrapAngle(mv - k);
+      expect(Math.abs(wrapAngle(aim - body))).toBeLessThanOrEqual(45 * d + 15 * d + 1e-9);
+    }
   });
 });
