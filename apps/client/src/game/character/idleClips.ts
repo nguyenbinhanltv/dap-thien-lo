@@ -32,7 +32,7 @@ export interface IdleClipPlan {
   loop: boolean;
   /** Clip nền sau khi clip một lần chạy xong (thường `base_guard`); `null` = giữ khung cuối (chết, ngã) hoặc đã lặp. */
   then: string | null;
-  /** Clip thay khi model không có `clip` (`base_idle` chưa có, clip riêng Kiếm tu ở Lâm Thồn, clip mượn chưa có ở thư viện này): `playClip` trả false thì thử clip này. */
+  /** Clip thay khi model không có `clip` (`base_idle` và clip riêng Kiếm tu ở Lâm Thồn, clip mượn chưa có ở thư viện này): `playClip` trả false thì thử clip này. */
   fallback?: string;
 }
 
@@ -46,7 +46,7 @@ export function idleClipFor(cue: IdleCue, school: IdleSchool = 'kiem_tu', skillI
     case 'enter':
       return once('cue_enter');
     case 'idle':
-      // đứng nghỉ: `base_idle` khi thư viện có (08/12 chưa có), không thì thế thủ
+      // đứng nghỉ: `base_idle` khi thư viện có (Kiếm tu từ T2 08/12), không thì thế thủ (Lâm Thồn)
       return { clip: BASE_IDLE, loop: true, then: null, fallback: BASE_GUARD };
     case 'ready':
       return { clip: BASE_GUARD, loop: true, then: null };
@@ -61,7 +61,11 @@ export function idleClipFor(cue: IdleCue, school: IdleSchool = 'kiem_tu', skillI
         // clip riêng Kiếm tu `ult_van_kiem`: model thiếu thì `ult_old`; `ult_co_chi` (Lâm Thồn) không có dự phòng
         return once(clip, BASE_GUARD, clip === ULT_CLIP.kiem_tu ? ULT_FALLBACK : undefined);
       }
-      if (cue.kind === 'dash') return once(DASH_CLIP);
+      if (cue.kind === 'dash') {
+        // chiêu lướt: clip riêng trong bảng thắng (Kiếm Ảnh Bộ, Nghịch Kiếm Chuyển Phong; T2 08/12), model thiếu thì lùi `move_dodge`; không có dòng → `move_dodge`
+        const own = SKILL_CLIP_BORROW[skillId ?? cue.skillId ?? ''];
+        return own ? once(own, BASE_GUARD, DASH_CLIP) : once(DASH_CLIP);
+      }
       // clip riêng của chiêu (`skill_*`) hoặc clip đòn mượn tạm (`SKILL_CLIP_BORROW`); model thiếu clip trong bảng thì lùi về `BORROW_FALLBACK`
       const clip = borrowedClipOf(skillId ?? cue.skillId);
       return once(clip, BASE_GUARD, clip === BORROW_FALLBACK ? undefined : BORROW_FALLBACK);
@@ -83,9 +87,12 @@ export function idleClipFor(cue: IdleCue, school: IdleSchool = 'kiem_tu', skillI
 
 /** Clip chỉ có trong thư viện riêng của Lâm Thồn (`lt`), không có ở nam/nữ (ult của hướng Tuyệt Thức Kiếm Tu). */
 export const IDLE_LT_ONLY_CLIPS: readonly string[] = [ULT_CLIP.tuyet_thuc!];
-/** Clip dành chỗ, chưa có ở thư viện nào (cue luôn kèm `fallback`): đứng nghỉ mới `base_idle`. */
-export const IDLE_RESERVED_CLIPS: readonly string[] = [BASE_IDLE];
-/** Clip Tripo riêng của Kiếm tu (nam + nữ, mọi bản; 08/12): ba đòn thường, chiêu P1, tuyệt chiêu. Lâm Thồn không có, lùi clip chung. */
+/**
+ * Clip nền (không khung trúng) chỉ thư viện Kiếm tu có (cue luôn kèm `fallback`): đứng nghỉ `base_idle` (T2 08/12; nữ dùng bản nữ riêng cùng tên).
+ * Lâm Thồn chưa có: đứng nghỉ lùi thế thủ `base_guard`.
+ */
+export const IDLE_KT_BASE_CLIPS: readonly string[] = [BASE_IDLE];
+/** Clip Tripo riêng của Kiếm tu (nam + nữ, mọi bản; T1 + T2 08/12): ba đòn thường, chiêu `skill_*`, tuyệt chiêu. Lâm Thồn không có, lùi clip chung. */
 export const IDLE_KT_CLIPS: readonly string[] = [
   ...Object.values(BASIC_MOVES),
   ...Object.values(SKILL_CLIP_BORROW).filter((c) => c.startsWith('skill_')),

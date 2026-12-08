@@ -98,7 +98,7 @@ describe('EntityManager: LOD theo camera (M3-9)', () => {
     for (let i = 0; i < 3; i++) em.update(1 / 60, view, local, '', 1);
     const model = (sid: string) => em.players.get(sid)!.model as SkinnedPlayer;
     expect(model('behind').constructor.name).toBe('TripoV4Player');
-    const idleOf = (m: SkinnedPlayer) => m.actionOf('base_guard')!; // Kiếm tu nam low-poly: đứng nghỉ = thế thủ `base_guard` (08/12)
+    const idleOf = (m: SkinnedPlayer) => m.actionOf('base_idle')!; // Kiếm tu nam low-poly: đứng nghỉ = `base_idle` riêng (T2 08/12)
     const behind = idleOf(model('behind'));
     const front = idleOf(model('front'));
     const tb = behind.time;

@@ -49,30 +49,6 @@
         "fps": 30,
         "refSpeed": 0.76
       },
-      "react_hit": {
-        "duration": 2,
-        "loop": false,
-        "fps": 30,
-        "refSpeed": 0.11
-      },
-      "react_death": {
-        "duration": 2,
-        "loop": false,
-        "fps": 30,
-        "refSpeed": 0.094
-      },
-      "cue_win": {
-        "duration": 3,
-        "loop": false,
-        "fps": 30,
-        "refSpeed": 0.04
-      },
-      "cue_enter": {
-        "duration": 2,
-        "loop": false,
-        "fps": 30,
-        "refSpeed": 0.234
-      },
       "ult_old": {
         "duration": 3,
         "loop": false,
@@ -169,6 +145,125 @@
         "refSpeed": 0.171,
         "hitAt": 0.767,
         "own": true
+      },
+      "skill_ho_the": {
+        "duration": 1.133,
+        "loop": false,
+        "fps": 30,
+        "refSpeed": 0.133,
+        "hitAt": 0.367,
+        "own": true
+      },
+      "skill_hoi_nguyen": {
+        "duration": 1.2,
+        "loop": false,
+        "fps": 30,
+        "refSpeed": 0.161,
+        "hitAt": 0.4,
+        "own": true
+      },
+      "skill_tam_diep": {
+        "duration": 1.233,
+        "loop": false,
+        "fps": 30,
+        "refSpeed": 0.544,
+        "hitAt": 0.2,
+        "own": true
+      },
+      "skill_kiem_dan": {
+        "duration": 1.233,
+        "loop": false,
+        "fps": 30,
+        "refSpeed": 0.057,
+        "hitAt": 0.5,
+        "own": true
+      },
+      "skill_thuan_di": {
+        "duration": 1.2,
+        "loop": false,
+        "fps": 30,
+        "refSpeed": 0.379,
+        "hitAt": 0.2,
+        "own": true
+      },
+      "skill_hoa_hinh": {
+        "duration": 1.233,
+        "loop": false,
+        "fps": 30,
+        "refSpeed": 0.322,
+        "hitAt": 0.6,
+        "own": true
+      },
+      "skill_ngu_kiem_tran": {
+        "duration": 1.233,
+        "loop": false,
+        "fps": 30,
+        "refSpeed": 0.172,
+        "hitAt": 0.4,
+        "own": true
+      },
+      "skill_tran_kiem": {
+        "duration": 1,
+        "loop": false,
+        "fps": 30,
+        "refSpeed": 0.091,
+        "hitAt": 0.267,
+        "own": true
+      },
+      "skill_kiem_anh_bo": {
+        "duration": 1.133,
+        "loop": false,
+        "fps": 30,
+        "refSpeed": 0.852,
+        "hitAt": 0.3,
+        "own": true
+      },
+      "skill_nghich_kiem": {
+        "duration": 1.133,
+        "loop": false,
+        "fps": 30,
+        "refSpeed": 0.239,
+        "hitAt": 0.3,
+        "own": true
+      },
+      "base_idle": {
+        "duration": 3.967,
+        "loop": true,
+        "fps": 30,
+        "refSpeed": 0.009,
+        "own": true
+      },
+      "react_hit": {
+        "duration": 1.5,
+        "loop": false,
+        "fps": 30,
+        "refSpeed": 0.264,
+        "own": true
+      },
+      "react_death": {
+        "duration": 3,
+        "loop": false,
+        "fps": 30,
+        "refSpeed": 0.075,
+        "own": true
+      },
+      "cue_enter": {
+        "duration": 2.5,
+        "loop": false,
+        "fps": 30,
+        "refSpeed": 0.057,
+        "own": true,
+        "swordAt": 0.25,
+        "swordDrawn": true
+      },
+      "cue_win": {
+        "duration": 3,
+        "loop": false,
+        "fps": 30,
+        "refSpeed": 0.066,
+        "own": true,
+        "swordAt": 1.6,
+        "swordDrawn": false
       }
     },
     "lp": {
@@ -218,30 +313,6 @@
         "loop": false,
         "fps": 30,
         "refSpeed": 0.235
-      },
-      "react_hit": {
-        "duration": 2,
-        "loop": false,
-        "fps": 30,
-        "refSpeed": 0.104
-      },
-      "react_death": {
-        "duration": 2,
-        "loop": false,
-        "fps": 30,
-        "refSpeed": 0.141
-      },
-      "cue_win": {
-        "duration": 3,
-        "loop": false,
-        "fps": 30,
-        "refSpeed": 0.041
-      },
-      "cue_enter": {
-        "duration": 2,
-        "loop": false,
-        "fps": 30,
-        "refSpeed": 0.204
       },
       "ult_old": {
         "duration": 3,
@@ -339,6 +410,125 @@
         "refSpeed": 0.295,
         "hitAt": 0.767,
         "own": true
+      },
+      "skill_ho_the": {
+        "duration": 1.133,
+        "loop": false,
+        "fps": 30,
+        "refSpeed": 0.149,
+        "hitAt": 0.367,
+        "own": true
+      },
+      "skill_hoi_nguyen": {
+        "duration": 1.2,
+        "loop": false,
+        "fps": 30,
+        "refSpeed": 0.151,
+        "hitAt": 0.4,
+        "own": true
+      },
+      "skill_tam_diep": {
+        "duration": 1.233,
+        "loop": false,
+        "fps": 30,
+        "refSpeed": 0.576,
+        "hitAt": 0.2,
+        "own": true
+      },
+      "skill_kiem_dan": {
+        "duration": 1.233,
+        "loop": false,
+        "fps": 30,
+        "refSpeed": 0.055,
+        "hitAt": 0.5,
+        "own": true
+      },
+      "skill_thuan_di": {
+        "duration": 1.2,
+        "loop": false,
+        "fps": 30,
+        "refSpeed": 0.362,
+        "hitAt": 0.2,
+        "own": true
+      },
+      "skill_hoa_hinh": {
+        "duration": 1.233,
+        "loop": false,
+        "fps": 30,
+        "refSpeed": 0.424,
+        "hitAt": 0.6,
+        "own": true
+      },
+      "skill_ngu_kiem_tran": {
+        "duration": 1.233,
+        "loop": false,
+        "fps": 30,
+        "refSpeed": 0.176,
+        "hitAt": 0.4,
+        "own": true
+      },
+      "skill_tran_kiem": {
+        "duration": 1,
+        "loop": false,
+        "fps": 30,
+        "refSpeed": 0.089,
+        "hitAt": 0.267,
+        "own": true
+      },
+      "skill_kiem_anh_bo": {
+        "duration": 1.133,
+        "loop": false,
+        "fps": 30,
+        "refSpeed": 1.088,
+        "hitAt": 0.3,
+        "own": true
+      },
+      "skill_nghich_kiem": {
+        "duration": 1.133,
+        "loop": false,
+        "fps": 30,
+        "refSpeed": 0.266,
+        "hitAt": 0.3,
+        "own": true
+      },
+      "base_idle": {
+        "duration": 3.967,
+        "loop": true,
+        "fps": 30,
+        "refSpeed": 0.004,
+        "own": true
+      },
+      "react_hit": {
+        "duration": 1.5,
+        "loop": false,
+        "fps": 30,
+        "refSpeed": 0.259,
+        "own": true
+      },
+      "react_death": {
+        "duration": 3,
+        "loop": false,
+        "fps": 30,
+        "refSpeed": 0.075,
+        "own": true
+      },
+      "cue_enter": {
+        "duration": 2.5,
+        "loop": false,
+        "fps": 30,
+        "refSpeed": 0.057,
+        "own": true,
+        "swordAt": 0.25,
+        "swordDrawn": true
+      },
+      "cue_win": {
+        "duration": 3,
+        "loop": false,
+        "fps": 30,
+        "refSpeed": 0.063,
+        "own": true,
+        "swordAt": 1.6,
+        "swordDrawn": false
       }
     },
     "lt": {
@@ -601,30 +791,6 @@
         "fps": 30,
         "refSpeed": 0.784
       },
-      "react_hit": {
-        "duration": 2,
-        "loop": false,
-        "fps": 30,
-        "refSpeed": 0.1
-      },
-      "react_death": {
-        "duration": 2,
-        "loop": false,
-        "fps": 30,
-        "refSpeed": 0.051
-      },
-      "cue_win": {
-        "duration": 3,
-        "loop": false,
-        "fps": 30,
-        "refSpeed": 0.042
-      },
-      "cue_enter": {
-        "duration": 2,
-        "loop": false,
-        "fps": 30,
-        "refSpeed": 0.226
-      },
       "ult_old": {
         "duration": 3,
         "loop": false,
@@ -721,6 +887,125 @@
         "refSpeed": 0.132,
         "hitAt": 0.767,
         "own": true
+      },
+      "skill_ho_the": {
+        "duration": 1.133,
+        "loop": false,
+        "fps": 30,
+        "refSpeed": 0.121,
+        "hitAt": 0.367,
+        "own": true
+      },
+      "skill_hoi_nguyen": {
+        "duration": 1.2,
+        "loop": false,
+        "fps": 30,
+        "refSpeed": 0.163,
+        "hitAt": 0.4,
+        "own": true
+      },
+      "skill_tam_diep": {
+        "duration": 1.233,
+        "loop": false,
+        "fps": 30,
+        "refSpeed": 0.493,
+        "hitAt": 0.2,
+        "own": true
+      },
+      "skill_kiem_dan": {
+        "duration": 1.233,
+        "loop": false,
+        "fps": 30,
+        "refSpeed": 0.055,
+        "hitAt": 0.5,
+        "own": true
+      },
+      "skill_thuan_di": {
+        "duration": 1.2,
+        "loop": false,
+        "fps": 30,
+        "refSpeed": 0.375,
+        "hitAt": 0.2,
+        "own": true
+      },
+      "skill_hoa_hinh": {
+        "duration": 1.233,
+        "loop": false,
+        "fps": 30,
+        "refSpeed": 0.269,
+        "hitAt": 0.6,
+        "own": true
+      },
+      "skill_ngu_kiem_tran": {
+        "duration": 1.233,
+        "loop": false,
+        "fps": 30,
+        "refSpeed": 0.19,
+        "hitAt": 0.4,
+        "own": true
+      },
+      "skill_tran_kiem": {
+        "duration": 1,
+        "loop": false,
+        "fps": 30,
+        "refSpeed": 0.072,
+        "hitAt": 0.267,
+        "own": true
+      },
+      "skill_kiem_anh_bo": {
+        "duration": 1.133,
+        "loop": false,
+        "fps": 30,
+        "refSpeed": 0.791,
+        "hitAt": 0.3,
+        "own": true
+      },
+      "skill_nghich_kiem": {
+        "duration": 1.133,
+        "loop": false,
+        "fps": 30,
+        "refSpeed": 0.247,
+        "hitAt": 0.3,
+        "own": true
+      },
+      "react_hit": {
+        "duration": 1.5,
+        "loop": false,
+        "fps": 30,
+        "refSpeed": 0.253,
+        "own": true
+      },
+      "react_death": {
+        "duration": 3,
+        "loop": false,
+        "fps": 30,
+        "refSpeed": 0.064,
+        "own": true
+      },
+      "cue_enter": {
+        "duration": 2.5,
+        "loop": false,
+        "fps": 30,
+        "refSpeed": 0.057,
+        "own": true,
+        "swordAt": 0.25,
+        "swordDrawn": true
+      },
+      "cue_win": {
+        "duration": 3,
+        "loop": false,
+        "fps": 30,
+        "refSpeed": 0.061,
+        "own": true,
+        "swordAt": 1.6,
+        "swordDrawn": false
+      },
+      "base_idle": {
+        "duration": 3.967,
+        "loop": true,
+        "fps": 30,
+        "refSpeed": 0.007,
+        "own": true
       }
     },
     "nu": {
@@ -770,30 +1055,6 @@
         "loop": false,
         "fps": 30,
         "refSpeed": 0.863
-      },
-      "react_hit": {
-        "duration": 2,
-        "loop": false,
-        "fps": 30,
-        "refSpeed": 0.099
-      },
-      "react_death": {
-        "duration": 2,
-        "loop": false,
-        "fps": 30,
-        "refSpeed": 0.064
-      },
-      "cue_win": {
-        "duration": 3,
-        "loop": false,
-        "fps": 30,
-        "refSpeed": 0.04
-      },
-      "cue_enter": {
-        "duration": 2,
-        "loop": false,
-        "fps": 30,
-        "refSpeed": 0.182
       },
       "ult_old": {
         "duration": 3,
@@ -890,6 +1151,125 @@
         "fps": 30,
         "refSpeed": 0.039,
         "hitAt": 0.767,
+        "own": true
+      },
+      "skill_ho_the": {
+        "duration": 1.133,
+        "loop": false,
+        "fps": 30,
+        "refSpeed": 0.123,
+        "hitAt": 0.367,
+        "own": true
+      },
+      "skill_hoi_nguyen": {
+        "duration": 1.2,
+        "loop": false,
+        "fps": 30,
+        "refSpeed": 0.141,
+        "hitAt": 0.4,
+        "own": true
+      },
+      "skill_tam_diep": {
+        "duration": 1.233,
+        "loop": false,
+        "fps": 30,
+        "refSpeed": 0.471,
+        "hitAt": 0.2,
+        "own": true
+      },
+      "skill_kiem_dan": {
+        "duration": 1.233,
+        "loop": false,
+        "fps": 30,
+        "refSpeed": 0.054,
+        "hitAt": 0.5,
+        "own": true
+      },
+      "skill_thuan_di": {
+        "duration": 1.2,
+        "loop": false,
+        "fps": 30,
+        "refSpeed": 0.464,
+        "hitAt": 0.2,
+        "own": true
+      },
+      "skill_hoa_hinh": {
+        "duration": 1.233,
+        "loop": false,
+        "fps": 30,
+        "refSpeed": 0.248,
+        "hitAt": 0.6,
+        "own": true
+      },
+      "skill_ngu_kiem_tran": {
+        "duration": 1.233,
+        "loop": false,
+        "fps": 30,
+        "refSpeed": 0.183,
+        "hitAt": 0.4,
+        "own": true
+      },
+      "skill_tran_kiem": {
+        "duration": 1,
+        "loop": false,
+        "fps": 30,
+        "refSpeed": 0.072,
+        "hitAt": 0.267,
+        "own": true
+      },
+      "skill_kiem_anh_bo": {
+        "duration": 1.133,
+        "loop": false,
+        "fps": 30,
+        "refSpeed": 0.548,
+        "hitAt": 0.3,
+        "own": true
+      },
+      "skill_nghich_kiem": {
+        "duration": 1.133,
+        "loop": false,
+        "fps": 30,
+        "refSpeed": 0.203,
+        "hitAt": 0.3,
+        "own": true
+      },
+      "react_hit": {
+        "duration": 1.5,
+        "loop": false,
+        "fps": 30,
+        "refSpeed": 0.483,
+        "own": true
+      },
+      "react_death": {
+        "duration": 3,
+        "loop": false,
+        "fps": 30,
+        "refSpeed": 0.058,
+        "own": true
+      },
+      "cue_enter": {
+        "duration": 2.5,
+        "loop": false,
+        "fps": 30,
+        "refSpeed": 0.054,
+        "own": true,
+        "swordAt": 0.25,
+        "swordDrawn": true
+      },
+      "cue_win": {
+        "duration": 3,
+        "loop": false,
+        "fps": 30,
+        "refSpeed": 0.06,
+        "own": true,
+        "swordAt": 1.6,
+        "swordDrawn": false
+      },
+      "base_idle": {
+        "duration": 3.967,
+        "loop": true,
+        "fps": 30,
+        "refSpeed": 0.021,
         "own": true
       }
     }

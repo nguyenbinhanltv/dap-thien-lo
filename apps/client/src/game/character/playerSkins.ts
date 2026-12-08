@@ -193,11 +193,20 @@ export class SkinnedPlayer extends SkinnedCharacter {
 
   /**
    * Vào giao chiến (ra chiêu hoặc trúng đòn): kiếm vào tay ngay. Động tác rút/tra kiếm bằng pose IK cánh tay phải đã gỡ cùng pose IK (07/12):
-   * kiếm đổi chỗ tức thì, chưa có clip Tripo rút/tra.
+   * kiếm đổi chỗ tức thì. Clip Tripo vào sân/thắng của Kiếm tu đổi kiếm ở mốc trong clip (`setSwordDrawn`).
    */
   protected engage(): void {
     this.calm = 0;
     this.sword?.set(true);
+  }
+
+  /**
+   * Đổi kiếm theo mốc trong clip (rút ở `cue_enter`, tra ở `cue_win`; `TripoV4Player`): rút = vào giao chiến như `engage`; tra = kiếm lên lưng ngay
+   * (đồng hồ rảnh giữ nguyên, không tự rút lại).
+   */
+  protected setSwordDrawn(drawn: boolean): void {
+    if (drawn) this.engage();
+    else this.sword?.set(false);
   }
 
   /** Phòng thử (hàng soi clip, `ClipLab`): kiếm ở tay như khi game phát clip đòn/chiêu; gọi mỗi khung để không tự tra. */
