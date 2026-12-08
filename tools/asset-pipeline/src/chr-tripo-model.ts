@@ -1,10 +1,10 @@
-// Model người chơi Tripo (bộ xương 78 xương kiểu v4): dựng GLB thô cho `chr_v4_nam`, `chr_v4_nam_lp`, `chr_lam_thon`, `chr_lam_thon_lp`, `chr_v4_nu_lp`, `chr_v4_nu` (nữ HD v3.1 02/12, thay rig v03) từ file đã rig.
-//   pnpm --filter @dtl/asset-pipeline exec tsx src/chr-tripo-model.ts [--only chr_v4_nam]
-// Nguồn (<DTL_ASSET_SOURCE>/3d/nhan-vat/…/tripo/): chr_v4_nam/rig_v05.glb (Kiếm tu nam, multiview HD v3.1 2K, ~29k tam giác),
-// chr_v4_nam/rig_lp.glb (bản low-poly ~4,9k, sinh từ ảnh concept low-poly), chr_lam_thon/rig_v02.glb (Lâm Thồn ~28,8k), chr_lam_thon/rig_lp.glb (Lâm Thồn low-poly ~5k).
-// Làm gì: bỏ clip, xoay về +Z (`bakeFacing`, cùng góc với chr-v4.ts khi dựng thư viện clip), hàn đỉnh, giảm lưới về ≤ faces
-// (mặc định 24 000, trần `player_v4` 25 000; bản lp không giảm) giữ skin/UV, ghi assets/build/raw/<id>.glb.
-// Sau đó: pnpm assets:optimize --only <id>, pnpm assets:push. Clip: chr-v4.ts (retarget từ rig v4 nam cũ). Xem docs/handbook/chr-v4.md.
+// Model người chơi Tripo (bộ xương 78 xương kiểu Tripo): dựng GLB thô cho `chr_kiem_tu_nam`, `chr_kiem_tu_nu`, `chr_lam_thon` từ file đã rig.
+//   pnpm chr:build (model + thư viện clip, chr-build.ts) hoặc pnpm --filter @dtl/asset-pipeline exec tsx src/chr-tripo-model.ts [--only chr_kiem_tu_nam]
+// Nguồn (<DTL_ASSET_SOURCE>/3d/nhan-vat/…/tripo/rig_lp.glb): chr_kiem_tu_nam (low-poly ~4,9k tam giác, sinh từ ảnh concept low-poly),
+// chr_kiem_tu_nu (low-poly ~5k), chr_lam_thon (low-poly ~5k). 08/12 bỏ bản chi tiết (`chr_v4_nam` rig_v05, `chr_v4_nu` rig_hd, Lâm Thồn rig_v02; file nguồn giữ nguyên).
+// Làm gì: bỏ clip, xoay về +Z (`bakeFacing`, cùng góc với chr-build.ts khi dựng thư viện clip), hàn đỉnh, giảm lưới về ≤ faces
+// (mặc định 24 000, trần `player_v4` 25 000; bản low-poly không giảm) giữ skin/UV, ghi assets/build/raw/<id>.glb.
+// Sau đó: pnpm assets:optimize --only <id>, pnpm assets:push. Clip: chr-build.ts (retarget từ rig v4 nam cũ). Xem docs/handbook/chr-v4.md.
 import fs from 'node:fs';
 import path from 'node:path';
 import { pathToFileURL } from 'node:url';
@@ -22,12 +22,9 @@ export interface TripoModel {
   faces: number;
 }
 export const TRIPO_MODELS: TripoModel[] = [
-  { id: 'chr_v4_nam', file: 'chr_v4_nam/tripo/rig_v05.glb', faces: 24000 },
-  { id: 'chr_v4_nam_lp', file: 'chr_v4_nam/tripo/rig_lp.glb', faces: 24000 },
-  { id: 'chr_lam_thon', file: 'chr_lam_thon/tripo/rig_v02.glb', faces: 24000 },
-  { id: 'chr_lam_thon_lp', file: 'chr_lam_thon/tripo/rig_lp.glb', faces: 24000 },
-  { id: 'chr_v4_nu_lp', file: 'chr_v4_nu/tripo/rig_lp.glb', faces: 24000 },
-  { id: 'chr_v4_nu', file: 'chr_v4_nu/tripo/rig_hd.glb', faces: 24000 },
+  { id: 'chr_kiem_tu_nam', file: 'chr_kiem_tu_nam/tripo/rig_lp.glb', faces: 24000 },
+  { id: 'chr_lam_thon', file: 'chr_lam_thon/tripo/rig_lp.glb', faces: 24000 },
+  { id: 'chr_kiem_tu_nu', file: 'chr_kiem_tu_nu/tripo/rig_lp.glb', faces: 24000 },
 ];
 
 export async function buildTripoModel(srcRoot: string, m: TripoModel, outDir: string): Promise<string> {

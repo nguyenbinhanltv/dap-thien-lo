@@ -41,7 +41,7 @@ function ktx2Images(id: string) {
 
 describe('isUastcKtx2 (chọn đường cho normal map)', () => {
   // Pipeline nén normal map bằng UASTC, mọi thứ khác bằng ETC1S (tools/asset-pipeline/src/ktx.ts): đổi quy ước đó là test này báo.
-  for (const id of ['boss_han_giao', 'chr_v4_nam']) {
+  for (const id of ['boss_han_giao', 'chr_kiem_tu_nam']) {
     it(`${id}: normal map là UASTC, màu và ORM là ETC1S`, () => {
       const t = ktx2Images(id);
       expect(isUastcKtx2(t.normal)).toBe(true);
@@ -53,11 +53,11 @@ describe('isUastcKtx2 (chọn đường cho normal map)', () => {
   it('buffer ngắn hơn header KTX2 (48 byte) hoặc rỗng thì false, không ném lỗi', () => {
     expect(isUastcKtx2(new ArrayBuffer(0))).toBe(false);
     expect(isUastcKtx2(new ArrayBuffer(47))).toBe(false);
-    expect(isUastcKtx2(ktx2Images('chr_v4_nam').normal.slice(0, 47))).toBe(false);
+    expect(isUastcKtx2(ktx2Images('chr_kiem_tu_nam').normal.slice(0, 47))).toBe(false);
   });
 
   it('vkFormat khác 0 (KTX2 không phải Basis) thì false', () => {
-    const buf = ktx2Images('chr_v4_nam').normal.slice(0, 64);
+    const buf = ktx2Images('chr_kiem_tu_nam').normal.slice(0, 64);
     new DataView(buf).setUint32(12, 37, true); // VK_FORMAT_R8G8B8A8_UNORM
     expect(isUastcKtx2(buf)).toBe(false);
   });

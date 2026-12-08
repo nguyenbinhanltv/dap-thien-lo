@@ -1,5 +1,5 @@
 {
-  "$comment": "Ngoại hình người chơi: chỉ giới tính (một trang phục mỗi giới: chr_v4_nam / chr_v4_nu; Lâm Thồn là hướng riêng, chỉ nam). Tên hiển thị: i18n appearance.gender.<id>.",
+  "$comment": "Ngoại hình người chơi: chỉ giới tính (một trang phục mỗi giới: chr_kiem_tu_nam / chr_kiem_tu_nu; Lâm Thồn là hướng riêng, chỉ nam). Tên hiển thị: i18n appearance.gender.<id>.",
   "defaultGender": "m",
   "genders": [
     { "id": "m", "enabled": true },

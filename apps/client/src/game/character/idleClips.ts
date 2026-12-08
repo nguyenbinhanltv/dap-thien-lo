@@ -26,7 +26,7 @@ export type IdleCue =
   | { t: 'win' };
 
 export interface IdleClipPlan {
-  /** Tên clip trong thư viện `anim_tripo_v4_<giới>`. */
+  /** Tên clip trong thư viện `anim_<nhân vật>` (`anim_kiem_tu_nam`, `anim_kiem_tu_nu`, `anim_lam_thon`). */
   clip: string;
   /** Clip lặp (giữ cho tới khi có cue khác), ngược lại phát một lần rồi quay về `then`. */
   loop: boolean;

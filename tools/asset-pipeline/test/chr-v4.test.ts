@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { type Q, inverseRigid, qangle, qnorm, qrot, qslerp } from '../src/chr-v4-math.js';
-import { closeLoop } from '../src/chr-v4.js';
+import { closeLoop } from '../src/chr-build.js';
 
 const mul4 = (a: number[], b: number[]) => {
   const o = new Array(16).fill(0);

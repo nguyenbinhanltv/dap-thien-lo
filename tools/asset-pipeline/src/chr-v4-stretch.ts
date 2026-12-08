@@ -1,6 +1,6 @@
 // Đo giãn/nén cạnh tam giác của nhân vật v4 (lưới LOD0, đã skin trên CPU) so với tư thế bind, theo từng khung của từng clip trong thư viện clip cùng giới.
-//   pnpm --filter @dtl/asset-pipeline exec tsx src/chr-v4-stretch.ts [--g nam|nu] [--frames 24]
-// Đọc `assets/build/raw/chr_v4_<g>.glb` + `anim_tripo_v4_<g>.glb` (sau `chr-v4`). Mỗi clip in tỉ lệ cạnh min/max, phân vị 99,5% và cặp xương tệ nhất.
+//   pnpm --filter @dtl/asset-pipeline exec tsx src/chr-v4-stretch.ts [--g kiem_tu_nam,kiem_tu_nu,lam_thon] [--frames 24]
+// Đọc `assets/build/raw/chr_<g>.glb` + `anim_<g>.glb` (sau `pnpm chr:build`). Mỗi clip in tỉ lệ cạnh min/max, phân vị 99,5% và cặp xương tệ nhất.
 // Số đo tham khảo (không có tiêu chí đạt/trượt): A-pose bind vs thế đứng dang chân/giơ tay của clip Tripo luôn kéo giãn vùng nách, háng, khuỷu, nên p0,5%/p99,5%
 // chỉ để so các lần dựng lại với nhau và với lỗi nhìn thấy (xé, lõm). `REST=1` đo ở tư thế bind (phải ra 1,00: kiểm công thức skin).
 import path from 'node:path';
@@ -40,9 +40,9 @@ async function main(): Promise<void> {
   const frames = Number(opt('--frames', '24'));
   const raw = path.join(ROOT, 'assets/build/raw');
   const io = new NodeIO().registerExtensions(ALL_EXTENSIONS);
-  for (const g of opt('--g', 'nam,nu').split(',')) {
-    const model = await io.read(path.join(raw, `chr_v4_${g}.glb`));
-    const lib = await io.read(path.join(raw, `anim_tripo_v4_${g}.glb`));
+  for (const g of opt('--g', 'kiem_tu_nam,kiem_tu_nu').split(',')) {
+    const model = await io.read(path.join(raw, `chr_${g}.glb`));
+    const lib = await io.read(path.join(raw, `anim_${g}.glb`));
     const skin = model.getRoot().listSkins()[0]!;
     const joints = skin.listJoints();
     const idx = new Map(joints.map((j, i) => [j, i]));

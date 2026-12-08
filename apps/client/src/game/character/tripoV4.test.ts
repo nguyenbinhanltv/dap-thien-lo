@@ -29,7 +29,7 @@ const clip = (name: string, times: number[], vals: number[], track = 'Hip.positi
 
 describe('tripoV4 mặc định', () => {
   it('playerPrefetchIds theo v4 khớp tên asset trong tripoV4', () => {
-    // Mặc định low-poly cho Kiếm tu nam, nữ và Lâm Thồn (`?chr=hi` mới dùng bản thường, xem flags.test.ts).
+    // Một model mỗi nhân vật (Kiếm tu nam, nữ, Lâm Thồn; `?chr=hi` đã bỏ 08/12, xem flags.test.ts).
     expect(playerPrefetchIds('m')).toEqual([V4_MODELS.lp, V4_LIBS.lp]);
     expect(playerPrefetchIds('f')).toEqual([V4_MODELS.flp, V4_LIBS.flp]);
     expect(playerPrefetchIds('lt')).toEqual([V4_MODELS.ltlp, V4_LIBS.ltlp]);
@@ -127,7 +127,7 @@ describe('T3 chạy lùi / ngang / xoay riêng Kiếm tu', () => {
 describe('Lâm Thồn (khóa lt)', () => {
   it('asset, thư viện clip và chiều cao riêng', () => {
     expect(V4_MODELS.lt).toBe('chr_lam_thon');
-    expect(V4_LIBS.lt).toBe('anim_tripo_lt');
+    expect(V4_LIBS.lt).toBe('anim_lam_thon');
     // 08/12: cùng danh sách clip với Kiếm tu nam (`m`), không còn clip riêng cũ `ult_co_chi` và đòn cũ `atk_old_*` / `ult_old`
     expect(Object.keys(clipsOf('lt')).sort()).toEqual(Object.keys(clipsOf('m')).sort());
     for (const c of ['atk_old_1', 'atk_old_2', 'atk_old_3', 'ult_old', 'ult_co_chi']) expect(clipsOf('lt')[c], c).toBeUndefined();
@@ -139,13 +139,20 @@ describe('Lâm Thồn (khóa lt)', () => {
 
 describe('Kiếm tu nam low-poly (khóa lp, mặc định) và Lâm Thồn low-poly (khóa ltlp)', () => {
   it('asset, thư viện clip riêng (rig lp khác rig thường) và số đo clip', () => {
-    expect(V4_MODELS.lp).toBe('chr_v4_nam_lp');
-    expect(V4_LIBS.lp).toBe('anim_tripo_v4_nam_lp');
+    expect(V4_MODELS.lp).toBe('chr_kiem_tu_nam');
+    expect(V4_LIBS.lp).toBe('anim_kiem_tu_nam');
+    expect(V4_MODELS.flp).toBe('chr_kiem_tu_nu');
+    expect(V4_LIBS.flp).toBe('anim_kiem_tu_nu');
     expect(V4_HEIGHT.lp).toBe(V4_HEIGHT.m);
     expect(Object.keys(clipsOf('lp'))).toEqual(expect.arrayContaining(['base_guard', 'base_run', 'react_knockdown', 'atk_1', 'atk_2', 'atk_3']));
     expect(clipsOf('lp').ult_van_kiem!.hitAt).toBeCloseTo(clipsOf('m').ult_van_kiem!.hitAt!, 1); // cùng clip nguồn nên cùng khoảnh khắc đánh
-    expect(V4_MODELS.ltlp).toBe('chr_lam_thon_lp');
-    expect(V4_LIBS.ltlp).toBe('anim_tripo_lt_lp');
+    expect(V4_MODELS.ltlp).toBe('chr_lam_thon');
+    expect(V4_LIBS.ltlp).toBe('anim_lam_thon');
+    // `?chr=hi` đã bỏ 08/12: khóa bản thường chỉ là bí danh của bản low-poly
+    for (const [a, b] of [['m', 'lp'], ['f', 'flp'], ['lt', 'ltlp']] as const) {
+      expect(V4_MODELS[a], a).toBe(V4_MODELS[b]);
+      expect(V4_LIBS[a], a).toBe(V4_LIBS[b]);
+    }
     expect(Object.keys(clipsOf('ltlp')).sort()).toEqual(Object.keys(clipsOf('lp')).sort());
   });
 });
@@ -204,13 +211,13 @@ describe.skipIf(!haveLtLp)('Lâm Thồn low-poly: model + thư viện clip thậ
 });
 
 describe('v4KeyOf (khóa số đo clip theo model đang nạp)', () => {
-  it('mặc định low-poly: m → lp, lt → ltlp, f → flp; số đo clip lấy theo khóa đó (hitAt rig lp ≠ rig thường)', () => {
+  it('mặc định low-poly: m → lp, lt → ltlp, f → flp; số đo clip lấy theo khóa đó', () => {
     expect(v4KeyOf('m')).toBe('lp');
     expect(v4KeyOf('lt')).toBe('ltlp');
     expect(v4KeyOf('f')).toBe('flp');
-    // Số đo đúng rig: atk_2 của Lâm Thồn hi và lp lệch nhau một khung; sân khấu idle phải đọc bản đang hiển thị (lp)
+    // Số đo đúng rig: sân khấu idle đọc bản đang hiển thị (lp); 08/12 bỏ bản chi tiết nên khóa `lt` chỉ là bí danh của `ltlp`
     expect(clipsOf(v4KeyOf('lt')).atk_2!.hitAt).toBe(clipsOf('ltlp').atk_2!.hitAt);
-    expect(clipsOf('lt').atk_2!.hitAt).not.toBe(clipsOf('ltlp').atk_2!.hitAt);
+    expect(clipsOf('lt')).toBe(clipsOf('ltlp'));
   });
 });
 

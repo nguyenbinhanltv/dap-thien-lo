@@ -1,0 +1,13 @@
+{
+  "$schema": "../../../meta.schema.json",
+  "id": "anim_kiem_tu_nu",
+  "type": "anim",
+  "budgetClass": "anim",
+  "itemId": null,
+  "status": "animated",
+  "license": {
+    "source": "Thư viện clip của Kiếm tu nữ (chr_kiem_tu_nu): cùng bộ clip Kiếm tu nam retarget sang rig nữ + đứng nghỉ nữ riêng (NU_EXTRA_CLIPS), dựng bằng chr-build.ts (`pnpm chr:build`). Tên không số phiên bản từ 08/12 (trước đó `anim_tripo_v4_nu_lp`).",
+    "owner": "dự án",
+    "date": "2026-12-02"
+  }
+}

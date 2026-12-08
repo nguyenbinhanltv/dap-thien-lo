@@ -20,7 +20,7 @@ interface TestJoinOptions {
 
 /** Model mặc định của alias `?show=`. */
 export const SHOW_ALIASES: Record<string, string> = {
-  char: 'chr_v4_nam',
+  char: 'chr_kiem_tu_nam',
 };
 
 const ID = /^[a-z0-9_]{1,40}$/;
