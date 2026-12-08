@@ -1,8 +1,8 @@
 {
   "_doc": "Tấm khung khóa động tác (concept Codex) cho từng clip Tripo của Kiếm tu nam/nữ. Plan, nhịp, prompt Tripo: docs/prompts/kiem-tu-anim.md. Sinh: node tools/codex-assets/gen.mjs motion <id…> --jobs 2 (ảnh ra <DTL_ASSET_SOURCE>/2d/motion/, không commit). who: nam | nu; sword: hand | back | draw | sheathe; prio P1/P2/P3; optional = mục 'nên có thêm' / làm lại tùy chọn.",
-  "kt_idle_combat": {
+  "base_guard": {
     "who": "nam",
-    "clip": "kt_idle_combat",
+    "clip": "base_guard",
     "prio": "P2",
     "loop": true,
     "sword": "hand",
@@ -15,9 +15,25 @@
       "exhale back into the centred ready stance, identical to pose 1"
     ]
   },
-  "kt_atk_1": {
+  "base_idle": {
     "who": "nam",
-    "clip": "kt_atk_1",
+    "clip": "base_idle",
+    "prio": "P3",
+    "optional": true,
+    "loop": true,
+    "sword": "back",
+    "title": "Relaxed idle (male): calm standing breath, sword on the back",
+    "action": "Out-of-combat standing: upright, relaxed shoulders, slow breathing and a small weight shift; the sword stays on the back, the hands are empty. Every clip may blend out of it into the ready stance.",
+    "keys": [
+      "standing relaxed, feet hip-width, arms hanging loosely, right hand half-open beside the thigh, left hand resting on the sash",
+      "inhale: chest lifts, shoulders settle back, chin level",
+      "weight drifts onto the right leg, hip settles, head turns a few degrees as if glancing aside",
+      "back to pose 1"
+    ]
+  },
+  "atk_1": {
+    "who": "nam",
+    "clip": "atk_1",
     "skill": "skl_phi_kiem",
     "prio": "P1",
     "sword": "hand",
@@ -32,9 +48,9 @@
     ],
     "fx": "a faint pale crescent along the strike arc"
   },
-  "kt_atk_2": {
+  "atk_2": {
     "who": "nam",
-    "clip": "kt_atk_2",
+    "clip": "atk_2",
     "skill": "skl_phi_kiem",
     "prio": "P1",
     "sword": "hand",
@@ -49,9 +65,9 @@
     ],
     "fx": "a faint pale flat arc at waist height"
   },
-  "kt_atk_3": {
+  "atk_3": {
     "who": "nam",
-    "clip": "kt_atk_3",
+    "clip": "atk_3",
     "skill": "skl_phi_kiem",
     "prio": "P1",
     "sword": "hand",
@@ -66,9 +82,9 @@
     ],
     "fx": "a faint straight pale streak ahead of the sword tip at the strike"
   },
-  "kt_kiem_khi_tram": {
+  "skill_kiem_khi_tram": {
     "who": "nam",
-    "clip": "kt_kiem_khi_tram",
+    "clip": "skill_kiem_khi_tram",
     "skill": "skl_kiem_khi_tram",
     "prio": "P1",
     "sword": "hand",
@@ -83,9 +99,9 @@
     ],
     "fx": "one faint pale-blue crescent of sword-qi leaving the blade toward the left edge at the strike"
   },
-  "kt_thien_kiem_vu": {
+  "skill_thien_kiem_vu": {
     "who": "nam",
-    "clip": "kt_thien_kiem_vu",
+    "clip": "skill_thien_kiem_vu",
     "skill": "skl_thien_kiem_vu",
     "prio": "P1",
     "sword": "hand",
@@ -100,9 +116,9 @@
     ],
     "fx": "very subtle faint thin vertical ink streaks falling far ahead in the background, suggesting a rain of small swords"
   },
-  "kt_phi_kiem_truy_hon": {
+  "skill_phi_kiem_truy_hon": {
     "who": "nam",
-    "clip": "kt_phi_kiem_truy_hon",
+    "clip": "skill_phi_kiem_truy_hon",
     "skill": "skl_phi_kiem_truy_hon",
     "prio": "P1",
     "sword": "hand",
@@ -117,9 +133,9 @@
     ],
     "fx": "two or three small faint pale flying-sword silhouettes shooting toward the left edge from the sword-fingers at the peak"
   },
-  "kt_hoanh_kiem": {
+  "skill_hoanh_kiem": {
     "who": "nam",
-    "clip": "kt_hoanh_kiem",
+    "clip": "skill_hoanh_kiem",
     "skill": "skl_hoanh_kiem_pha_mach",
     "prio": "P1",
     "sword": "hand",
@@ -134,9 +150,9 @@
     ],
     "fx": "a wide faint pale fan-shaped ink arc in front at the peak"
   },
-  "kt_loi_dinh": {
+  "skill_loi_dinh": {
     "who": "nam",
-    "clip": "kt_loi_dinh",
+    "clip": "skill_loi_dinh",
     "skill": "skl_loi_dinh_nhat_kiem",
     "prio": "P1",
     "sword": "hand",
@@ -151,9 +167,9 @@
     ],
     "fx": "a few faint thin pale-blue zigzag ink lines around the raised blade during the charge, no glow"
   },
-  "kt_ho_the": {
+  "skill_ho_the": {
     "who": "nam",
-    "clip": "kt_ho_the",
+    "clip": "skill_ho_the",
     "skill": "skl_linh_khi_ho_the",
     "prio": "P2",
     "sword": "hand",
@@ -168,9 +184,9 @@
     ],
     "fx": "a very faint pale circular ink outline of a dome around the body at the peak"
   },
-  "kt_hoi_nguyen": {
+  "skill_hoi_nguyen": {
     "who": "nam",
-    "clip": "kt_hoi_nguyen",
+    "clip": "skill_hoi_nguyen",
     "skill": "skl_hoi_nguyen_thuat",
     "prio": "P2",
     "sword": "hand",
@@ -185,9 +201,9 @@
     ],
     "fx": "faint soft jade-teal ink wisps rising around the body at the peak"
   },
-  "kt_tam_diep": {
+  "skill_tam_diep": {
     "who": "nam",
-    "clip": "kt_tam_diep",
+    "clip": "skill_tam_diep",
     "skill": "skl_kiem_vu_tam_diep",
     "prio": "P2",
     "sword": "hand",
@@ -202,9 +218,9 @@
     ],
     "fx": "three faint pale arcs, one per cut"
   },
-  "kt_kiem_dan": {
+  "skill_kiem_dan": {
     "who": "nam",
-    "clip": "kt_kiem_dan",
+    "clip": "skill_kiem_dan",
     "skill": "skl_kiem_dan_ban_menh",
     "prio": "P2",
     "sword": "hand",
@@ -219,9 +235,9 @@
     ],
     "fx": "a faint pale spirit-sword silhouette hovering above the right shoulder in the last two poses"
   },
-  "kt_phan_anh": {
+  "skill_phan_anh": {
     "who": "nam",
-    "clip": "kt_phan_anh",
+    "clip": "skill_phan_anh",
     "skill": "skl_phan_anh_kiem_anh",
     "prio": "P3",
     "sword": "hand",
@@ -236,9 +252,9 @@
     ],
     "fx": "two faint translucent ink-wash outline afterimages of the same pose on both sides in poses 3 and 4, clearly ghost-like, not solid characters"
   },
-  "kt_thuan_di": {
+  "skill_thuan_di": {
     "who": "nam",
-    "clip": "kt_thuan_di",
+    "clip": "skill_thuan_di",
     "skill": "skl_thuan_di_tram",
     "prio": "P2",
     "sword": "hand",
@@ -253,9 +269,9 @@
     ],
     "fx": "faint horizontal ink speed streaks in pose 3"
   },
-  "kt_hoa_hinh": {
+  "skill_hoa_hinh": {
     "who": "nam",
-    "clip": "kt_hoa_hinh",
+    "clip": "skill_hoa_hinh",
     "skill": "skl_thien_kiem_hoa_hinh",
     "prio": "P2",
     "sword": "hand",
@@ -270,9 +286,9 @@
     ],
     "fx": "a faint huge pale sword outline behind and above the character in poses 3 and 4"
   },
-  "kt_ngu_kiem_tran": {
+  "skill_ngu_kiem_tran": {
     "who": "nam",
-    "clip": "kt_ngu_kiem_tran",
+    "clip": "skill_ngu_kiem_tran",
     "skill": "skl_ngu_kiem_tran",
     "prio": "P2",
     "sword": "hand",
@@ -287,9 +303,9 @@
     ],
     "fx": "a faint ring of small pale sword silhouettes circling the waist in the last two poses"
   },
-  "kt_tran_kiem": {
+  "skill_tran_kiem": {
     "who": "nam",
-    "clip": "kt_tran_kiem",
+    "clip": "skill_tran_kiem",
     "skill": "skl_tran_kiem",
     "prio": "P2",
     "sword": "hand",
@@ -303,9 +319,9 @@
     ],
     "fx": "one small pale flying sword leaving from beside the body toward the left edge at the peak"
   },
-  "kt_kiem_anh_bo": {
+  "skill_kiem_anh_bo": {
     "who": "nam",
-    "clip": "kt_kiem_anh_bo",
+    "clip": "skill_kiem_anh_bo",
     "skill": "skl_kiem_anh_bo",
     "prio": "P2",
     "sword": "hand",
@@ -320,9 +336,9 @@
     ],
     "fx": "faint horizontal ink speed streaks behind the body in pose 3"
   },
-  "kt_nghich_kiem": {
+  "skill_nghich_kiem": {
     "who": "nam",
-    "clip": "kt_nghich_kiem",
+    "clip": "skill_nghich_kiem",
     "skill": "skl_nghich_kiem_chuyen_phong",
     "prio": "P2",
     "sword": "hand",
@@ -337,9 +353,9 @@
     ],
     "fx": "a faint straight pale streak along the dash line in pose 3"
   },
-  "kt_ult_van_kiem": {
+  "ult_van_kiem": {
     "who": "nam",
-    "clip": "kt_ult_van_kiem",
+    "clip": "ult_van_kiem",
     "skill": "skl_van_kiem_quy_tong",
     "prio": "P1",
     "sword": "hand",
@@ -354,9 +370,9 @@
     ],
     "fx": "a very subtle wide fan of many small pale sword silhouettes high in the sky above in poses 2 to 4"
   },
-  "kt_hit_l": {
+  "react_hit": {
     "who": "nam",
-    "clip": "kt_hit_l",
+    "clip": "react_hit",
     "prio": "P2",
     "sword": "hand",
     "title": "Light hit reaction: a small flinch",
@@ -368,9 +384,9 @@
       "recover to the ready stance"
     ]
   },
-  "kt_death": {
+  "react_death": {
     "who": "nam",
-    "clip": "kt_death",
+    "clip": "react_death",
     "prio": "P2",
     "sword": "hand",
     "title": "Death: struck fatally, the sword falls, collapse",
@@ -382,9 +398,9 @@
       "lying still on the ground on the side and back, the sword on the ground nearby"
     ]
   },
-  "kt_enter": {
+  "cue_enter": {
     "who": "nam",
-    "clip": "kt_enter",
+    "clip": "cue_enter",
     "prio": "P2",
     "sword": "draw",
     "title": "Arena entrance: walk in, draw the sword, take the ready stance",
@@ -396,9 +412,9 @@
       "settle into the ready stance, sword low in front, left hand sword-fingers near the chest"
     ]
   },
-  "kt_win": {
+  "cue_win": {
     "who": "nam",
-    "clip": "kt_win",
+    "clip": "cue_win",
     "prio": "P2",
     "sword": "sheathe",
     "title": "Victory: a sword flourish, sheathe, calm salute",
@@ -410,9 +426,9 @@
       "stand tall, left hand sword-fingers raised at the chest in a calm salute, eyes forward"
     ]
   },
-  "kt_idle_nu": {
+  "base_idle_nu": {
     "who": "nu",
-    "clip": "kt_idle",
+    "clip": "base_idle",
     "prio": "P3",
     "optional": true,
     "loop": true,
@@ -426,9 +442,9 @@
       "back to pose 1"
     ]
   },
-  "walk_nu": {
+  "base_walk_nu": {
     "who": "nu",
-    "clip": "walk",
+    "clip": "base_walk",
     "prio": "P3",
     "optional": true,
     "loop": true,
@@ -442,9 +458,9 @@
       "passing pose on the right leg"
     ]
   },
-  "kt_idle_combat_nu": {
+  "base_guard_nu": {
     "who": "nu",
-    "clip": "kt_idle_combat",
+    "clip": "base_guard",
     "prio": "P3",
     "optional": true,
     "loop": true,
@@ -458,9 +474,9 @@
       "back to pose 1"
     ]
   },
-  "kt_hit_l_nu": {
+  "react_hit_nu": {
     "who": "nu",
-    "clip": "kt_hit_l",
+    "clip": "react_hit",
     "prio": "P3",
     "optional": true,
     "sword": "hand",
@@ -473,9 +489,9 @@
       "recover to the ready stance"
     ]
   },
-  "kt_death_nu": {
+  "react_death_nu": {
     "who": "nu",
-    "clip": "kt_death",
+    "clip": "react_death",
     "prio": "P3",
     "optional": true,
     "sword": "hand",
@@ -488,9 +504,9 @@
       "lying still on her side, the sword on the ground nearby"
     ]
   },
-  "kt_enter_nu": {
+  "cue_enter_nu": {
     "who": "nu",
-    "clip": "kt_enter",
+    "clip": "cue_enter",
     "prio": "P3",
     "optional": true,
     "sword": "draw",
@@ -503,9 +519,9 @@
       "settle into the ready stance"
     ]
   },
-  "kt_win_nu": {
+  "cue_win_nu": {
     "who": "nu",
-    "clip": "kt_win",
+    "clip": "cue_win",
     "prio": "P3",
     "optional": true,
     "sword": "sheathe",
@@ -518,9 +534,9 @@
       "stand upright, left hand sword-fingers raised at the chest in a calm salute"
     ]
   },
-  "kt_knockdown": {
+  "react_knockdown": {
     "who": "nam",
-    "clip": "kt_knockdown",
+    "clip": "react_knockdown",
     "prio": "P3",
     "optional": true,
     "sword": "hand",
@@ -533,9 +549,9 @@
       "lying flat on the back"
     ]
   },
-  "kt_get_up": {
+  "react_getup": {
     "who": "nam",
-    "clip": "kt_get_up",
+    "clip": "react_getup",
     "prio": "P3",
     "optional": true,
     "sword": "hand",
@@ -548,9 +564,9 @@
       "rising into the ready stance"
     ]
   },
-  "kt_run_back": {
+  "move_run_back": {
     "who": "nam",
-    "clip": "kt_run_back",
+    "clip": "move_run_back",
     "prio": "P3",
     "optional": true,
     "loop": true,
@@ -564,9 +580,9 @@
       "passing pose"
     ]
   },
-  "kt_strafe_l": {
+  "move_strafe_l": {
     "who": "nam",
-    "clip": "kt_strafe_l",
+    "clip": "move_strafe_l",
     "prio": "P3",
     "optional": true,
     "loop": true,
@@ -580,9 +596,9 @@
       "feet apart, back to pose 1"
     ]
   },
-  "kt_strafe_r": {
+  "move_strafe_r": {
     "who": "nam",
-    "clip": "kt_strafe_r",
+    "clip": "move_strafe_r",
     "prio": "P3",
     "optional": true,
     "loop": true,
@@ -596,9 +612,9 @@
       "feet apart, back to pose 1"
     ]
   },
-  "kt_turn_l": {
+  "move_turn_l": {
     "who": "nam",
-    "clip": "kt_turn_l",
+    "clip": "move_turn_l",
     "prio": "P3",
     "optional": true,
     "sword": "hand",
@@ -611,9 +627,9 @@
       "ready stance facing 90 degrees to the left"
     ]
   },
-  "kt_turn_r": {
+  "move_turn_r": {
     "who": "nam",
-    "clip": "kt_turn_r",
+    "clip": "move_turn_r",
     "prio": "P3",
     "optional": true,
     "sword": "hand",
@@ -626,9 +642,9 @@
       "ready stance facing 90 degrees to the right"
     ]
   },
-  "kt_idle_rare": {
+  "base_idle_rare": {
     "who": "nam",
-    "clip": "kt_idle_rare",
+    "clip": "base_idle_rare",
     "prio": "P3",
     "optional": true,
     "sword": "back",
