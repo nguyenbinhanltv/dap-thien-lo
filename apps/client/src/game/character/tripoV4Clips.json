@@ -2,443 +2,437 @@
   "_doc": "Sinh bởi tools/asset-pipeline/src/chr-v4.ts, đừng sửa tay. hitAt/refSpeed ở tỉ lệ model gốc (cao ~0,98 m).",
   "clips": {
     "nam": {
-      "idle": {
-        "duration": 3.933,
-        "loop": true,
-        "fps": 15,
-        "refSpeed": 0.035
-      },
-      "idle_combat": {
+      "base_guard": {
         "duration": 2.967,
         "loop": true,
         "fps": 30,
         "refSpeed": 0.019
       },
-      "walk": {
+      "base_walk": {
         "duration": 1.967,
         "loop": true,
         "fps": 30,
         "refSpeed": 0.738,
         "steps": 6
       },
-      "run": {
+      "base_run": {
         "duration": 1.967,
         "loop": true,
         "fps": 30,
         "refSpeed": 1.812,
         "steps": 8
       },
-      "attack": {
+      "atk_old_1": {
         "duration": 2,
         "loop": false,
         "fps": 30,
         "refSpeed": 0.125,
         "hitAt": 0.7
       },
-      "attack_2": {
+      "atk_old_2": {
         "duration": 2,
         "loop": false,
         "fps": 30,
         "refSpeed": 0.181,
         "hitAt": 1
       },
-      "attack_3": {
+      "atk_old_3": {
         "duration": 3,
         "loop": false,
         "fps": 30,
         "refSpeed": 0.092,
         "hitAt": 1.633
       },
-      "dodge": {
+      "move_dodge": {
         "duration": 2,
         "loop": false,
         "fps": 30,
         "refSpeed": 0.76
       },
-      "hit_light": {
+      "react_hit": {
         "duration": 2,
         "loop": false,
         "fps": 30,
         "refSpeed": 0.11
       },
-      "death": {
+      "react_death": {
         "duration": 2,
         "loop": false,
         "fps": 30,
         "refSpeed": 0.094
       },
-      "victory": {
+      "cue_win": {
         "duration": 3,
         "loop": false,
         "fps": 30,
         "refSpeed": 0.04
       },
-      "enter_arena": {
+      "cue_enter": {
         "duration": 2,
         "loop": false,
         "fps": 30,
         "refSpeed": 0.234
       },
-      "ult_kiem": {
+      "ult_old": {
         "duration": 3,
         "loop": false,
         "fps": 30,
         "refSpeed": 0.161,
         "hitAt": 1.333
       },
-      "stunned_loop": {
+      "react_stun": {
         "duration": 1.967,
         "loop": true,
         "fps": 30,
         "refSpeed": 0.127
       },
-      "knockdown": {
+      "react_knockdown": {
         "duration": 2,
         "loop": false,
         "fps": 30,
         "refSpeed": 0.3
       },
-      "get_up": {
+      "react_getup": {
         "duration": 2,
         "loop": false,
         "fps": 30,
         "refSpeed": 0.526
       },
-      "kt_atk_1": {
+      "atk_1": {
         "duration": 0.8,
         "loop": false,
         "fps": 30,
         "refSpeed": 0.493,
-        "hitAt": 0.267
+        "hitAt": 0.267,
+        "own": true
       },
-      "kt_atk_2": {
+      "atk_2": {
         "duration": 0.8,
         "loop": false,
         "fps": 30,
-        "refSpeed": 0.494,
-        "hitAt": 0.267
+        "refSpeed": 0.184,
+        "hitAt": 0.267,
+        "own": true
       },
-      "kt_atk_3": {
+      "atk_3": {
         "duration": 0.933,
         "loop": false,
         "fps": 30,
         "refSpeed": 0.24,
-        "hitAt": 0.267
+        "hitAt": 0.267,
+        "own": true
       },
-      "kt_kiem_khi_tram": {
+      "skill_kiem_khi_tram": {
         "duration": 1.133,
         "loop": false,
         "fps": 30,
         "refSpeed": 0.402,
-        "hitAt": 0.267
+        "hitAt": 0.267,
+        "own": true
       },
-      "kt_thien_kiem_vu": {
+      "skill_thien_kiem_vu": {
         "duration": 1.2,
         "loop": false,
         "fps": 30,
         "refSpeed": 0.278,
-        "hitAt": 0.433
+        "hitAt": 0.433,
+        "own": true
       },
-      "kt_phi_kiem_truy_hon": {
+      "skill_phi_kiem_truy_hon": {
         "duration": 1.133,
         "loop": false,
         "fps": 30,
-        "refSpeed": 0.176,
-        "hitAt": 0.3
+        "refSpeed": 0.134,
+        "hitAt": 0.3,
+        "own": true
       },
-      "kt_hoanh_kiem": {
+      "skill_hoanh_kiem": {
         "duration": 1.233,
         "loop": false,
         "fps": 30,
         "refSpeed": 0.369,
-        "hitAt": 0.4
+        "hitAt": 0.4,
+        "own": true
       },
-      "kt_loi_dinh": {
+      "skill_loi_dinh": {
         "duration": 2.233,
         "loop": false,
         "fps": 30,
         "refSpeed": 0.29,
-        "hitAt": 1.5
+        "hitAt": 1.5,
+        "own": true
       },
-      "kt_ult_van_kiem": {
+      "ult_van_kiem": {
         "duration": 1.233,
         "loop": false,
         "fps": 30,
         "refSpeed": 0.115,
-        "hitAt": 0.733
+        "hitAt": 0.733,
+        "own": true
       }
     },
     "lp": {
-      "idle": {
-        "duration": 3.933,
-        "loop": true,
-        "fps": 15,
-        "refSpeed": 0.033
-      },
-      "idle_combat": {
+      "base_guard": {
         "duration": 2.967,
         "loop": true,
         "fps": 30,
         "refSpeed": 0.018
       },
-      "walk": {
+      "base_walk": {
         "duration": 1.967,
         "loop": true,
         "fps": 30,
         "refSpeed": 0.667,
         "steps": 7
       },
-      "run": {
+      "base_run": {
         "duration": 1.967,
         "loop": true,
         "fps": 30,
         "refSpeed": 1.738,
         "steps": 8
       },
-      "attack": {
+      "atk_old_1": {
         "duration": 2,
         "loop": false,
         "fps": 30,
         "refSpeed": 0.115,
         "hitAt": 0.7
       },
-      "attack_2": {
+      "atk_old_2": {
         "duration": 2,
         "loop": false,
         "fps": 30,
         "refSpeed": 0.151,
         "hitAt": 1
       },
-      "attack_3": {
+      "atk_old_3": {
         "duration": 3,
         "loop": false,
         "fps": 30,
         "refSpeed": 0.083,
         "hitAt": 1.633
       },
-      "dodge": {
+      "move_dodge": {
         "duration": 2,
         "loop": false,
         "fps": 30,
         "refSpeed": 0.235
       },
-      "hit_light": {
+      "react_hit": {
         "duration": 2,
         "loop": false,
         "fps": 30,
         "refSpeed": 0.104
       },
-      "death": {
+      "react_death": {
         "duration": 2,
         "loop": false,
         "fps": 30,
         "refSpeed": 0.141
       },
-      "victory": {
+      "cue_win": {
         "duration": 3,
         "loop": false,
         "fps": 30,
         "refSpeed": 0.041
       },
-      "enter_arena": {
+      "cue_enter": {
         "duration": 2,
         "loop": false,
         "fps": 30,
         "refSpeed": 0.204
       },
-      "ult_kiem": {
+      "ult_old": {
         "duration": 3,
         "loop": false,
         "fps": 30,
         "refSpeed": 0.183,
         "hitAt": 1.333
       },
-      "stunned_loop": {
+      "react_stun": {
         "duration": 1.967,
         "loop": true,
         "fps": 30,
         "refSpeed": 0.131
       },
-      "knockdown": {
+      "react_knockdown": {
         "duration": 2,
         "loop": false,
         "fps": 30,
         "refSpeed": 0.443
       },
-      "get_up": {
+      "react_getup": {
         "duration": 2,
         "loop": false,
         "fps": 30,
         "refSpeed": 0.338
       },
-      "kt_idle": {
-        "duration": 3.967,
-        "loop": true,
-        "fps": 30,
-        "refSpeed": 0.008
-      },
-      "kt_atk_1": {
+      "atk_1": {
         "duration": 0.8,
         "loop": false,
         "fps": 30,
         "refSpeed": 0.486,
-        "hitAt": 0.267
+        "hitAt": 0.267,
+        "own": true
       },
-      "kt_atk_2": {
+      "atk_2": {
         "duration": 0.8,
         "loop": false,
         "fps": 30,
-        "refSpeed": 0.486,
-        "hitAt": 0.267
+        "refSpeed": 0.169,
+        "hitAt": 0.267,
+        "own": true
       },
-      "kt_atk_3": {
+      "atk_3": {
         "duration": 0.933,
         "loop": false,
         "fps": 30,
         "refSpeed": 0.205,
-        "hitAt": 0.267
+        "hitAt": 0.267,
+        "own": true
       },
-      "kt_kiem_khi_tram": {
+      "skill_kiem_khi_tram": {
         "duration": 1.133,
         "loop": false,
         "fps": 30,
         "refSpeed": 0.373,
-        "hitAt": 0.267
+        "hitAt": 0.267,
+        "own": true
       },
-      "kt_thien_kiem_vu": {
+      "skill_thien_kiem_vu": {
         "duration": 1.2,
         "loop": false,
         "fps": 30,
         "refSpeed": 0.264,
-        "hitAt": 0.433
+        "hitAt": 0.433,
+        "own": true
       },
-      "kt_phi_kiem_truy_hon": {
+      "skill_phi_kiem_truy_hon": {
         "duration": 1.133,
         "loop": false,
         "fps": 30,
-        "refSpeed": 0.176,
-        "hitAt": 0.3
+        "refSpeed": 0.123,
+        "hitAt": 0.3,
+        "own": true
       },
-      "kt_hoanh_kiem": {
+      "skill_hoanh_kiem": {
         "duration": 1.233,
         "loop": false,
         "fps": 30,
         "refSpeed": 0.356,
-        "hitAt": 0.4
+        "hitAt": 0.4,
+        "own": true
       },
-      "kt_loi_dinh": {
+      "skill_loi_dinh": {
         "duration": 2.233,
         "loop": false,
         "fps": 30,
         "refSpeed": 0.158,
-        "hitAt": 1.5
+        "hitAt": 1.5,
+        "own": true
       },
-      "kt_ult_van_kiem": {
+      "ult_van_kiem": {
         "duration": 1.233,
         "loop": false,
         "fps": 30,
         "refSpeed": 0.277,
-        "hitAt": 0.733
+        "hitAt": 0.733,
+        "own": true
       }
     },
     "lt": {
-      "idle": {
-        "duration": 3.933,
-        "loop": true,
-        "fps": 15,
-        "refSpeed": 0.034
-      },
-      "idle_combat": {
+      "base_guard": {
         "duration": 2.967,
         "loop": true,
         "fps": 30,
         "refSpeed": 0.019
       },
-      "walk": {
+      "base_walk": {
         "duration": 1.967,
         "loop": true,
         "fps": 30,
         "refSpeed": 0.68,
         "steps": 4
       },
-      "run": {
+      "base_run": {
         "duration": 1.967,
         "loop": true,
         "fps": 30,
         "refSpeed": 1.606,
         "steps": 8
       },
-      "attack": {
+      "atk_old_1": {
         "duration": 2,
         "loop": false,
         "fps": 30,
         "refSpeed": 0.12,
         "hitAt": 0.7
       },
-      "attack_2": {
+      "atk_old_2": {
         "duration": 2,
         "loop": false,
         "fps": 30,
         "refSpeed": 0.184,
         "hitAt": 1
       },
-      "attack_3": {
+      "atk_old_3": {
         "duration": 3,
         "loop": false,
         "fps": 30,
         "refSpeed": 0.085,
         "hitAt": 2.1
       },
-      "dodge": {
+      "move_dodge": {
         "duration": 2,
         "loop": false,
         "fps": 30,
         "refSpeed": 0.807
       },
-      "hit_light": {
+      "react_hit": {
         "duration": 2,
         "loop": false,
         "fps": 30,
         "refSpeed": 0.102
       },
-      "death": {
+      "react_death": {
         "duration": 2,
         "loop": false,
         "fps": 30,
         "refSpeed": 0.097
       },
-      "victory": {
+      "cue_win": {
         "duration": 3,
         "loop": false,
         "fps": 30,
         "refSpeed": 0.041
       },
-      "enter_arena": {
+      "cue_enter": {
         "duration": 2,
         "loop": false,
         "fps": 30,
         "refSpeed": 0.214
       },
-      "ult_kiem": {
+      "ult_old": {
         "duration": 3,
         "loop": false,
         "fps": 30,
         "refSpeed": 0.109,
         "hitAt": 1.367
       },
-      "stunned_loop": {
+      "react_stun": {
         "duration": 1.967,
         "loop": true,
         "fps": 30,
         "refSpeed": 0.124
       },
-      "knockdown": {
+      "react_knockdown": {
         "duration": 2,
         "loop": false,
         "fps": 30,
         "refSpeed": 0.131
       },
-      "get_up": {
+      "react_getup": {
         "duration": 2,
         "loop": false,
         "fps": 30,
@@ -449,107 +443,102 @@
         "loop": false,
         "fps": 30,
         "refSpeed": 0.044,
-        "hitAt": 0.6
+        "hitAt": 0.6,
+        "own": true
       }
     },
     "ltlp": {
-      "idle": {
-        "duration": 3.933,
-        "loop": true,
-        "fps": 15,
-        "refSpeed": 0.033
-      },
-      "idle_combat": {
+      "base_guard": {
         "duration": 2.967,
         "loop": true,
         "fps": 30,
         "refSpeed": 0.017
       },
-      "walk": {
+      "base_walk": {
         "duration": 1.967,
         "loop": true,
         "fps": 30,
         "refSpeed": 0.664,
         "steps": 5
       },
-      "run": {
+      "base_run": {
         "duration": 1.967,
         "loop": true,
         "fps": 30,
         "refSpeed": 1.691,
         "steps": 8
       },
-      "attack": {
+      "atk_old_1": {
         "duration": 2,
         "loop": false,
         "fps": 30,
         "refSpeed": 0.119,
         "hitAt": 0.7
       },
-      "attack_2": {
+      "atk_old_2": {
         "duration": 2,
         "loop": false,
         "fps": 30,
         "refSpeed": 0.167,
         "hitAt": 1
       },
-      "attack_3": {
+      "atk_old_3": {
         "duration": 3,
         "loop": false,
         "fps": 30,
         "refSpeed": 0.081,
         "hitAt": 1.633
       },
-      "dodge": {
+      "move_dodge": {
         "duration": 2,
         "loop": false,
         "fps": 30,
         "refSpeed": 0.688
       },
-      "hit_light": {
+      "react_hit": {
         "duration": 2,
         "loop": false,
         "fps": 30,
         "refSpeed": 0.103
       },
-      "death": {
+      "react_death": {
         "duration": 2,
         "loop": false,
         "fps": 30,
         "refSpeed": 0.094
       },
-      "victory": {
+      "cue_win": {
         "duration": 3,
         "loop": false,
         "fps": 30,
         "refSpeed": 0.043
       },
-      "enter_arena": {
+      "cue_enter": {
         "duration": 2,
         "loop": false,
         "fps": 30,
         "refSpeed": 0.206
       },
-      "ult_kiem": {
+      "ult_old": {
         "duration": 3,
         "loop": false,
         "fps": 30,
         "refSpeed": 0.172,
         "hitAt": 1.333
       },
-      "stunned_loop": {
+      "react_stun": {
         "duration": 1.967,
         "loop": true,
         "fps": 30,
         "refSpeed": 0.126
       },
-      "knockdown": {
+      "react_knockdown": {
         "duration": 2,
         "loop": false,
         "fps": 30,
         "refSpeed": 0.122
       },
-      "get_up": {
+      "react_getup": {
         "duration": 2,
         "loop": false,
         "fps": 30,
@@ -560,413 +549,360 @@
         "loop": false,
         "fps": 30,
         "refSpeed": 0.045,
-        "hitAt": 0.6
+        "hitAt": 0.6,
+        "own": true
       }
     },
     "nulp": {
-      "idle": {
-        "duration": 3.933,
-        "loop": true,
-        "fps": 15,
-        "refSpeed": 0.037
-      },
-      "idle_combat": {
-        "duration": 2.967,
-        "loop": true,
-        "fps": 30,
-        "refSpeed": 0.019
-      },
-      "run": {
+      "base_run": {
         "duration": 1.967,
         "loop": true,
         "fps": 30,
         "refSpeed": 1.689,
         "steps": 8
       },
-      "attack": {
+      "atk_old_1": {
         "duration": 2,
         "loop": false,
         "fps": 30,
         "refSpeed": 0.133,
         "hitAt": 0.7
       },
-      "attack_2": {
+      "atk_old_2": {
         "duration": 2,
         "loop": false,
         "fps": 30,
         "refSpeed": 0.189,
         "hitAt": 1
       },
-      "attack_3": {
+      "atk_old_3": {
         "duration": 3,
         "loop": false,
         "fps": 30,
         "refSpeed": 0.09,
         "hitAt": 1.633
       },
-      "dodge": {
+      "move_dodge": {
         "duration": 2,
         "loop": false,
         "fps": 30,
         "refSpeed": 0.784
       },
-      "hit_light": {
-        "duration": 2,
-        "loop": false,
-        "fps": 30,
-        "refSpeed": 0.1
-      },
-      "death": {
-        "duration": 2,
-        "loop": false,
-        "fps": 30,
-        "refSpeed": 0.051
-      },
-      "victory": {
-        "duration": 3,
-        "loop": false,
-        "fps": 30,
-        "refSpeed": 0.042
-      },
-      "enter_arena": {
-        "duration": 2,
-        "loop": false,
-        "fps": 30,
-        "refSpeed": 0.226
-      },
-      "ult_kiem": {
+      "ult_old": {
         "duration": 3,
         "loop": false,
         "fps": 30,
         "refSpeed": 0.124,
         "hitAt": 1.333
       },
-      "stunned_loop": {
+      "react_stun": {
         "duration": 1.967,
         "loop": true,
         "fps": 30,
         "refSpeed": 0.126
       },
-      "knockdown": {
+      "react_knockdown": {
         "duration": 2,
         "loop": false,
         "fps": 30,
         "refSpeed": 0.174
       },
-      "get_up": {
+      "react_getup": {
         "duration": 2,
         "loop": false,
         "fps": 30,
         "refSpeed": 0.336
       },
-      "kt_atk_1": {
+      "atk_1": {
         "duration": 0.8,
         "loop": false,
         "fps": 30,
         "refSpeed": 0.474,
-        "hitAt": 0.267
+        "hitAt": 0.267,
+        "own": true
       },
-      "kt_atk_2": {
+      "atk_2": {
         "duration": 0.8,
         "loop": false,
         "fps": 30,
-        "refSpeed": 0.492,
-        "hitAt": 0.267
+        "refSpeed": 0.151,
+        "hitAt": 0.267,
+        "own": true
       },
-      "kt_atk_3": {
+      "atk_3": {
         "duration": 0.933,
         "loop": false,
         "fps": 30,
         "refSpeed": 0.191,
-        "hitAt": 0.267
+        "hitAt": 0.267,
+        "own": true
       },
-      "kt_kiem_khi_tram": {
+      "skill_kiem_khi_tram": {
         "duration": 1.133,
         "loop": false,
         "fps": 30,
         "refSpeed": 0.371,
-        "hitAt": 0.267
+        "hitAt": 0.267,
+        "own": true
       },
-      "kt_thien_kiem_vu": {
+      "skill_thien_kiem_vu": {
         "duration": 1.2,
         "loop": false,
         "fps": 30,
         "refSpeed": 0.275,
-        "hitAt": 0.433
+        "hitAt": 0.433,
+        "own": true
       },
-      "kt_phi_kiem_truy_hon": {
+      "skill_phi_kiem_truy_hon": {
         "duration": 1.133,
         "loop": false,
         "fps": 30,
-        "refSpeed": 0.16,
-        "hitAt": 0.3
+        "refSpeed": 0.135,
+        "hitAt": 0.3,
+        "own": true
       },
-      "kt_hoanh_kiem": {
+      "skill_hoanh_kiem": {
         "duration": 1.233,
         "loop": false,
         "fps": 30,
         "refSpeed": 0.331,
-        "hitAt": 0.4
+        "hitAt": 0.4,
+        "own": true
       },
-      "kt_loi_dinh": {
+      "skill_loi_dinh": {
         "duration": 2.233,
         "loop": false,
         "fps": 30,
         "refSpeed": 0.308,
-        "hitAt": 1.5
+        "hitAt": 1.5,
+        "own": true
       },
-      "kt_ult_van_kiem": {
+      "ult_van_kiem": {
         "duration": 1.233,
         "loop": false,
         "fps": 30,
         "refSpeed": 0.089,
-        "hitAt": 0.733
+        "hitAt": 0.733,
+        "own": true
       },
-      "kt_idle": {
-        "duration": 3.967,
-        "loop": true,
-        "fps": 30,
-        "refSpeed": 0.003
-      },
-      "walk": {
+      "base_walk": {
         "duration": 2.967,
         "loop": true,
         "fps": 30,
         "refSpeed": 0.61,
-        "steps": 4
+        "steps": 4,
+        "own": true
       },
-      "kt_idle_combat": {
+      "base_guard": {
         "duration": 2.967,
         "loop": true,
         "fps": 30,
-        "refSpeed": 0.004
+        "refSpeed": 0.004,
+        "own": true
       },
-      "kt_enter": {
+      "cue_enter": {
         "duration": 3,
         "loop": false,
         "fps": 30,
-        "refSpeed": 0.082
+        "refSpeed": 0.082,
+        "own": true
       },
-      "kt_win": {
+      "cue_win": {
         "duration": 3,
         "loop": false,
         "fps": 30,
-        "refSpeed": 0.004
+        "refSpeed": 0.004,
+        "own": true
       },
-      "kt_hit_l": {
+      "react_hit": {
         "duration": 2,
         "loop": false,
         "fps": 30,
-        "refSpeed": 0.016
+        "refSpeed": 0.016,
+        "own": true
       },
-      "kt_death": {
+      "react_death": {
         "duration": 3,
         "loop": false,
         "fps": 30,
-        "refSpeed": 0.034
+        "refSpeed": 0.034,
+        "own": true
       }
     },
     "nu": {
-      "idle": {
-        "duration": 3.933,
-        "loop": true,
-        "fps": 15,
-        "refSpeed": 0.035
-      },
-      "idle_combat": {
-        "duration": 2.967,
-        "loop": true,
-        "fps": 30,
-        "refSpeed": 0.018
-      },
-      "run": {
+      "base_run": {
         "duration": 1.967,
         "loop": true,
         "fps": 30,
         "refSpeed": 1.634,
         "steps": 8
       },
-      "attack": {
+      "atk_old_1": {
         "duration": 2,
         "loop": false,
         "fps": 30,
         "refSpeed": 0.123,
         "hitAt": 0.7
       },
-      "attack_2": {
+      "atk_old_2": {
         "duration": 2,
         "loop": false,
         "fps": 30,
         "refSpeed": 0.192,
         "hitAt": 1
       },
-      "attack_3": {
+      "atk_old_3": {
         "duration": 3,
         "loop": false,
         "fps": 30,
         "refSpeed": 0.083,
         "hitAt": 1.633
       },
-      "dodge": {
+      "move_dodge": {
         "duration": 2,
         "loop": false,
         "fps": 30,
         "refSpeed": 0.863
       },
-      "hit_light": {
-        "duration": 2,
-        "loop": false,
-        "fps": 30,
-        "refSpeed": 0.099
-      },
-      "death": {
-        "duration": 2,
-        "loop": false,
-        "fps": 30,
-        "refSpeed": 0.064
-      },
-      "victory": {
-        "duration": 3,
-        "loop": false,
-        "fps": 30,
-        "refSpeed": 0.04
-      },
-      "enter_arena": {
-        "duration": 2,
-        "loop": false,
-        "fps": 30,
-        "refSpeed": 0.182
-      },
-      "ult_kiem": {
+      "ult_old": {
         "duration": 3,
         "loop": false,
         "fps": 30,
         "refSpeed": 0.105,
         "hitAt": 1.333
       },
-      "stunned_loop": {
+      "react_stun": {
         "duration": 1.967,
         "loop": true,
         "fps": 30,
         "refSpeed": 0.115
       },
-      "knockdown": {
+      "react_knockdown": {
         "duration": 2,
         "loop": false,
         "fps": 30,
         "refSpeed": 0.125
       },
-      "get_up": {
+      "react_getup": {
         "duration": 2,
         "loop": false,
         "fps": 30,
         "refSpeed": 0.325
       },
-      "kt_atk_1": {
+      "atk_1": {
         "duration": 0.8,
         "loop": false,
         "fps": 30,
         "refSpeed": 0.309,
-        "hitAt": 0.267
+        "hitAt": 0.267,
+        "own": true
       },
-      "kt_atk_2": {
+      "atk_2": {
         "duration": 0.8,
         "loop": false,
         "fps": 30,
-        "refSpeed": 0.477,
-        "hitAt": 0.267
+        "refSpeed": 0.146,
+        "hitAt": 0.267,
+        "own": true
       },
-      "kt_atk_3": {
+      "atk_3": {
         "duration": 0.933,
         "loop": false,
         "fps": 30,
         "refSpeed": 0.145,
-        "hitAt": 0.267
+        "hitAt": 0.267,
+        "own": true
       },
-      "kt_kiem_khi_tram": {
+      "skill_kiem_khi_tram": {
         "duration": 1.133,
         "loop": false,
         "fps": 30,
         "refSpeed": 0.325,
-        "hitAt": 0.267
+        "hitAt": 0.267,
+        "own": true
       },
-      "kt_thien_kiem_vu": {
+      "skill_thien_kiem_vu": {
         "duration": 1.2,
         "loop": false,
         "fps": 30,
         "refSpeed": 0.26,
-        "hitAt": 0.433
+        "hitAt": 0.433,
+        "own": true
       },
-      "kt_phi_kiem_truy_hon": {
+      "skill_phi_kiem_truy_hon": {
         "duration": 1.133,
         "loop": false,
         "fps": 30,
-        "refSpeed": 0.342,
-        "hitAt": 0.3
+        "refSpeed": 0.141,
+        "hitAt": 0.3,
+        "own": true
       },
-      "kt_hoanh_kiem": {
+      "skill_hoanh_kiem": {
         "duration": 1.233,
         "loop": false,
         "fps": 30,
         "refSpeed": 0.36,
-        "hitAt": 0.4
+        "hitAt": 0.4,
+        "own": true
       },
-      "kt_loi_dinh": {
+      "skill_loi_dinh": {
         "duration": 2.233,
         "loop": false,
         "fps": 30,
         "refSpeed": 0.264,
-        "hitAt": 1.5
+        "hitAt": 1.5,
+        "own": true
       },
-      "kt_ult_van_kiem": {
+      "ult_van_kiem": {
         "duration": 1.233,
         "loop": false,
         "fps": 30,
         "refSpeed": 0.045,
-        "hitAt": 0.733
+        "hitAt": 0.733,
+        "own": true
       },
-      "kt_idle": {
-        "duration": 3.967,
-        "loop": true,
-        "fps": 30,
-        "refSpeed": 0.005
-      },
-      "walk": {
+      "base_walk": {
         "duration": 2.967,
         "loop": true,
         "fps": 30,
         "refSpeed": 0.591,
-        "steps": 4
+        "steps": 4,
+        "own": true
       },
-      "kt_idle_combat": {
+      "base_guard": {
         "duration": 2.967,
         "loop": true,
         "fps": 30,
-        "refSpeed": 0.005
+        "refSpeed": 0.005,
+        "own": true
       },
-      "kt_enter": {
+      "cue_enter": {
         "duration": 3,
         "loop": false,
         "fps": 30,
-        "refSpeed": 0.078
+        "refSpeed": 0.078,
+        "own": true
       },
-      "kt_win": {
+      "cue_win": {
         "duration": 3,
         "loop": false,
         "fps": 30,
-        "refSpeed": 0.005
+        "refSpeed": 0.005,
+        "own": true
       },
-      "kt_hit_l": {
+      "react_hit": {
         "duration": 2,
         "loop": false,
         "fps": 30,
-        "refSpeed": 0.042
+        "refSpeed": 0.042,
+        "own": true
       },
-      "kt_death": {
+      "react_death": {
         "duration": 3,
         "loop": false,
         "fps": 30,
-        "refSpeed": 0.032
+        "refSpeed": 0.032,
+        "own": true
       }
     }
   }

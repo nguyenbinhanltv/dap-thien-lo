@@ -1,52 +1,49 @@
 {
-  "note": "Ánh xạ tên clip game → TÊN clip trong rig nguồn (`rig_v04.glb` của nam, retarget sang mọi rig). 07/12 gỡ 14 clip không chế độ nào phát (cast, cast_aoe, cast_buff, hit_heavy, jump, meditate, fly_idle, draw, sheathe, emote_bow, fist_1..3, ult_the): tên clip nguồn ở git (`git log -p -- tools/asset-pipeline/data/chr-v4-clips.json`). `retargetFrom` (tùy chọn): giới nguồn không có clip này thì mượn clip của giới kia, retarget theo quay thế giới. Lý do ở docs/handbook/chr-v4.md. `reverse`: đảo thời gian (get_up của Tripo chạy ngược).",
+  "note": "Ánh xạ tên clip game → TÊN clip trong rig nguồn (`rig_v04.glb` của nam, retarget sang mọi rig). Tên clip game theo cấu trúc `<nhóm>_<tên>` (08/12, docs/handbook/chr-v4.md mục \"Tên clip\"); 08/12 bỏ clip đứng nghỉ Tripo (xấu). 07/12 gỡ 14 clip không chế độ nào phát (cast, cast_aoe, cast_buff, hit_heavy, jump, meditate, fly_idle, draw, sheathe, emote_bow, fist_1..3, ult_the): tên clip nguồn ở git (`git log -p -- tools/asset-pipeline/data/chr-v4-clips.json`). `retargetFrom` (tùy chọn): giới nguồn không có clip này thì mượn clip của giới kia, retarget theo quay thế giới. Lý do ở docs/handbook/chr-v4.md. `reverse`: đảo thời gian (clip đứng dậy `react_getup` của Tripo chạy ngược).",
   "clips": {
-    "idle": {
-      "name": "Relaxed standing idle, in place, weight shifts slowly from one "
-    },
-    "idle_combat": {
+    "base_guard": {
       "name": "Combat ready stance, standing upright, knees slightly bent, rig"
     },
-    "walk": {
+    "base_walk": {
       "name": "Calm walk cycle in place, upright posture, natural arm swing, l"
     },
-    "run": {
+    "base_run": {
       "name": "Fast martial artist run cycle in place, torso leaning slightly "
     },
-    "attack": {
+    "atk_old_1": {
       "name": "Start in combat stance with right hand gripping an invisibl.001"
     },
-    "attack_2": {
+    "atk_old_2": {
       "name": "Start in combat stance with right hand gripping an invisible sw"
     },
-    "attack_3": {
+    "atk_old_3": {
       "name": "Start in combat stance, powerful downward diagonal slash from h"
     },
-    "dodge": {
+    "move_dodge": {
       "name": "Start in combat stance, quick compact forward roll, tuck tight,"
     },
-    "hit_light": {
+    "react_hit": {
       "name": "Start in combat stance, small flinch from a light hit to the ch"
     },
-    "death": {
+    "react_death": {
       "name": "Start in combat stance, struck fatally, knees buckle, falls sid"
     },
-    "victory": {
+    "cue_win": {
       "name": "Start in combat stance, victory pose: flick an invisible sword "
     },
-    "enter_arena": {
+    "cue_enter": {
       "name": "Calm confident walk forward three steps then settle into combat"
     },
-    "ult_kiem": {
+    "ult_old": {
       "name": "Start in combat stance, leap slightly up, spin once with an inv"
     },
-    "stunned_loop": {
+    "react_stun": {
       "name": "Dazed stunned loop, swaying unsteadily with head lolling, arms "
     },
-    "knockdown": {
+    "react_knockdown": {
       "name": "Start in combat stance, knocked backward off the feet, lands on"
     },
-    "get_up": {
+    "react_getup": {
       "name": "Start lying on the back on the ground, roll to one knee and sta",
       "reverse": true
     }
