@@ -103,7 +103,7 @@ Nguồn sự thật: `apps/client/src/game/character/skillClips.ts` (`BASE_IDLE`
 
 ### Clip riêng P1 của Kiếm tu (08/12)
 
-Đợt T1 của plan `docs/prompts/kiem-tu-anim.md`: 9 clip Tripo text_to_motion trên rig nam lp, file `<DTL_ASSET_SOURCE>/3d/nhan-vat/chr_v4_nam/tripo/clips/*.glb` (tên file giữ như lúc tải, `kt_*.glb` và bản thử `*_v02.glb`), khai ở `KT_EXTRA_CLIPS` (`tools/asset-pipeline/src/chr-v4.ts`) và xuất (retarget theo góc thế giới) sang **bốn** thư viện Kiếm tu `nam`, `lp`, `nu`, `nulp` (không vào Lâm Thồn). Mỗi clip cắt `from`/`to` sao cho khung trúng đo (`hitAt`, trong `HIT_CLIPS`; `skill_phi_kiem_truy_hon` đo hai tay, `TWO_HAND_HITS`) trùng `hitAt` của chiêu ± 1/30 s ở **nhịp 1**; Tripo ra đòn sớm (0,2–0,5 s; Lôi Đình ~1,5 s) nên nhiều clip có `from` âm (giữ khung đầu). `noRoot` cho cả 9. Số đo (giống nhau ở cả 4 thư viện):
+Đợt T1 của plan `docs/prompts/kiem-tu-anim.md`: 9 clip Tripo text_to_motion trên rig nam lp, file `<DTL_ASSET_SOURCE>/3d/nhan-vat/chr_v4_nam/tripo/clips/*.glb` (tên file giữ như lúc tải, `kt_*.glb`), khai ở `KT_EXTRA_CLIPS` (`tools/asset-pipeline/src/chr-v4.ts`) và xuất (retarget theo góc thế giới) sang **bốn** thư viện Kiếm tu `nam`, `lp`, `nu`, `nulp` (không vào Lâm Thồn). Mỗi clip cắt `from`/`to` sao cho khung trúng đo (`hitAt`, trong `HIT_CLIPS`; `skill_phi_kiem_truy_hon` đo hai tay, `TWO_HAND_HITS`) trùng `hitAt` của chiêu ± 1/30 s ở **nhịp 1**; Tripo ra đòn sớm (0,2–0,5 s; Lôi Đình ~1,5 s) nên nhiều clip có `from` âm (giữ khung đầu). `noRoot` cho cả 9. Số đo (giống nhau ở cả 4 thư viện):
 
 | Clip | Dùng cho | `hitAt` chiêu | Đo `hitAt` / dài (s) |
 | --- | --- | --- | --- |
@@ -115,9 +115,9 @@ Nguồn sự thật: `apps/client/src/game/character/skillClips.ts` (`BASE_IDLE`
 | `skill_loi_dinh` | Lôi Đình Nhất Kiếm | 1,50 | 1,500 / 2,23 |
 | `ult_van_kiem` | tuyệt chiêu Kiếm tu (Vạn Kiếm Quy Tông) | 0,75 | 0,733 / 1,23 |
 
-`castClipOf` lấy `hitAt` của chiêu từ mô phỏng (`idleSkillFrom`, `castHitSec`) nên nhịp phát ra ~1 (0,95–1,03). Ba đòn thường phát nguyên clip ở nhịp 1 (`basicMoveClip`, `tripoV4.ts`); model thiếu clip lùi về `atk_old_*` cắt + ×1,7 như cũ. **G-khớp** (in khi chạy `chr-v4`): góc lệch trung bình mọi xương giữa khung đầu/cuối clip riêng và `base_guard` của thư viện đó: nam 13–18° (`atk_2` bản thử v02 17,5°/18,1°, trên ngưỡng 15°), nữ 5–11°.
+`castClipOf` lấy `hitAt` của chiêu từ mô phỏng (`idleSkillFrom`, `castHitSec`) nên nhịp phát ra ~1 (0,95–1,03). Ba đòn thường phát nguyên clip ở nhịp 1 (`basicMoveClip`, `tripoV4.ts`); model thiếu clip lùi về `atk_old_*` cắt + ×1,7 như cũ. **G-khớp** (in khi chạy `chr-v4`): góc lệch trung bình mọi xương giữa khung đầu/cuối clip riêng và `base_guard` của thư viện đó: nam 13–17°, nữ 7–11°.
 
-**Bản thử v02 (08/12)**: `atk_2` lấy từ `atk_2_v02.glb` (cắt 1,30–2,05 s, `hitAt` 0,267, dài 0,80) và `skill_phi_kiem_truy_hon` từ `phi_kiem_truy_hon_v02.glb` (cắt 0,867–1,967 s, `hitAt` 0,300 hai tay, dài 1,13); bản v01 (`kt_atk_2.glb`, `kt_phi_kiem_truy_hon.glb`) giữ trong thư mục nguồn. Prompt v02 chia 3 đoạn 1 s nhưng đỉnh tốc độ tay đo được muộn (1,57 s; 1,17 s) và biên độ tay nhỏ (`refSpeed` `atk_2` 0,15–0,18 so với 0,49 của v01), nên đoạn cắt bỏ gần hết pha chuẩn bị; duyệt hình trước khi giữ. Diễn Võ (mô-đun Nhân vật) ghi các clip này là clip riêng (không "(mượn tạm)") và cầm kiếm khi xem clip đòn (`holdSword`).
+**Bản thử v02 bị loại (08/12)**: `atk_2_v02.glb` và `phi_kiem_truy_hon_v02.glb` (prompt 3 đoạn 1 s) có đỉnh tốc độ tay muộn (1,57 s; 1,17 s), biên độ tay nhỏ (`refSpeed` `atk_2` 0,15–0,18 so với 0,49 của v01) và soát hình không thấy nhát quét ngang / vòng kiếm chỉ; người dùng chọn giữ v01. File v02 còn trong thư mục nguồn. Diễn Võ (mô-đun Nhân vật) ghi các clip này là clip riêng (không "(mượn tạm)") và cầm kiếm khi xem clip đòn (`holdSword`).
 
 ### Bảng mượn tạm (TẠM, CHỜ CLIP RIÊNG)
 

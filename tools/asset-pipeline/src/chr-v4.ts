@@ -68,17 +68,17 @@ export const LT_EXTRA_CLIPS: Record<string, string> = { ult_co_chi: 'co_chi.glb'
  * Xuất sang `lp`, `nam` (hi) và hai nhóm nữ `nu`/`nulp` (retarget theo góc thế giới; nhóm nữ giữ clip nữ cùng tên nếu có); `lpOnly`: chỉ nhóm `lp`.
  * Clip P1 (08/12): cắt sao cho khung trúng đo = `hitAt` chiêu ± 1/30 s, độ dài = độ dài đích (+1 khung). 08/12 bỏ `kt_idle.glb` (lỗi; file nguồn giữ
  * nguyên): đứng nghỉ dùng thế thủ `base_guard` cho tới khi có `base_idle` mới.
- * `atk_2`, `skill_phi_kiem_truy_hon`: bản thử v02 (08/12; prompt 3 đoạn 1 s, nhưng đỉnh tốc độ tay đo được ở 1,57 s và 1,17 s nên cắt quanh đỉnh,
- * bỏ phần chuẩn bị gần như đứng yên); bản v01 giữ trong thư mục nguồn.
+ * Bản thử v02 của `atk_2`, `skill_phi_kiem_truy_hon` (`atk_2_v02.glb`, `phi_kiem_truy_hon_v02.glb`, 08/12) bị loại: không thấy nhát quét / vòng kiếm
+ * chỉ, biên độ tay nhỏ; giữ bản v01 (file v02 còn trong thư mục nguồn).
  */
 export const KT_EXTRA_CLIPS: Record<string, { file: string; from?: number; to?: number; noRoot?: boolean; lpOnly?: boolean }> = {
   // 07/12 thôi xuất `kt_run.glb` (Kiếm tu chạy bằng `base_run` từ #C54) và `kt_meditate.glb` (game idle không thiền).
   atk_1: { file: 'kt_atk_1.glb', from: -0.06, to: 0.69, noRoot: true },
-  atk_2: { file: 'atk_2_v02.glb', from: 1.3, to: 2.051, noRoot: true },
+  atk_2: { file: 'kt_atk_2.glb', from: 0.07, to: 0.82, noRoot: true },
   atk_3: { file: 'kt_atk_3.glb', from: 0.07, to: 0.97, noRoot: true },
   skill_kiem_khi_tram: { file: 'kt_kiem_khi_tram.glb', from: -0.06, to: 1.04, noRoot: true },
   skill_thien_kiem_vu: { file: 'kt_thien_kiem_vu.glb', from: 0.11, to: 1.26, noRoot: true },
-  skill_phi_kiem_truy_hon: { file: 'phi_kiem_truy_hon_v02.glb', from: 0.867, to: 1.967, noRoot: true },
+  skill_phi_kiem_truy_hon: { file: 'kt_phi_kiem_truy_hon.glb', from: 0.0, to: 1.1, noRoot: true },
   skill_hoanh_kiem: { file: 'kt_hoanh_kiem.glb', from: -0.03, to: 1.17, noRoot: true },
   skill_loi_dinh: { file: 'kt_loi_dinh.glb', from: -0.07, to: 2.13, noRoot: true },
   ult_van_kiem: { file: 'kt_ult_van_kiem.glb', from: -0.32, to: 0.88, noRoot: true },

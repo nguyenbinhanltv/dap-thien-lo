@@ -110,7 +110,7 @@
         "duration": 0.8,
         "loop": false,
         "fps": 30,
-        "refSpeed": 0.184,
+        "refSpeed": 0.494,
         "hitAt": 0.267,
         "own": true
       },
@@ -142,7 +142,7 @@
         "duration": 1.133,
         "loop": false,
         "fps": 30,
-        "refSpeed": 0.134,
+        "refSpeed": 0.176,
         "hitAt": 0.3,
         "own": true
       },
@@ -280,7 +280,7 @@
         "duration": 0.8,
         "loop": false,
         "fps": 30,
-        "refSpeed": 0.169,
+        "refSpeed": 0.486,
         "hitAt": 0.267,
         "own": true
       },
@@ -312,7 +312,7 @@
         "duration": 1.133,
         "loop": false,
         "fps": 30,
-        "refSpeed": 0.123,
+        "refSpeed": 0.176,
         "hitAt": 0.3,
         "own": true
       },
@@ -625,7 +625,7 @@
         "duration": 0.8,
         "loop": false,
         "fps": 30,
-        "refSpeed": 0.151,
+        "refSpeed": 0.492,
         "hitAt": 0.267,
         "own": true
       },
@@ -657,7 +657,7 @@
         "duration": 1.133,
         "loop": false,
         "fps": 30,
-        "refSpeed": 0.135,
+        "refSpeed": 0.16,
         "hitAt": 0.3,
         "own": true
       },
@@ -801,7 +801,7 @@
         "duration": 0.8,
         "loop": false,
         "fps": 30,
-        "refSpeed": 0.146,
+        "refSpeed": 0.477,
         "hitAt": 0.267,
         "own": true
       },
@@ -833,7 +833,7 @@
         "duration": 1.133,
         "loop": false,
         "fps": 30,
-        "refSpeed": 0.141,
+        "refSpeed": 0.342,
         "hitAt": 0.3,
         "own": true
       },
