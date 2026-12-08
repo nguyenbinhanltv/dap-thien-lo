@@ -124,7 +124,7 @@ export default {
       }, num('--dist', 1.3) + 0.3);
       console.log('[ktstage] cận kiếm:', ok);
     }
-    // gọi thẳng một clip của model (khi lab không có sự kiện đó): --play stunned_loop[:rate] | --knock 1 (hất ngã rồi đứng dậy)
+    // gọi thẳng một clip của model (khi lab không có sự kiện đó): --play react_stun[:rate] | --knock 1 (hất ngã rồi đứng dậy)
     const play = opt('--play', '');
     const knock = opt('--knock', '0') === '1';
     if (play || knock) {

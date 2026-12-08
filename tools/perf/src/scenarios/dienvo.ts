@@ -313,13 +313,13 @@ export default {
       await tid(pg, 'dienvo-tl-play').click();
     }
 
-    // 0d) Clip ba model (DV2-2a): Soi clip `attack` → cả ba model (Kiếm tu nam/nữ, Lâm Thồn) nạp → bấm mốc trúng đầu trên Thanh thời gian
-    //     → Dừng, mọi model đứng đúng mốc (± 1 khung 1/30 s); rồi clip `run`: mốc chạm đất (suy từ xương chân) có ở cả ba model
+    // 0d) Clip ba model (DV2-2a): Soi clip `atk_old_1` → cả ba model (Kiếm tu nam/nữ, Lâm Thồn) nạp → bấm mốc trúng đầu trên Thanh thời gian
+    //     → Dừng, mọi model đứng đúng mốc (± 1 khung 1/30 s); rồi clip `base_run`: mốc chạm đất (suy từ xương chân) có ở cả ba model
     {
       const from = all.length;
       await tid(pg, 'dienvo-mod-char').click();
       await pg.evaluate(() => {
-        window.__dienvo!.anim.pickClip('attack', 'kiem_tu');
+        window.__dienvo!.anim.pickClip('atk_old_1', 'kiem_tu');
         window.__dienvo!.anim.models('all');
       });
       const ready = (): Promise<boolean> =>
@@ -356,8 +356,8 @@ export default {
       } else all.push('clip ba model: Thanh thời gian không có mốc trúng của attack');
       await shoot('anim3', from);
       const from2 = all.length;
-      await pg.evaluate(() => window.__dienvo!.anim.pickClip('run', 'kiem_tu'));
-      await pg.waitForFunction(() => window.__dienvo?.anim.lineup().clip === 'run' && !window.__dienvo.viewer?.busy, undefined, {
+      await pg.evaluate(() => window.__dienvo!.anim.pickClip('base_run', 'kiem_tu'));
+      await pg.waitForFunction(() => window.__dienvo?.anim.lineup().clip === 'base_run' && !window.__dienvo.viewer?.busy, undefined, {
         timeout: 30_000,
         polling: 250,
       });
@@ -372,7 +372,7 @@ export default {
       await wait(600);
       await shoot('anim-run', from2);
 
-      // 0d') Lớp xử lý sau mixer (DV2-2b): clip `run`, chỉ Kiếm tu nam, "Chạy tại chỗ" → Dừng; mỗi lớp đang áp: tắt → khung xương đổi
+      // 0d') Lớp xử lý sau mixer (DV2-2b): clip `base_run`, chỉ Kiếm tu nam, "Chạy tại chỗ" → Dừng; mỗi lớp đang áp: tắt → khung xương đổi
       //      (≥ 2 mm), bật lại → về như cũ (≤ 0,5 mm); ảnh trước/sau khi tắt lớp nặng nhất; lớp vẽ kiểm tra bật hết → có nét, 1 draw, số đo trừ ra
       const from3 = all.length;
       await pg.evaluate(() => {

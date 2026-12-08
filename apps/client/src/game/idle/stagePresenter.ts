@@ -87,7 +87,7 @@ for (const s of [...SKILLS, ...METHOD_SKILLS]) {
 }
 
 /**
- * Điểm cắm cho API ánh xạ sự kiện trận → clip chiến đấu v4 (worker -337: victory, enter_arena, ult_*, clip chiêu mượn tạm, stunned_loop, knockdown, get_up).
+ * Điểm cắm cho API ánh xạ sự kiện trận → clip chiến đấu v4 (worker -337: cue_win, cue_enter, ult_*, clip chiêu mượn tạm, react_stun, react_knockdown, react_getup).
  * `onCue` trả true = đã tự phát hình cho cue này (bỏ qua ánh xạ clip cũ qua FxMsg); false = dùng đường cũ. Damage/số/hit-stop vẫn đi `DmgMsg`.
  */
 export interface StageClipApi {

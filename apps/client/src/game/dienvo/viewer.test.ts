@@ -40,8 +40,10 @@ describe('Soi: kế hoạch theo loại đối tượng', () => {
   it('mẫu mỗi loại hợp lệ; quái/boss ra id quái', async () => {
     const sk = await soiSample('skill');
     expect((await skillIds('kiem_tu', SOI_LEVEL)).includes(sk.id)).toBe(true);
-    expect((await soiSample('clip', ['fly_idle', 'run', 'idle_sword'])).id).toBe('idle_sword');
-    expect((await soiSample('clip', ['fly_idle', 'idle', 'idle_sword'])).id).toBe('idle');
+    // đứng nghỉ `base_idle` nếu thư viện có, không thì thế thủ `base_guard`, không nữa thì clip đầu
+    expect((await soiSample('clip')).id).toBe('base_guard');
+    expect((await soiSample('clip', ['atk_1', 'base_guard', 'base_idle'])).id).toBe('base_idle');
+    expect((await soiSample('clip', ['atk_1', 'base_run'])).id).toBe('atk_1');
     expect(await monsterOf(await soiSample('monster'))).toBe('mon_soi_xam');
     expect(MONSTER.get(await monsterOf(await soiSample('boss')))).toBeTruthy();
     // mẫu nào cũng là mục có trong Thư viện (để `__dienvo.select` nhận)

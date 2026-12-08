@@ -1,7 +1,8 @@
-// Gán clip chiến đấu v4 (toàn clip Tripo) cho sự kiện trận trên sân khấu idle (StageClipApi): `kt_ult_van_kiem` (thiếu thì `ult_kiem`) cho tuyệt chiêu
-// Kiếm tu, `dodge` cho chiêu lướt, clip riêng `kt_*` của chiêu hoặc clip đòn MƯỢN TẠM cho chiêu chưa có clip riêng (`character/skillClips.ts`), vào sân / thắng (clip riêng của nữ nếu có), knockdown + get_up khi Ải Chủ
-// đánh trúng nặng. Bảng ánh xạ ở `character/idleClips.ts` (SSOT docs/handbook/chr-v4.md). Chỉ BỔ SUNG lên đường cũ (FxMsg/hit-react/chết): luôn trả
-// false nên số/VFX/banner vẫn chạy như trước; chạy SAU đường cũ để clip chiêu thay động tác dự phòng (`attack()`) mà FxMsg vừa gọi.
+// Gán clip chiến đấu v4 (toàn clip Tripo) cho sự kiện trận trên sân khấu idle (StageClipApi): `ult_van_kiem` (thiếu thì `ult_old`) cho tuyệt chiêu
+// Kiếm tu, `move_dodge` cho chiêu lướt, clip riêng `skill_*` của chiêu hoặc clip đòn MƯỢN TẠM cho chiêu chưa có clip riêng (`character/skillClips.ts`),
+// vào sân / thắng (`cue_enter` / `cue_win`, clip riêng của nữ cùng tên), hất ngã + đứng dậy (`react_knockdown` / `react_getup`) khi Ải Chủ đánh trúng nặng.
+// Bảng ánh xạ ở `character/idleClips.ts` (SSOT docs/handbook/chr-v4.md). Chỉ BỔ SUNG lên đường cũ (FxMsg/hit-react/chết): luôn trả false nên số/VFX/banner
+// vẫn chạy như trước; chạy SAU đường cũ để clip chiêu thay động tác dự phòng (`attack()`) mà FxMsg vừa gọi.
 import { METHOD_SKILLS, SKILLS } from '@dtl/content';
 import type { Cue } from './replay';
 import type { StageClipApi } from './stagePresenter';
@@ -31,13 +32,13 @@ export const castHitSec = (skill: string): number => DEF.get(skill)?.hitAt ?? 0.
 export interface CastClip {
   clip: string;
   rate: number;
-  /** Clip được ghi trong bảng nhưng model thiếu, đã lùi về clip mượn mặc định (`attack`). */
+  /** Clip được ghi trong bảng nhưng model thiếu, đã lùi về clip mượn mặc định (`BORROW_FALLBACK`). */
   fellBack?: boolean;
 }
 
 /**
  * Clip mà cue `cast` của người chơi phát qua `playClip` (dùng chung với `hordeFeelFx` để biết động tác chiêu dài bao lâu, #C61): tuyệt chiêu → clip
- * riêng của hướng, lướt → `dodge`, chiêu khác → clip mượn tạm (`SKILL_CLIP_BORROW`). Model `g` thiếu clip trong bảng thì chọn sẵn clip thay theo
+ * riêng của hướng, lướt → `move_dodge`, chiêu khác → clip mượn tạm (`SKILL_CLIP_BORROW`). Model `g` thiếu clip trong bảng thì chọn sẵn clip thay theo
  * `tripoV4Clips.json` (không đợi `playClip` báo lỗi), nên nhịp và thời lượng luôn tính đúng clip sẽ phát.
  */
 export function castClipOf(skill: string, school: IdleSchool, g: V4Key, ult: boolean): CastClip | null {
@@ -91,7 +92,7 @@ export function makeStageClips(env: ClipEnv): StageClipApi {
           break;
         }
         case 'spawn': {
-          // vào sân: `enter_arena` (Kiếm tu nữ: clip riêng `kt_enter`); đang chạy thì model bỏ clip (#C58, clip phụ). Lâm Thồn chưa phát (lỗi đã biết, để sau).
+          // vào sân: `cue_enter` (Kiếm tu nữ: clip riêng cùng tên); đang chạy thì model bỏ clip (#C58, clip phụ). Lâm Thồn chưa phát (lỗi đã biết, để sau).
           if (!env.isPlayer(c.idx) || (env.pathOf(c.idx) ?? 'kiem_tu') !== 'kiem_tu') break;
           const plan = idleClipFor({ t: 'enter' }, 'kiem_tu');
           const m = model(c.idx);
@@ -99,13 +100,13 @@ export function makeStageClips(env: ClipEnv): StageClipApi {
           break;
         }
         case 'stun': {
-          // người chơi bị choáng: clip `stunned_loop` phát một lần co theo thời gian choáng
+          // người chơi bị choáng: clip `react_stun` phát một lần co theo thời gian choáng
           if (!env.isPlayer(c.idx)) break;
           model(c.idx)?.playClip?.(idleClipFor({ t: 'stun' }).clip, Math.min(2, Math.max(0.5, 1.6 / Math.max(0.3, c.sec))));
           break;
         }
         case 'hit': {
-          // Ải Chủ đánh trúng nặng (không kết liễu): hất ngã rồi đứng dậy bằng clip knockdown/get_up của v4
+          // Ải Chủ đánh trúng nặng (không kết liễu): hất ngã rồi đứng dậy bằng clip `react_knockdown` / `react_getup` của v4
           const src = ctx.ent(c.src);
           if (c.tier === 2 && !c.kill && src?.boss && env.isPlayer(c.dst)) model(c.dst)?.knockdown?.();
           break;

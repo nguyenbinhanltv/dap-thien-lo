@@ -11,6 +11,7 @@ import { FLAGS } from '../../base/flags';
 import { timelineIdsOf } from './layers';
 import { CLIP_CATS, CLIP_OWNER, clipCatalog, entrySub, useText } from './clipCatalog';
 import { LAB_MODELS } from './clipLab';
+import { migrateClipNames } from './clipRename';
 import { dvSelection, type DvKind, type DvSel } from './selection';
 import { DV_ARENAS, DV_LEVEL_MAX, DV_PATHS, shareUrl, type DvArena, type DvPath, type Scene } from './scene';
 import { LIB_MODULES, type DvModule, type DvShell } from './modules';
@@ -426,6 +427,7 @@ export function saveSel(s: DvSel | null, store: Store | null = local()): void {
 
 /** Khôi phục lựa chọn đã nhớ rồi nhớ mọi lần đổi; trả hàm gỡ. */
 export function persistSelection(lib: DvLibrary, store: Store | null = local()): () => void {
+  migrateClipNames(); // tên clip `<nhóm>_<tên>` (08/12): chuyển một lần lựa chọn / ★ / ghi chú theo tên cũ
   if (!dvSelection.get()) {
     const s = loadSel(lib, store);
     if (s) dvSelection.set(s);
