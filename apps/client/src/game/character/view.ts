@@ -91,6 +91,8 @@ export interface CharacterView {
   playClip?(name: string, rate?: number, o?: ClipOpts): boolean;
   /** Bị hất ngã rồi đứng dậy (K-4). */
   knockdown?(): void;
+  /** Có clip chạy lùi + chạy ngang riêng (T3): sân khấu cho thân nhìn hướng ngắm khi chạy lùi/ngang thay vì vặn ngực trên clip chạy tới. */
+  hasDirLoco?(): boolean;
   /** Đồng hồ animation chiêu đang phát (K-6): bùng nổ VFX hẹn theo đồng hồ này để khớp hitAt kể cả khi hit-stop. */
   performClock?(): { t: number; skill: string } | null;
   /** Nghe sự kiện chiêu (K-4). */

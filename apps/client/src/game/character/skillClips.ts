@@ -32,6 +32,14 @@ export const basicMoveOf = (n = 0): string => BASIC_MOVE_IDS[((n % 3) + 3) % 3]!
 /** Khung trúng (giây) mà clip đòn thường được căn vào: trùng `hitAt` các đòn của `skl_phi_kiem` (skills.json, test kiểm). */
 export const BASIC_HIT = 0.26;
 
+/**
+ * Clip chạy theo hướng (T3 08/12, riêng Kiếm tu): trạng thái nền `back` / `strafeL` / `strafeR` (`states.ts`, chọn theo hướng đi so với hướng mặt).
+ * Thư viện thiếu (Lâm Thồn) thì lùi về clip chạy tới (`FALLBACK`; chạy lùi phát ngược, #C69).
+ */
+export const DIR_LOCO_CLIPS = { back: 'move_run_back', strafeL: 'move_strafe_l', strafeR: 'move_strafe_r' } as const;
+/** Clip quay tại chỗ 90° (T3, riêng Kiếm tu; đã bỏ phần quay quanh trục đứng: thân giữ hướng, chân bước xoay; tổng góc ở `tripoV4Clips.json` `turn`). Game CHƯA phát (hướng mặt do sân khấu quay). */
+export const TURN_CLIPS = { left: 'move_turn_l', right: 'move_turn_r' } as const;
+
 /** Clip lướt: chiêu `kind: 'dash'` chưa có clip riêng trong `SKILL_CLIP_BORROW` (Phong Ảnh Bộ của Lâm Thồn), và clip lùi khi model thiếu clip riêng của chiêu lướt. */
 export const DASH_CLIP = 'move_dodge';
 /** Tuyệt chiêu theo hướng tu (clip Tripo riêng). Kiếm tu: `ult_van_kiem` (08/12); model thiếu thì lùi `ULT_FALLBACK`. */
@@ -62,7 +70,7 @@ export const SKILL_CLIP_BORROW: Readonly<Record<string, string>> = {
   skl_thuan_di_tram: 'skill_thuan_di',
   skl_hoanh_kiem_pha_mach: 'skill_hoanh_kiem',
   skl_kiem_vu_tam_diep: 'skill_tam_diep',
-  skl_phan_anh_kiem_anh: 'atk_old_2', // T3: chưa có clip riêng (`kind: buff` chưa mô phỏng nên chưa ra trận)
+  skl_phan_anh_kiem_anh: 'skill_phan_anh', // T3 08/12 (`kind: buff` chưa mô phỏng nên hiếm ra trận; Diễn Võ / phòng thử phát được)
   skl_ngu_kiem_tran: 'skill_ngu_kiem_tran',
   skl_kiem_dan_ban_menh: 'skill_kiem_dan',
   // chiêu "tuyệt chiêu thứ hai": đòn nặng, không dùng `ult_old` để tuyệt chiêu thật vẫn riêng

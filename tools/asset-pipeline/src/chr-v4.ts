@@ -38,7 +38,7 @@ export const PROMPT_PREFIX: Array<[string, string]> = [
  * `ult_` tuyệt chiêu, `react_` phản ứng, `cue_` vào sân/thắng. Bảng đổi tên: docs/handbook/chr-v4.md mục "Tên clip".
  */
 /** Clip lặp (khép vòng) và clip có khoảnh khắc đánh (hitAt). */
-export const LOOP_CLIPS = new Set(['base_idle', 'base_guard', 'base_walk', 'base_run', 'react_stun']);
+export const LOOP_CLIPS = new Set(['base_idle', 'base_guard', 'base_walk', 'base_run', 'react_stun', 'move_run_back', 'move_strafe_l', 'move_strafe_r']);
 export const HIT_CLIPS = new Set([
   'atk_old_1',
   'atk_old_2',
@@ -66,6 +66,8 @@ export const HIT_CLIPS = new Set([
   'skill_tran_kiem',
   'skill_kiem_anh_bo',
   'skill_nghich_kiem',
+  // đợt T3 (08/12)
+  'skill_phan_anh',
 ]);
 /**
  * Lâm Thồn (`lt`): clip riêng sinh bằng Tripo text_to_motion + retarget lên đúng rig của nhân vật, ở `3d/nhan-vat/chr_lam_thon/tripo/clips/<file>`. Tên clip game → file.
@@ -88,8 +90,27 @@ export const LT_EXTRA_CLIPS: Record<string, string> = { ult_co_chi: 'co_chi.glb'
  * Đợt T2 (08/12): 10 chiêu P2 (cắt như P1; `hitMax`: chỉ tìm khung trúng TRƯỚC giây này, cho clip nhiều nhát mà nhát chiêu căn vào không phải nhát nhanh nhất)
  * và năm vai nền/phản ứng/sân khấu MANG CÙNG TÊN clip chung (`base_idle`, `react_hit`, `react_death`, `cue_enter`, `cue_win`): thư viện Kiếm tu bỏ clip chung
  * cùng tên (`buildChrV4`, không có hai animation trùng tên). `base_guard` GIỮ clip chung cũ (thế chuẩn của cổng G-khớp; bản T2 dáng quyền anh, không retarget).
+ * Đợt T3 (08/12, docs/handbook/chr-v4.md mục "Clip riêng T3"): `skill_phan_anh`, cặp `react_knockdown` / `react_getup` (thay clip chung cùng tên, bỏ
+ * `reverse`), ba clip chạy lặp `move_run_back` / `move_strafe_l` / `move_strafe_r` và hai clip quay tại chỗ `move_turn_l` / `move_turn_r`. Trường mới:
+ * `rate` (lấy mẫu nguồn nhanh `rate` lần: clip chạy ngang Tripo bước ngắn, nhịp 1 chỉ ~1 đơn vị/s nên nén để nhịp phát ở 6 m/s không vượt trần 2,2);
+ * `unYaw` (bỏ phần quay quanh trục đứng của Hip theo từng khung: clip quay tại chỗ thành "thân luôn nhìn +Z, chân bước xoay", hướng mặt do game quay
+ * gốc, không quay hai lần; tổng góc ghi ở `turn`); `leadFrom` + `leadSec` (chèn trước clip `leadSec` giây nội suy từ khung CUỐI của clip `leadFrom`
+ * cùng thư viện tới khung đầu clip này, kể cả vị trí Hip: đứng dậy nối liền tư thế nằm của hất ngã).
  */
-export const KT_EXTRA_CLIPS: Record<string, { file: string; from?: number; to?: number; noRoot?: boolean; lpOnly?: boolean; hitMin?: number; hitMax?: number }> = {
+export interface KtClip {
+  file: string;
+  from?: number;
+  to?: number;
+  noRoot?: boolean;
+  lpOnly?: boolean;
+  hitMin?: number;
+  hitMax?: number;
+  rate?: number;
+  unYaw?: boolean;
+  leadFrom?: string;
+  leadSec?: number;
+}
+export const KT_EXTRA_CLIPS: Record<string, KtClip> = {
   // 07/12 thôi xuất `kt_run.glb` (Kiếm tu chạy bằng `base_run` từ #C54) và `kt_meditate.glb` (game idle không thiền).
   atk_1: { file: 'kt_atk_1.glb', from: -0.06, to: 0.69, noRoot: true },
   atk_2: { file: 'atk_2_v03.glb', from: 0.57, to: 1.32, noRoot: true },
@@ -131,6 +152,23 @@ export const KT_EXTRA_CLIPS: Record<string, { file: string; from?: number; to?: 
   cue_enter: { file: 'kt_cue_enter.glb', noRoot: true },
   // thắng: kiếm vòng trên đầu, tra kiếm qua vai phải (tay rời vai ~1,6 s), chào kiếm chỉ
   cue_win: { file: 'kt_cue_win.glb', noRoot: true },
+  // ---- T3 (08/12): clip nguồn 1,47–1,97 s, mã task ở `t3_raw/tasks_t3.txt` cùng thư mục
+  // Phân Anh Kiếm Ảnh: bước tạt sang phải, quét kiếm (đỉnh tay phải ~0,47 s nguồn; chiêu `hitAt` 0,4 → `from` 0,07), kết ở thế thấp chỉ kiếm về trước
+  skill_phan_anh: { file: 'kt_skill_phan_anh.glb', from: 0.07, to: 1.27, noRoot: true },
+  // hất ngã: ngã ngửa, chân hất lên, nằm yên từ ~1,5 s; cắt bớt đoạn nằm. `noRoot` (khác clip chung giữ dịch lùi ~0,5 đơn vị): nguồn đứng dậy bắt đầu
+  // ngồi ĐÚNG chỗ đứng (Hip ở gốc), giữ dịch thì nằm lùi 0,5 rồi phải trượt về khi ngồi dậy
+  react_knockdown: { file: 'kt_react_knockdown.glb', to: 1.6, noRoot: true },
+  // đứng dậy: nguồn bắt đầu NGỒI (không nằm) → chèn 0,3 s nội suy từ khung cuối `react_knockdown` (nằm) về thế ngồi; không đảo thời gian như clip chung
+  react_getup: { file: 'kt_react_getup.glb', to: 1.75, noRoot: true, leadFrom: 'react_knockdown', leadSec: 0.3 },
+  // chạy lùi (bản t3b): Hip lùi đều ~1,93 đơn vị/s; cắt hai vòng bước 0,30–1,367 (tư thế đầu/cuối lệch 1,1°)
+  move_run_back: { file: 'kt_move_run_back.glb', from: 0.3, to: 1.367, noRoot: true },
+  // chạy ngang trái (bản t3b, bước chéo chân): một vòng 0,133–0,967 (lệch 0,7°), ~0,96 đơn vị/s → nén ×1,8
+  move_strafe_l: { file: 'kt_move_strafe_l.glb', from: 0.133, to: 0.967, noRoot: true, rate: 1.8 },
+  // chạy ngang phải (bản t3a): đoạn đều 1,10–1,933 (lệch 0,9°; Hip xoay ~20° về trái từ 0,7 s), ~1,04 đơn vị/s → nén ×1,7
+  move_strafe_r: { file: 'kt_move_strafe_r.glb', from: 1.1, to: 1.933, noRoot: true, rate: 1.7 },
+  // quay tại chỗ 90° (thân quay 0,2–1,3 s): bỏ quay quanh trục đứng, game quay gốc
+  move_turn_l: { file: 'kt_move_turn_l.glb', noRoot: true, unYaw: true },
+  move_turn_r: { file: 'kt_move_turn_r.glb', noRoot: true, unYaw: true },
 };
 /** Mốc đổi kiếm lưng ↔ tay trong clip riêng (giây, trục đã cắt; plan mục 8 bước 3): ghi vào `tripoV4Clips.json` (`swordAt`, `swordDrawn`), `TripoV4Player.playClip` đổi kiếm đúng mốc. Clip chung cùng tên (Lâm Thồn) không có mốc. */
 export const KT_SWORD_CUES: Record<string, { at: number; drawn: boolean }> = {
@@ -146,7 +184,7 @@ export const KT_RIG = '3d/nhan-vat/chr_v4_nam/tripo/rig_lp.glb';
  * `kt_run.glb`, `kt_idle.glb` thôi xuất trước đó) giữ nguyên trong thư mục nguồn; khai báo cũ xem lịch sử của file này.
  * T2 (08/12): đứng nghỉ `base_idle` nữ riêng (Tripo retarget lên rig nữ lp, dáng nữ: gót gần, tay chụm ở eo), thay `base_idle` nam của `KT_EXTRA_CLIPS`.
  */
-export const NU_EXTRA_CLIPS: Record<string, { file: string; from?: number; to?: number; noRoot?: boolean }> = {
+export const NU_EXTRA_CLIPS: Record<string, KtClip> = {
   base_idle: { file: 'kt_base_idle_nu.glb' },
 };
 export const NU_RIG = '3d/nhan-vat/chr_v4_nu/tripo/rig_lp.glb';
@@ -264,7 +302,7 @@ export function samplePose(src: Source, anim: import('@gltf-transform/core').Ani
  * Retarget một khung từ rig `from` sang rig `to` (cùng tên/thứ tự xương, khác quay cục bộ): quay thế giới của xương = (lệch thế giới so với thế nghỉ của
  * `from`) × quay thế giới nghỉ của `to`, đổi lại về quay cục bộ; dịch Hip theo tỉ lệ độ cao Hip lúc nghỉ.
  */
-export function retargetFrame(from: Rig, to: Rig, f: Frame, hipIdx: number): Frame {
+export function retargetFrame(from: Rig, to: Rig, f: Frame, hipIdx: number, kHip?: number): Frame {
   const restFrom = forward(from, from.q, from.t).Wq;
   const restTo = forward(to, to.q, to.t).Wq;
   const pose = forward(from, f.q, from.t).Wq;
@@ -277,7 +315,10 @@ export function retargetFrame(from: Rig, to: Rig, f: Frame, hipIdx: number): Fra
     q[i] = p < 0 ? Wto[i]! : qnorm(qmul(qinv(Wto[p]!), Wto[i]!));
   }
   // Dịch Hip nằm trong khung xương cha (BoneRoot) vốn khác nhau giữa hai giới: đổi qua thế giới rồi về khung cha của `to`, nhân tỉ lệ độ cao Hip.
-  const k = to.t[hipIdx]![1]! / (from.t[hipIdx]![1]! || 1);
+  // `kHip` (T3 08/12, clip riêng Kiếm tu): tỉ lệ độ cao Hip THẾ GIỚI lúc nghỉ đích/nguồn (`hipWorldRatio`). Mặc định cũ lấy tỉ lệ dịch CỤC BỘ của Hip,
+  // nhưng ở rig Tripo độ cao nằm ở BoneRoot, Hip cục bộ chỉ ~0,001–0,003 nên tỉ lệ là nhiễu (nam lp → nữ lp 1,40, → nữ hi 1,78 thay vì ~1,09 / 1,06):
+  // động tác hạ hông bị phóng to, nữ nằm / ngồi chìm xuống sàn. Clip chung (`rig_v04`) và Lâm Thồn còn dùng mặc định cũ (chưa dựng lại).
+  const k = kHip ?? to.t[hipIdx]![1]! / (from.t[hipIdx]![1]! || 1);
   const pf = from.parent[hipIdx]!;
   const pt = to.parent[hipIdx]!;
   const dLocal = vsub(f.hip, from.t[hipIdx]!);
@@ -285,6 +326,11 @@ export function retargetFrame(from: Rig, to: Rig, f: Frame, hipIdx: number): Fra
   const dTo = pt < 0 ? dWorld : qrot(qinv(Wto[pt]!), dWorld);
   const hip: V = [to.t[hipIdx]![0]! + dTo[0]! * k, to.t[hipIdx]![1]! + dTo[1]! * k, to.t[hipIdx]![2]! + dTo[2]! * k];
   return { q, hip };
+}
+
+/** Tỉ lệ độ cao Hip trong thế giới lúc nghỉ của rig `to` so với `from` (cho `retargetFrame` `kHip`). */
+export function hipWorldRatio(from: Rig, to: Rig, hipIdx: number): number {
+  return forward(to, to.q, to.t).Wp[hipIdx]![1]! / (forward(from, from.q, from.t).Wp[hipIdx]![1]! || 1);
 }
 
 /** Khép vòng: K khung cuối trượt dần về khung 0 (khung "N" ảo = khung 0). */
@@ -297,6 +343,31 @@ export function closeLoop(frames: Frame[], k: number): Frame[] {
     const w = x * x * (3 - 2 * x);
     return { q: f.q.map((q, b) => qslerp(q, f0!.q[b]!, w)), hip: vlerp(f.hip, f0!.hip, w) };
   });
+}
+
+/**
+ * Bỏ quay quanh trục đứng (yaw) của Hip theo từng khung (T3 `unYaw`, clip quay tại chỗ): đo hướng trước (+Z nghỉ) của Hip trong thế giới của rig, xoay
+ * ngược xương gốc (cha của mọi xương) đúng góc đó, nên thân luôn nhìn +Z còn bàn chân bước xoay ngược lại; game quay gốc nhân vật theo hướng mặt của
+ * mình (không quay hai lần). Sửa `frames` tại chỗ, trả tổng góc đã bỏ (độ, + = quay sang +X = trái nhân vật), đã gỡ vòng ±180°.
+ */
+export function stripYaw(rig: Rig, frames: Frame[], hipIdx: number): number {
+  const root = rig.parent.findIndex((p) => p < 0);
+  const rest = forward(rig, rig.q, rig.t).Wq[hipIdx]!;
+  let prev = 0;
+  let acc = 0;
+  frames.forEach((f, i) => {
+    const d = qmul(forward(rig, f.q, rig.t).Wq[hipIdx]!, qinv(rest));
+    const v = qrot(d, [0, 0, 1]);
+    const y = (Math.atan2(v[0]!, v[2]!) * 180) / Math.PI;
+    let dy = y - prev;
+    if (i > 0) dy -= 360 * Math.round(dy / 360);
+    acc = i === 0 ? y : acc + dy;
+    prev = y;
+    const q = yawQ(-acc);
+    f.q[root] = qnorm(qmul(q, f.q[root]!));
+    if (root === hipIdx) f.hip = qrot(q, f.hip);
+  });
+  return acc;
 }
 
 /** Giữ độ cao Hip nhưng bỏ chuyển dịch ngang (hệ thế giới của rig) so với khung đầu: clip chạy thành tại chỗ. */
@@ -482,22 +553,61 @@ export async function buildChrV4(opts: { srcRoot: string; outDir: string; clipsP
     const src = ex ? ex.anim : rt ? other!.doc.getRoot().listAnimations().find((a) => a.getName() === cfile.clips[game]!.name) : anims[e];
     if (!src) throw new Error(`retarget ${game}: giới ${rt} cũng không có clip "${cfile.clips[game]?.name}"`);
     const t0 = kt?.from ?? 0;
-    const D = (kt?.to ?? duration(src!)) - t0;
+    // `rate` (T3): lấy mẫu nguồn nhanh `rate` lần, clip ra ngắn hơn `rate` lần (D = độ dài clip ra)
+    const rate = kt?.rate ?? 1;
+    const Dsrc = (kt?.to ?? duration(src!)) - t0;
+    const D = Dsrc / rate;
     const loop = LOOP_CLIPS.has(game);
     const fps = FPS_BY_CLIP[game] ?? FPS_DEFAULT;
     const n = Math.round(D * fps) + (loop ? 0 : 1);
+    // clip riêng Kiếm tu (nam `KT_RIG`, nữ `NU_RIG`): dịch Hip theo tỉ lệ độ cao Hip thế giới (xem `retargetFrame`)
+    const kHip = kt && other ? hipWorldRatio(other.rig, src0.rig, hipIdx) : undefined;
+    const poseAt = (ts: number): Frame => (other ? retargetFrame(other.rig, src0.rig, samplePose(other, src!, ts, hipIdx), hipIdx, kHip) : samplePose(src0, src!, ts, hipIdx));
     let frames: Frame[] = [];
-    for (let i = 0; i < n; i++)
-      frames.push(other ? retargetFrame(other.rig, src0.rig, samplePose(other, src!, t0 + Math.min(D, i / fps), hipIdx), hipIdx) : samplePose(src0, src!, Math.min(D, i / fps), hipIdx));
-    if (cfile.clips[game]?.reverse) frames.reverse();
+    for (let i = 0; i < n; i++) frames.push(other ? poseAt(t0 + Math.min(Dsrc, (i * rate) / fps)) : samplePose(src0, src!, Math.min(D, i / fps), hipIdx));
+    // đảo thời gian chỉ cho clip chung (`react_getup` chung của Tripo chạy ngược); clip riêng cùng tên (T3) đúng chiều
+    if (cfile.clips[game]?.reverse && !ex) frames.reverse();
+    // quay tại chỗ (T3 `unYaw`): bỏ quay quanh trục đứng của Hip theo từng khung (xoay ngược xương gốc), trước khi khóa dịch ngang
+    const turn = kt?.unYaw ? stripYaw(src0.rig, frames, hipIdx) : undefined;
+    // Tốc độ gốc (T3, clip lặp `noRoot` có trôi gốc: chạy lùi/ngang): dịch ngang Hip (thế giới) trên cả đoạn cắt / độ dài clip, đo TRƯỚC khi khóa gốc
+    // (đoạn cắt khép vòng nên khung "n" = nguồn ở `to`). CHỈ IN để so với tốc độ chân chạm đất (`refSpeed` giữ tốc độ chân: dùng tốc độ gốc thì bộ hồi
+    // quy Diễn Võ trôi chân tệ hơn, 08/12). Đo trên rig NGUỒN rồi nhân tỉ lệ độ cao Hip thế giới lúc nghỉ đích/nguồn.
+    let rootSpeed: number | undefined;
+    if (loop && kt?.noRoot && ex) {
+      const R = ex.source.rig;
+      const hipW = (f: Frame) => forward(R, f.q, R.t.map((t, i) => (i === hipIdx ? f.hip : t))).Wp[hipIdx]!;
+      const a = hipW(samplePose(ex.source, src!, t0, hipIdx));
+      const b = hipW(samplePose(ex.source, src!, t0 + Dsrc, hipIdx));
+      const k = forward(src0.rig, src0.rig.q, src0.rig.t).Wp[hipIdx]![1]! / forward(R, R.q, R.t).Wp[hipIdx]![1]!;
+      rootSpeed = (Math.hypot(b[0]! - a[0]!, b[2]! - a[2]!) * k) / D;
+    }
     // tại chỗ: khóa dịch ngang của Hip về khung ĐẦU CLIP NGUỒN (t = 0, nhân vật còn đứng ở gốc), không phải khung đầu đoạn cắt: clip cắt giữa lúc
     // đã trôi (Kiếm Ảnh Bộ cắt từ 0,73 s khi Hip đã lướt xa) sẽ lệch cả clip khỏi chỗ đứng (T2 08/12)
     if (kt?.noRoot) {
-      const ref = other ? retargetFrame(other.rig, src0.rig, samplePose(other, src!, 0, hipIdx), hipIdx) : samplePose(src0, src!, 0, hipIdx);
+      const ref = poseAt(0);
+      if (kt.unYaw) stripYaw(src0.rig, [ref], hipIdx);
       frames = frames.map((f) => lockHipHorizontal(src0.rig, f, ref, hipIdx));
     }
-    const seam = qangle(frames[0]!.q[hipIdx]!, frames[n - 1]!.q[hipIdx]!); // chỉ để in; số liệu đầy đủ ở V0
-    if (loop) frames = closeLoop(frames, Math.max(6, Math.round(n * 0.25)));
+    // T3 `leadFrom`: chèn `leadSec` giây nội suy (smoothstep, mọi xương + dịch Hip) từ khung CUỐI của clip đã dựng `leadFrom` tới khung đầu clip này
+    const lead = kt?.leadFrom ? ends.get(kt.leadFrom)?.[1] : undefined;
+    if (kt?.leadFrom && !lead) throw new Error(`${game}: leadFrom ${kt.leadFrom} chưa dựng (phải đứng trước trong KT_EXTRA_CLIPS)`);
+    if (lead) {
+      const m = Math.round((kt!.leadSec ?? 0.3) * fps);
+      const f0 = frames[0]!;
+      const pre: Frame[] = [];
+      for (let i = 0; i < m; i++) {
+        const x = i / m;
+        const w = x * x * (3 - 2 * x);
+        pre.push({ q: lead.q.map((q, b) => qslerp(q, f0.q[b]!, w)), hip: vlerp(lead.hip, f0.hip, w) });
+      }
+      frames = [...pre, ...frames];
+    }
+    const N = frames.length;
+    // seam (chỉ để in): góc quay THẾ GIỚI của Hip giữa khung đầu và cuối (Hip cục bộ của rig Tripo hầu như không quay, quay nằm ở xương gốc)
+    const hipWq = (f: Frame) => forward(src0.rig, f.q, src0.rig.t).Wq[hipIdx]!;
+    // clip riêng lặp: so với khung NGUỒN ngay sau đoạn cắt (`to`, khung kế của vòng lặp), không phải khung cuối (cách khung đầu một bước thời gian)
+    const seam = qangle(hipWq(frames[0]!), hipWq(loop && ex ? poseAt(t0 + Dsrc) : frames[N - 1]!));
+    if (loop) frames = closeLoop(frames, Math.max(6, Math.round(N * 0.25)));
 
     // số liệu từ FK: tốc độ chân chạm đất, khoảnh khắc đánh
     const W = frames.map((f) => forward(src0.rig, f.q, src0.rig.t.map((t, i) => (i === hipIdx ? f.hip : t))));
@@ -505,7 +615,7 @@ export async function buildChrV4(opts: { srcRoot: string; outDir: string; clipsP
     let cnt = 0;
     const minY = Math.min(...W.flatMap((w) => [w.Wp[lFoot]![1]!, w.Wp[rFoot]![1]!]));
     for (const foot of [lFoot, rFoot])
-      for (let i = 1; i < n; i++) {
+      for (let i = 1; i < N; i++) {
         const a = W[i - 1]!.Wp[foot]!;
         const b = W[i]!.Wp[foot]!;
         if (a[1]! < minY + 0.03 && b[1]! < minY + 0.03) {
@@ -514,11 +624,12 @@ export async function buildChrV4(opts: { srcRoot: string; outDir: string; clipsP
         }
       }
     refSpeed = cnt ? refSpeed / cnt : 0;
+    // clip lặp có trôi gốc (T3): `refSpeed` vẫn là tốc độ chân chạm đất (khớp chân trụ với mặt đất, như `base_run`); tốc độ gốc chỉ in để so
     // Số lần bàn chân chạm đất mỗi vòng (clip lặp): cả hai chân, đếm chuyển từ trên sát đất xuống.
     let steps = 0;
     for (const foot of [lFoot, rFoot])
-      for (let i = 0; i < n; i++) {
-        const prev = W[(i + n - 1) % n]!.Wp[foot]![1]! < minY + 0.03;
+      for (let i = 0; i < N; i++) {
+        const prev = W[(i + N - 1) % N]!.Wp[foot]![1]! < minY + 0.03;
         if (!prev && W[i]!.Wp[foot]![1]! < minY + 0.03) steps++;
       }
     let hitAt: number | undefined;
@@ -528,7 +639,7 @@ export async function buildChrV4(opts: { srcRoot: string; outDir: string; clipsP
       const hitMin = lim?.hitMin ?? 0;
       const hitMax = lim?.hitMax ?? Infinity;
       let best = -1;
-      for (let i = 2; i < n - 2; i++) {
+      for (let i = 2; i < N - 2; i++) {
         if (i / fps < D * 0.15 || i / fps < hitMin || i / fps > hitMax) continue;
         let sp = 0;
         for (const h of hands) {
@@ -545,15 +656,15 @@ export async function buildChrV4(opts: { srcRoot: string; outDir: string; clipsP
       }
     }
 
-    ends.set(game, [frames[0]!, frames[n - 1]!]);
+    ends.set(game, [frames[0]!, frames[N - 1]!]);
     const anim = lib.createAnimation(game);
-    const times = new Float32Array(n).map((_, i) => i / fps);
+    const times = new Float32Array(N).map((_, i) => i / fps);
     const tin = lib.createAccessor().setArray(times).setType('SCALAR').setBuffer(buf);
     let kept = 0;
     for (let b = 0; b < src0.rig.names.length; b++) {
       const moving = frames.some((f) => qangle(f.q[b]!, restQ[b]!) > REST_EPS_DEG);
       if (moving) {
-        const arr = new Float32Array(n * 4);
+        const arr = new Float32Array(N * 4);
         frames.forEach((f, k) => arr.set(qnorm(f.q[b]!), k * 4));
         const out = lib.createAccessor().setArray(arr).setType('VEC4').setBuffer(buf);
         const s = lib.createAnimationSampler().setInput(tin).setOutput(out).setInterpolation('LINEAR');
@@ -562,16 +673,16 @@ export async function buildChrV4(opts: { srcRoot: string; outDir: string; clipsP
         kept++;
       }
     }
-    const harr = new Float32Array(n * 3);
+    const harr = new Float32Array(N * 3);
     frames.forEach((f, k) => harr.set(f.hip, k * 3));
     const hout = lib.createAccessor().setArray(harr).setType('VEC3').setBuffer(buf);
     const hs = lib.createAnimationSampler().setInput(tin).setOutput(hout).setInterpolation('LINEAR');
     anim.addSampler(hs);
     anim.addChannel(lib.createAnimationChannel().setTargetNode(libNodes.get('Hip')!).setTargetPath('translation').setSampler(hs));
-    const info = { duration: +(n / fps).toFixed(3), loop, fps, refSpeed: +refSpeed.toFixed(3), ...(loop && refSpeed > 0.2 ? { steps } : {}), ...(hitAt !== undefined ? { hitAt: +hitAt.toFixed(3) } : {}), ...(ex ? { own: true } : {}), ...(e === -3 && KT_SWORD_CUES[game] ? { swordAt: KT_SWORD_CUES[game].at, swordDrawn: KT_SWORD_CUES[game].drawn } : {}) };
+    const info = { duration: +(N / fps).toFixed(3), loop, fps, refSpeed: +refSpeed.toFixed(3), ...(loop && refSpeed > 0.2 ? { steps } : {}), ...(hitAt !== undefined ? { hitAt: +hitAt.toFixed(3) } : {}), ...(ex ? { own: true } : {}), ...(e === -3 && KT_SWORD_CUES[game] ? { swordAt: KT_SWORD_CUES[game].at, swordDrawn: KT_SWORD_CUES[game].drawn } : {}), ...(turn !== undefined ? { turn: Math.round(turn) } : {}) };
     clipInfo[game] = info;
     anim.setExtras(info);
-    report.push(`${game}: ${rt ? `retarget từ ${rt}` : '#' + e} ${D.toFixed(2)}s ${n} khung ${fps}fps, ${kept} track quay${loop ? `, khép vòng (seam gốc ${seam.toFixed(1)}° Hip)` : ''}${hitAt !== undefined ? `, hitAt ${hitAt.toFixed(2)}s` : ''}${refSpeed ? `, refSpeed ${refSpeed.toFixed(2)}` : ''}`);
+    report.push(`${game}: ${rt ? `retarget từ ${rt}` : '#' + e} ${D.toFixed(2)}s ${N} khung ${fps}fps, ${kept} track quay${loop ? `, khép vòng (seam gốc ${seam.toFixed(1)}° Hip)` : ''}${hitAt !== undefined ? `, hitAt ${hitAt.toFixed(2)}s` : ''}${refSpeed ? `, refSpeed ${refSpeed.toFixed(2)}` : ''}${rootSpeed !== undefined ? ` (chân chạm đất; gốc ${rootSpeed.toFixed(2)})` : ''}${turn !== undefined ? `, bỏ quay ${turn.toFixed(0)}°` : ''}${rate !== 1 ? `, nén ×${rate}` : ''}`);
   }
   // G-khớp: độ lệch quay trung bình (độ, mọi xương) của khung đầu/cuối clip Tripo riêng Kiếm tu (đánh, nền, phản ứng, sân khấu; cả bản nữ riêng) so với khung đầu thế thủ của thư viện
   const stance = ends.get('base_guard')?.[0];

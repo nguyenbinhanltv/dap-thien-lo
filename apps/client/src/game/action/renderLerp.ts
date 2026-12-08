@@ -172,6 +172,26 @@ export function aimRunBack(aim: number, move: number, was: boolean): boolean {
   return was ? d > AIM_BACK.off : d > AIM_BACK.on;
 }
 
+/**
+ * Trễ (rad) quanh biên 45° giữa hai "hướng chân" của `aimLocoSector`: đổi hướng chân khi hướng chạy lệch tâm hướng đang dùng quá 45° + trễ (= 60°).
+ */
+export const AIM_SECTOR_HYST = (15 * Math.PI) / 180;
+
+/**
+ * Hướng chân khi chạy mà giữ hướng ngắm, cho model có clip chạy lùi + chạy ngang riêng (T3 08/12, `CharacterView.hasDirLoco`): một trong bốn góc
+ * k ∈ {0, π/2, −π/2, π} (tới, ngang trái, ngang phải, lùi; quy ước `moveAngle`: + = trái) gần nhất với hướng chạy `move` so với hướng ngắm `aim`,
+ * trễ `AIM_SECTOR_HYST`; `prev` = hướng chân khung trước (0 khi chưa giữ). Thân (hông/chân) đặt ở `move − k` nên góc chạy so với thân đúng bằng k:
+ * clip lùi/ngang chạy dọc trục của nó (không trượt chéo), ngực vặn phần lệch còn lại ≤ 60° (trong `TWIST_MAX`). Model thiếu clip giữ cách cũ
+ * (`bodyYawWhileAiming` + `aimRunBack`: chỉ tới / lùi bằng clip chạy phát ngược).
+ */
+export function aimLocoSector(aim: number, move: number, prev: number): number {
+  const rel = wrapAngle(move - aim);
+  const Q = Math.PI / 2;
+  if (Math.abs(wrapAngle(rel - prev)) <= Q / 2 + AIM_SECTOR_HYST) return prev;
+  const k = Math.round(rel / Q);
+  return k === 0 ? 0 : Math.abs(k) === 2 ? Math.PI : k * Q;
+}
+
 /** Góc vặn ngực (rad, + = cùng chiều tăng yaw) để ngực của thân đang hướng `body` nhìn về `aim`, kẹp trong ±`max`. */
 export function twistToward(aim: number, body: number, max = TWIST_MAX): number {
   const d = wrapAngle(aim - body);

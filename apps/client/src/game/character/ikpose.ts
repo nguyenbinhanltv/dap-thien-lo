@@ -850,6 +850,9 @@ function smoothDamp(cur: number, vel: number, target: number, time: number, dt: 
   out.x = target + (ch + tmp) * e;
 }
 const _sd = { x: 0, v: 0 };
+/** sin / cos trục đi của `FootPin.update` khung này (tránh cấp phát). */
+let _axS = 0;
+let _axC = 1;
 
 /**
  * Ngưỡng chạy lùi (độ, đổi radian khi đọc; vòng #C69), so với góc hướng đi − hướng mặt (`AnimState.moveAngle`, đã làm mượt): quá `on` thì phát clip
@@ -861,6 +864,14 @@ export const BACK_RUN = tunables('anim.backRun', {
   off: { v: 80, min: 10, max: 90, step: 1, unit: '°', label: 'dienvo.knob.backRun.off' },
 });
 
+/**
+ * Chạy lùi / ngang bằng clip riêng (T3 08/12, model có `move_run_back` + `move_strafe_l/r`): bật thì sân khấu Chơi tay giữ thân nhìn mục tiêu, chân chạy theo
+ * một trong bốn hướng clip; tắt thì về đường cũ (thân theo hướng chạy, `base_run` phát ngược khi lùi). Núm `anim.dirLoco` để A/B ở Diễn Võ.
+ */
+export const DIR_LOCO = tunables('anim.dirLoco', {
+  on: { v: true, label: 'dienvo.knob.dirLoco.on' },
+});
+
 /** Có phát clip chạy ngược khung này không (`was` = khung trước; `ok` = đang đi/chạy trên đất, model người chơi). */
 export function backRunOf(was: boolean, ok: boolean, moveAngle: number | undefined): boolean {
   if (!ok || moveAngle === undefined || !Number.isFinite(moveAngle)) return false;
@@ -868,10 +879,16 @@ export function backRunOf(was: boolean, ok: boolean, moveAngle: number | undefin
   return was ? a > BACK_RUN.off * DEG : a > BACK_RUN.on * DEG;
 }
 
-/** Độ lệch hướng đi so với TRỤC chạy của clip (rad): chạy tới = |góc|, chạy ngược = π − |góc|. */
-export function slantOf(moveAngle: number, back: boolean): number {
+/**
+ * Độ lệch hướng đi so với TRỤC chạy của clip (rad): chạy tới = |góc|, chạy ngược = π − |góc|. `axis` (T3, rad, quy ước `moveAngle`: + = trái) = hướng
+ * đi của clip đang phát so với mặt khi không đảo: clip chạy lùi riêng π, chạy ngang trái/phải ±π/2; `back` (clip tới phát ngược) cộng thêm π.
+ */
+export function slantOf(moveAngle: number, back: boolean, axis = 0): number {
   const a = Math.abs(moveAngle);
-  return back ? Math.PI - a : a;
+  if (!axis) return back ? Math.PI - a : a;
+  let d = moveAngle - axis - (back ? Math.PI : 0);
+  d -= Math.round(d / (2 * Math.PI)) * 2 * Math.PI;
+  return Math.abs(d);
 }
 
 /** Trạng thái ghim của một chân. `dx`/`dz` = độ dời cổ chân gửi IK (hệ rig) ở khung này. */
@@ -889,7 +906,9 @@ export class PinFoot {
   ox = 0;
   oz = 0;
   /** Cổ chân clip khung trước (hệ rig) để lấy vận tốc trong hệ nhân vật. */
+  private px = 0;
   private pz = 0;
+  private pvx = 0;
   private pv = 0;
   private has = false;
   /** Đã thả trong pha chạm này (lệch quá tầm): không ghim lại cho tới khi chân nhấc lên / vào pha vung. */
@@ -941,11 +960,22 @@ export class PinFoot {
 
   /** Nhớ độ tới (z, hệ rig) của cổ chân clip khung này và trả vận tốc tới của nó (đơn vị rig / giây). */
   vel(z: number, dt: number): number {
-    if (dt <= 1e-4) return this.pv;
-    this.pv = this.has ? (z - this.pz) / dt : 0;
-    this.pz = z;
-    this.has = true;
-    return this.pv;
+    return this.velAlong(0, z, dt, 0, 1);
+  }
+
+  /**
+   * Như `vel` nhưng theo trục đi (cos `ca`, sin `sa` của góc trục so với +Z, + = sang +X = trái nhân vật; T3 chạy ngang/lùi bằng clip riêng): nhớ cả
+   * x, z nên đổi trục giữa hai khung (clip tới → clip ngang) không làm vận tốc nhảy vọt.
+   */
+  velAlong(x: number, z: number, dt: number, sa: number, ca: number): number {
+    if (dt > 1e-4) {
+      this.pvx = this.has ? (x - this.px) / dt : 0;
+      this.pv = this.has ? (z - this.pz) / dt : 0;
+      this.px = x;
+      this.pz = z;
+      this.has = true;
+    }
+    return this.pv * ca + this.pvx * sa;
   }
 
   reset(): void {
@@ -983,6 +1013,11 @@ export class FootPin {
   innerAddZ = 0;
   /** Clip đi/chạy đang phát ngược (chạy lùi, #C69): chân trụ là chân đang TIẾN trong hệ nhân vật, nên đảo dấu vận tốc tới. */
   back = false;
+  /**
+   * Trục đi của clip đang phát (rad so với +Z của rig, + = +X = trái; T3): clip chạy lùi riêng π, chạy ngang trái π/2, phải −π/2; vận tốc "tới" của
+   * cổ chân đo dọc trục này (chân trụ lùi ngược chiều đi). 0 = clip chạy tới (như trước). Cộng với `back`.
+   */
+  axis = 0;
   private lx = 0;
   private lz = 0;
   private lyaw = 0;
@@ -1051,11 +1086,13 @@ export class FootPin {
     const iy = inner ? inner.rotation.y : 0;
     const ci = Math.cos(iy);
     const si = Math.sin(iy);
+    _axS = Math.sin(this.axis);
+    _axC = Math.cos(this.axis);
     for (const k of ['R', 'L'] as const) {
       const f = this.side[k];
       const p = rig.footPos(k);
       // vận tốc tới theo chiều đi của clip (chạy lùi: chiều ngược), + = chân đang vung tới, ≤ 0 = chân trụ đang lùi
-      const fwd = f.vel(p.z, dt) * s * (this.back ? -1 : 1);
+      const fwd = f.velAlong(p.x, p.z, dt, _axS, _axC) * s * (this.back ? -1 : 1);
       // rig → hệ gốc (qua `inner`) → thế giới
       const lx = ix + p.x * ci + p.z * si;
       const lz = iz - p.x * si + p.z * ci;

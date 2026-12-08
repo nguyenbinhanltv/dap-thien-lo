@@ -7,7 +7,7 @@ import { tmBossMarkPlace } from '../../render/style/thuymac/bossRead';
 import { HitReact, type HitOpts } from '../combat/hitreact';
 import { ANIM_FX } from './animFx';
 import { ANIM_LAYERS, type GaitFoot, type GaitPt, type GaitRead, type LabPose, type LayerRead, putLayer } from './animLayers';
-import { backRunOf, FOOT_PIN, FootPin, IkRig, maskedPair, type PinFoot, slantOf } from './ikpose';
+import { backRunOf, DIR_LOCO as DIR_LOCO_KNOB, FOOT_PIN, FootPin, IkRig, maskedPair, type PinFoot, slantOf } from './ikpose';
 import { RagRig } from './ragdollRig';
 import type { MoveClips, MoveLibrary } from './moveLib';
 import { type SpringDef, type SpringParams, SpringBones } from './spring';
@@ -198,6 +198,8 @@ const JUMP_LAND_RATE = 2.2;
 /** Khoảng cách giữa hai lần idle xen kẽ của NPC (giây). */
 const IDLE_GAP: [number, number] = [6, 14];
 const GETUP_RATE = 1.3;
+/** Trạng thái chạy theo hướng (T3): đủ clip riêng cả ba thì sân khấu cho thân nhìn mục tiêu khi chạy lùi/ngang (`hasDirLoco`). */
+const DIR_LOCO = ['back', 'strafeL', 'strafeR'] as const;
 /** Clip lướt hiển thị: phát nhanh clip chạy. */
 const DASH_RATE = 2.2;
 /** Clip trúng đòn có hướng (K-3) theo phía bị đánh. */
@@ -370,6 +372,11 @@ export class SkinnedCharacter implements CharacterView {
     out.root.z = r.z;
     out.yaw = this.root.rotation.y;
     out.run = Math.max(gaitW(this.actions.get(this.map.run ?? 'run')), gaitW(this.actions.get('run')));
+    // T3: clip chạy lùi / ngang riêng cũng là "chạy" cho số đo (trôi chân theo trục clip qua `FootPin.fwd`, độ đổ chia theo hướng)
+    for (const st of DIR_LOCO) {
+      const c = this.map[st];
+      if (c) out.run = Math.max(out.run, gaitW(this.actions.get(c)));
+    }
     out.walk = Math.max(gaitW(this.actions.get(this.map.walk ?? 'walk')), gaitW(this.actions.get('walk')));
     const b = feet?.bones;
     out.ok = !!(feet && sp && b?.footR && b.footL && b.hips && b.upLegR && b.upLegL && b.legR && b.legL);
@@ -637,6 +644,27 @@ export class SkinnedCharacter implements CharacterView {
     this.enterBase('idle', 0);
     this.mixer.update(0);
     this.rig.updateMatrixWorld(true);
+  }
+
+  /**
+   * Trục đi (rad, quy ước `moveAngle`: + = trái) của clip nền đang phát (T3 08/12): clip chạy lùi riêng (`map.back`) π, chạy ngang riêng ±π/2; clip
+   * chạy/đi tới (kể cả phát ngược khi chạy lùi, #C69 — phần đó là `backRun`) 0. Cho khóa chân (`FootPin.axis`, `slantOf`).
+   */
+  private locoAxis(): number {
+    const c = this.current?.getClip().name;
+    if (!c) return 0;
+    const m = this.map;
+    return c === m.back ? Math.PI : c === m.strafeL ? Math.PI / 2 : c === m.strafeR ? -Math.PI / 2 : 0;
+  }
+
+  /** Model có đủ clip chạy lùi + chạy ngang riêng (T3: `move_run_back`, `move_strafe_l/r` của Kiếm tu) để thân nhìn mục tiêu mà chân chạy đúng hướng. */
+  hasDirLoco(): boolean {
+    if (!DIR_LOCO_KNOB.on) return false;
+    for (const st of DIR_LOCO) {
+      const c = this.map[st];
+      if (!c || !this.clips.has(c)) return false;
+    }
+    return true;
   }
 
   setTwist(rad: number, aimW = 0): void {
@@ -1125,8 +1153,9 @@ export class SkinnedCharacter implements CharacterView {
         this.base !== null &&
         LOCO_STATES.has(this.base) &&
         a.speed >= FOOT_PIN.minSpeed &&
-        slantOf(a.moveAngle ?? 0, this.backRun) <= FOOT_PIN.maxSlant;
+        slantOf(a.moveAngle ?? 0, this.backRun, this.locoAxis()) <= FOOT_PIN.maxSlant;
       pin.back = this.backRun;
+      pin.axis = this.locoAxis();
       pin.update(feet, dt, r.position.x, r.position.z, r.rotation.y, s, allow, this.inner);
     }
     // lớp `ground` tắt (phòng tập, DV2-2b): bỏ độ cao địa hình, IK vẫn chạy cho chân ghim

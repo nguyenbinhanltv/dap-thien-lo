@@ -27,7 +27,23 @@ import { armOf, ENRAGE_KIND, formationFxKey, holdFx, LINGER_FALLBACK_PALETTE, li
 import { StageOverlay, projectPx, type BarItem } from './overlay';
 import type { StageKind } from './stageLayout';
 import { makeStageClips } from './clipApi';
-import { AIM_BACK_LINGER, AimHold, CHEST_AIM_IN, CHEST_AIM_OUT, aimHoldSec, aimRunBack, aimYaw, bodyYawWhileAiming, slewYaw, twistToward, TWIST_MAX, TWIST_MOVE_MIN, type RenderPose } from '../action/renderLerp';
+import {
+  AIM_BACK_LINGER,
+  AimHold,
+  CHEST_AIM_IN,
+  CHEST_AIM_OUT,
+  aimHoldSec,
+  aimLocoSector,
+  aimRunBack,
+  aimYaw,
+  bodyYawWhileAiming,
+  slewYaw,
+  twistToward,
+  TWIST_MAX,
+  TWIST_MOVE_MIN,
+  wrapAngle,
+  type RenderPose,
+} from '../action/renderLerp';
 import type { CastAim } from '../action/liveSource';
 import { v4KeyOf } from '../character/tripoV4';
 
@@ -159,8 +175,10 @@ export class StagePresenter {
   private meTwist = 0;
   /** Trọng số chỉnh ngực đúng hướng ngắm (#C75, `CharacterView.setTwist` `aimW`): 1 lúc giữ hướng ngắm, mờ vào `CHEST_AIM_IN` / ra `CHEST_AIM_OUT` (1/s). */
   private meAimW = 0;
-  /** Đang chạy lùi khi giữ hướng ngắm (#C69, `aimRunBack`): hông quay lưng về hướng chạy. */
+  /** Đang chạy lùi khi giữ hướng ngắm (#C69, `aimRunBack`): hông quay lưng về hướng chạy. T3: cả chạy ngang (`meSector` ≠ 0), để giữ thế thêm `AIM_BACK_LINGER`. */
   private meBack = false;
+  /** Hướng chân khi giữ hướng ngắm lúc chạy (T3, `aimLocoSector`; chỉ model có clip chạy lùi/ngang riêng): 0 tới, ±π/2 ngang, π lùi. */
+  private meSector = 0;
   /** Hướng ngực của mình trong thế giới (rad, #C69): `meTwist` = phần lệch so với thân, kẹp `TWIST_MAX`. */
   private meChest = Number.NaN;
   /** Giây trận mà thế chạy lùi còn được giữ sau khi hết giữ hướng ngắm (`AIM_BACK_LINGER`). */
@@ -235,6 +253,7 @@ export class StagePresenter {
     this.aimHold.clear();
     this.meTwist = this.meAimW = this.meVx = this.meVz = 0;
     this.meBack = false;
+    this.meSector = 0;
     this.backUntil = Number.NEGATIVE_INFINITY;
     this.meChest = Number.NaN;
     this.mePrev = null;
@@ -341,8 +360,18 @@ export class StagePresenter {
     const hold = held || (this.meBack && now <= this.backUntil);
     const run = hold && this.meSpeed > TWIST_MOVE_MIN && this.meVx * this.meVx + this.meVz * this.meVz > TWIST_MOVE_MIN * TWIST_MOVE_MIN;
     const mv = Math.atan2(this.meVx, this.meVz);
-    this.meBack = run && aimRunBack(this.aimHold.yaw, mv, this.meBack);
-    const goal = run ? bodyYawWhileAiming(this.aimHold.yaw, this.meBack ? mv + Math.PI : mv, TWIST_MAX, r.yaw) : this.aimHold.goal(a.yaw, now);
+    let goal: number;
+    if (this.dirLoco()) {
+      // T3: model có clip chạy lùi + chạy ngang riêng: thân nhìn gần hướng ngắm, chân chạy theo một trong bốn hướng clip (tới/ngang/lùi), không phát
+      // clip chạy ngược; ngực vặn phần lệch còn lại (≤ 60°)
+      this.meSector = run ? aimLocoSector(this.aimHold.yaw, mv, this.meSector) : 0;
+      this.meBack = this.meSector !== 0;
+      goal = run ? wrapAngle(mv - this.meSector) : this.aimHold.goal(a.yaw, now);
+    } else {
+      this.meSector = 0;
+      this.meBack = run && aimRunBack(this.aimHold.yaw, mv, this.meBack);
+      goal = run ? bodyYawWhileAiming(this.aimHold.yaw, this.meBack ? mv + Math.PI : mv, TWIST_MAX, r.yaw) : this.aimHold.goal(a.yaw, now);
+    }
     r.yaw = slewYaw(r.yaw, goal, dt);
     // ngực xoay theo hướng THẾ GIỚI (có trần) rồi mới tách thành góc vặn so với thân (#C69): thân quay 180° vào/ra thế chạy lùi thì ngực vẫn
     // đứng trên hướng ngắm (trong tầm vặn), không quay theo thân rồi mới vặn lại. Không chạy / hết giữ: ngực về theo thân, góc vặn về 0.
@@ -369,6 +398,11 @@ export class StagePresenter {
     if (!Number.isFinite(yaw)) yaw = me.yaw;
     if (this.src.renderPose) sec += ACTION_DT;
     this.aimHold.start(yaw, this.src.time, sec);
+  }
+
+  /** Model của mình có clip chạy lùi + chạy ngang riêng (T3: Kiếm tu; Lâm Thồn / model khối chưa nạp thì không). */
+  private dirLoco(): boolean {
+    return this.eng.ents?.players.get(this.eng.sid)?.model.hasDirLoco?.() ?? false;
   }
 
   /** Thanh máu trên đầu: phe ta + địch còn sống. Chiếu bằng camera khung trước (lệch ≤ 1 khung). */

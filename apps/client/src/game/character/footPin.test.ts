@@ -1,6 +1,6 @@
 import * as THREE from 'three/webgpu';
 import { describe, expect, it } from 'vitest';
-import { backRunOf, FOOT_PIN, FootPin, IkRig, type PoseSample, reachDrop, slantOf } from './ikpose';
+import { backRunOf, FOOT_PIN, FootPin, IkRig, PinFoot, type PoseSample, reachDrop, slantOf } from './ikpose';
 import { buildMixamoFixture } from './mixamoFixture';
 
 const pose = (zR: number, liftR: number, zL: number, liftL: number, hipY = 0): PoseSample => ({
@@ -173,6 +173,31 @@ describe('khóa chân trụ (#C66)', () => {
     expect(backRunOf(true, true, undefined)).toBe(false);
     expect(slantOf(-170 * d, true)).toBeCloseTo(10 * d, 9);
     expect(slantOf(-170 * d, false)).toBeCloseTo(170 * d, 9);
+  });
+
+  it('T3 clip lùi / ngang riêng: slantOf đo lệch so với trục clip, velAlong lấy vận tốc theo trục đó (không nhảy khi đổi trục)', () => {
+    const d = Math.PI / 180;
+    // trục 0 giữ nguyên hành vi cũ
+    expect(slantOf(30 * d, false, 0)).toBeCloseTo(30 * d, 9);
+    // clip lùi (trục π, không phát ngược): đi thẳng sau lưng = lệch 0; lệch 20° hai phía đều 20°
+    expect(slantOf(Math.PI, false, Math.PI)).toBeCloseTo(0, 9);
+    expect(slantOf(-160 * d, false, Math.PI)).toBeCloseTo(20 * d, 9);
+    expect(slantOf(160 * d, false, Math.PI)).toBeCloseTo(20 * d, 9);
+    // clip ngang trái (+90°) / phải (−90°)
+    expect(slantOf(90 * d, false, Math.PI / 2)).toBeCloseTo(0, 9);
+    expect(slantOf(-75 * d, false, -Math.PI / 2)).toBeCloseTo(15 * d, 9);
+    expect(slantOf(-90 * d, false, Math.PI / 2)).toBeCloseTo(Math.PI, 9);
+    // velAlong: cổ chân đi +X 0,02/khung → vận tốc theo trục trái (+X) = +1,2 m/s, theo trục phải = −1,2, theo trục tới = 0
+    const f = new PinFoot();
+    const dt = 1 / 60;
+    f.velAlong(0, 0, dt, 1, 0);
+    expect(f.velAlong(0.02, 0, dt, 1, 0)).toBeCloseTo(1.2, 9);
+    expect(f.velAlong(0.04, 0, dt, -1, 0)).toBeCloseTo(-1.2, 9);
+    expect(f.velAlong(0.06, 0, dt, 0, 1)).toBeCloseTo(0, 9);
+    // vel(z) = velAlong trên trục tới
+    expect(f.vel(0.01, dt)).toBeCloseTo(0.6, 9);
+    // dt = 0 (khựng hình) giữ vận tốc cũ
+    expect(f.velAlong(5, 5, 0, 0, 1)).toBeCloseTo(0.6, 9);
   });
 });
 

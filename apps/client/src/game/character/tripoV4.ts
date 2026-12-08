@@ -18,7 +18,7 @@ import { FLAGS } from '../../base/flags';
 import { logger } from '../../base/log';
 import { IkRig } from './ikpose';
 import { type MoveClips, type MoveLibrary, moveOfClip } from './moveLib';
-import { BASE_GUARD, BASE_IDLE, BASIC_FALLBACK, BASIC_HIT, BASIC_MOVES, DASH_CLIP } from './skillClips';
+import { BASE_GUARD, BASE_IDLE, BASIC_FALLBACK, BASIC_HIT, BASIC_MOVES, DASH_CLIP, DIR_LOCO_CLIPS } from './skillClips';
 import { KT_OVERLAP, LT_OVERLAP, OverlapSecondary } from './overlap';
 import { type BodyOffset, ANIM_BODY, ANIM_CHEST, chestAim, KT_LUNGE, lungeBody, runBody, runLean, RUN_LEAN_BONES } from './ktBody';
 import { ANIM_LAYERS, type LayerRead, putLayer } from './animLayers';
@@ -78,6 +78,11 @@ interface ClipMeta {
    */
   swordAt?: number;
   swordDrawn?: boolean;
+  /**
+   * Clip xoay tại chỗ (T3 `move_turn_l/r`): số độ đã bỏ khỏi gốc khi dựng (+ = trái). Clip phát tại chỗ không quay thân; nơi phát muốn xoay thì tự quay gốc
+   * đúng chừng này (chưa dùng trong game, xem `docs/handbook/chr-v4.md` mục "Clip riêng T3").
+   */
+  turn?: number;
 }
 const CLIPS_BY = { m: CLIP_INFO.clips.nam, f: CLIP_INFO.clips.nu, lt: CLIP_INFO.clips.lt, lp: CLIP_INFO.clips.lp, ltlp: CLIP_INFO.clips.ltlp, flp: CLIP_INFO.clips.nulp } as unknown as Record<V4Key, Record<string, ClipMeta>>;
 /** Số đo clip theo giới (hitAt, refSpeed, số bước chân). */
@@ -93,6 +98,11 @@ export const V4_CLIP_MAP: ClipMap = {
   combatIdle: BASE_GUARD,
   walk: 'base_walk',
   run: 'base_run',
+  // T3 (08/12): chạy lùi / chạy ngang giữ mặt về mục tiêu bằng clip riêng Kiếm tu; thư viện thiếu (Lâm Thồn) thì `states.ts` FALLBACK lùi về `run`
+  // (chạy lùi = clip chạy phát ngược, #C69)
+  back: DIR_LOCO_CLIPS.back,
+  strafeL: DIR_LOCO_CLIPS.strafeL,
+  strafeR: DIR_LOCO_CLIPS.strafeR,
   hit: 'react_hit',
   death: 'react_death',
   dash: DASH_CLIP,
@@ -215,6 +225,16 @@ export function basicMoves(base: ReadonlyMap<string, THREE.AnimationClip>, CL: R
     const m = basicMoveClip(base, CL, id);
     if (!m) continue;
     out.set(id, moveOfClip({ id, duration: m.clip.duration, hit: [BASIC_HIT, BASIC_HIT + 0.16] }, m.clip, rig));
+  }
+  return out;
+}
+
+/** Tốc độ tham chiếu (tỉ lệ model) của clip chạy lùi / ngang riêng mà thư viện có (T3), theo trạng thái; null nếu không có clip nào. */
+export function dirLocoRefs(CL: Readonly<Record<string, ClipMeta>>): Partial<Record<CharState, number>> | null {
+  let out: Partial<Record<CharState, number>> | null = null;
+  for (const st of ['back', 'strafeL', 'strafeR'] as const) {
+    const r = CL[DIR_LOCO_CLIPS[st]]?.refSpeed;
+    if (r && r > 0.2) (out ??= {})[st] = r;
   }
   return out;
 }
@@ -706,6 +726,9 @@ export class TripoV4Players {
     // Clip đi có số đo riêng (trước đây đi bị phát theo refSpeed của clip chạy: chân đi lướt chậm gấp 2,6 lần).
     const walkMeta = CL[t.clipMap.walk ?? 'base_walk'];
     if (walkMeta?.refSpeed) player.addClips([], {}, { walk: walkMeta.refSpeed }, [], false);
+    // T3: clip chạy lùi / ngang riêng có tốc độ gốc riêng (đo từ dịch Hip nguồn trước khi khóa gốc); thiếu clip thì trạng thái lùi về `run` và nhịp theo clip chạy
+    const dirRef = dirLocoRefs(CL);
+    if (dirRef) player.addClips([], {}, dirRef, [], false);
     return player;
   }
 
