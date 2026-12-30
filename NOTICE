@@ -1,0 +1,30 @@
+Đạp Thiên Lộ
+Copyright 2026 An Nguyen
+
+Two kinds of terms apply to this repository and to the game that is built from it.
+
+1. The source code is under the Apache License, Version 2.0. The text is in LICENSE. That is every file here, except for
+   part 2 and the work of others.
+
+2. All rights are reserved for the models, the pictures, the sounds and the texts of the game:
+   - the art and sound in assets/, apps/client/public/, apps/client/src/ui/ and docs/asset-concepts/, and the files that
+     assets/asset-lock.json names, which are kept outside Git;
+   - the same models, pictures and sounds when the scripts of this repository make them anew;
+   - the texts for players (names, descriptions, dialogue), in packages/content/data/ and wherever else they stand in the
+     source code.
+   You may play the game where its owner publishes it. Without written permission you may not copy, change, publish or
+   sell these parts. Whoever uses the code puts something else in their place.
+
+Parts made by others are covered by neither and keep their own licences:
+
+   - .claude/skills/guizang-game-skill/: GNU Affero General Public License, version 3. Its LICENSE and SOURCE.md lie
+     beside it. It is a guide for coding agents and no part of the game.
+   - .claude/skills/threejs-aaa-graphics-builder/, threejs-aaa-vfx-builder/ and threejs-debug-profiler/: MIT License,
+     Copyright (c) 2026 Majid Manzarpour.
+   - The painted style and some effects of the client build on painted-valley (MIT License), EdgeFlux Lite (MIT License)
+     and Storm & Wind 3D Free by heyheythere (CC BY 4.0).
+   - The fonts in apps/client/public/fonts/: SIL Open Font License 1.1.
+   - Models, textures and sounds by others, such as those under CC BY 4.0.
+
+assets/LICENSES.md names the sources and has the licence texts and credits. Terms and skill names that come from the novel
+Tiên Nghịch (Renegade Immortal) belong to their owner.

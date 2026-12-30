@@ -127,3 +127,7 @@ Danh sách đầy đủ và cập nhật ở [`docs/handbook/status.md`](docs/ha
 - Chưa có số đo trên GPU tích hợp, điện thoại và Safari/Firefox WebGPU thật.
 - Chưa có bang hội, giao dịch tự do giữa người chơi, bảng quản trị `apps/admin`.
 - Các workflow GitHub Actions chạy tay (`workflow_dispatch`); kiểm cục bộ trước khi đẩy.
+
+## Giấy phép
+
+Mã nguồn theo [giấy phép Apache 2.0](LICENSE). Mô hình, hình ảnh, âm thanh và lời văn của game không thuộc giấy phép này và được bảo lưu mọi quyền. [NOTICE](NOTICE) ghi rõ phạm vi từng phần và phần của bên thứ ba.
